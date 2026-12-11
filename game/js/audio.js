@@ -43,7 +43,8 @@ window.RRAudio = (function () {
 
   function setEngine(throttle, dt, boosting) {
     if (!engineNodes || !ctx) return;
-    var t = throttle; // 0..1 (speed / maxBoost)
+    if (!isFinite(throttle)) throttle = 0;
+    var t = Math.max(0, Math.min(1, throttle)); // 0..1 (speed / maxBoost)
     // Doppler-ish pitch lift while boosting (juice pass): +18% on the hum.
     var f = (52 + t * 150) * (boosting ? 1.18 : 1);
     var n = engineNodes;

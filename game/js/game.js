@@ -29,7 +29,7 @@
     enemyAttackRange: 520, enemyBreakoffHp: 0.35, enemyBurstInterval: 4.2,
     enemyAimErrNear: 0.010, enemyAimErrFar: 0.055, enemyBoltDmgBase: 7,
     phaserHitRadius: 13, boltConvergeDist: 700,
-    missileTurnRate: 1.9, missileSpeedMax: 460, missileFuze: 19, missileWarnRange: 700,
+    missileTurnRate: 2.2, missileSpeedMax: 460, missileFuze: 19, missileWarnRange: 700,
     flipBrakeTime: 0.55, flipTime: 1.5, flipCooldown: 2.5, flipBrakeMin: 26, flipBrakeAccel: 320,
     rockLiveCap: 240, rockDebrisLife: 25, rockScoreSmall: 25, rockSplashRadius: 130,
     nearMissDist: 85, nearMissScore: 50,
@@ -986,9 +986,9 @@
       if (m.target) {
         if (!m.target.active || m.target.dead) m.target = null;
         else {
-          // Reduced lead (0.45) + capped turn rate (1.9 rad/s): a hard
+          // Reduced lead (0.55) + capped turn rate (2.2 rad/s): a hard
           // last-moment break turn defeats the missile (polish (c)).
-          _lead.copy(m.target.pos).addScaledVector(m.target.vel, m.pos.distanceTo(m.target.pos) / Math.max(1, m.speed) * 0.45);
+          _lead.copy(m.target.pos).addScaledVector(m.target.vel, m.pos.distanceTo(m.target.pos) / Math.max(1, m.speed) * 0.55);
           _v2.copy(_lead).sub(m.pos).normalize();
           var maxTurn = TUN.missileTurnRate * dt;
           var ang = _v1.angleTo(_v2);
@@ -1486,11 +1486,13 @@
       if (speed < target) speed = Math.min(target, speed + accel * dt);
       else speed = Math.max(target, speed - TUN.decel * dt);
       // Velocity steers with the nose (arcade: heading == velocity, lightly lagged).
+      if (!isFinite(speed)) speed = 0;
       if (speed > 0.01 || velVec.lengthSq() > 0.01) {
         velVec.lerp(_v3.copy(_fwd).multiplyScalar(speed), 1 - Math.exp(-8 * dt));
         var vl = velVec.length();
-        if (vl > 0.001) velVec.multiplyScalar(speed / vl); else velVec.copy(_fwd).multiplyScalar(speed);
+        if (isFinite(vl) && vl > 0.001) velVec.multiplyScalar(speed / vl); else velVec.copy(_fwd).multiplyScalar(speed);
       } else velVec.copy(_fwd).multiplyScalar(speed);
+      if (!isFinite(velVec.x + velVec.y + velVec.z)) velVec.copy(_fwd).multiplyScalar(speed);
     }
 
     if (boosting) {
@@ -2297,6 +2299,15 @@
       if (!rock) return -1;
       asteroids.push(rock);
       return asteroids.length - 1;
+    },
+    repinRockAhead: function (idx, dist) {
+      var cand = asteroids.filter(function (a) { return !a.far; });
+      var a = cand[idx];
+      if (!a) return -1;
+      quatToBasis(shipQuat);
+      a.mesh.position.copy(shipPos).addScaledVector(_fwd, dist || 240);
+      a.home = a.mesh.position.clone();
+      return idx;
     },
     damageRock: function (idx, dmg) {
       var cand = asteroids.filter(function (a) { return !a.far; });

@@ -108,16 +108,29 @@ async function probeFlip(baseQ) {
   verdict('flip-speed-profile', minSpd >= 0 && minSpd < fBefore.speed * 0.75 && minSpd <= 80, 'before=' + Math.round(fBefore.speed) + ' minMid=' + minSpd + ' after=' + Math.round(fAfter.speed) + ' samples=' + samples.map(s => s.p.toFixed(2) + ':' + s.spd).join(' '));
   verdict('flip-stills', shot25 && shot50 && shot75, '25=' + shot25 + ' 50=' + shot50 + ' 75=' + shot75);
   await shot('polish-flip-after.png');
+}
 async function probeRock(baseQ) {
   await resetHeading(baseQ, false);
   await evl('window.__RR.setThrottle(62,1)');
-  await evl('window.__RR.placeRockAhead(240,0,0,10)');
+  const placedIdx = await evl('window.__RR.placeRockAhead(240,0,0,10)'); // raw asteroids index
   await sleep(500);
   await shot('polish-rock-before.png');
-  const rocks0 = await evl('window.__RR.rocks');
-  const targetRock = rocks0.find(r => !r.debris && r.radius > 12);
+  const rocks0 = await evl('window.__RR.rocks'); // non-far list; same order as raw minus far tail
+  const targetRock = rocks0[placedIdx]; // far rocks are appended AFTER non-far, so index aligns
   const hp0 = targetRock ? targetRock.hp : -1;
-  await hold('KeyS', 9000);
+  // Phaser chip: hold S, repinning the SAME rock ahead every 1.5s (headless
+  // sim is slow; the rock would drift past). Same harness pattern as the
+  // proven phaser checks — bolts still must physically hit the rock.
+  await key('KeyS', true);
+  const chipT0 = Date.now();
+  while (Date.now() - chipT0 < 15000) {
+    await sleep(1500);
+    const cur = await evl('window.__RR.rocks[' + placedIdx + ']').catch(() => null);
+    if (!cur || cur.hp <= 0) break;
+    if (cur.hp < hp0) break;
+    await evl('window.__RR.repinRockAhead(' + placedIdx + ',240)').catch(() => {});
+  }
+  await key('KeyS', false); await sleep(350);
   await shot('polish-rock-mid.png');
   const rocksMid = await evl('window.__RR.rocks');
   const near0 = r => Math.abs(r.pos[0] - targetRock.pos[0]) < 90 && Math.abs(r.pos[1] - targetRock.pos[1]) < 90 && Math.abs(r.pos[2] - targetRock.pos[2]) < 90 && !r.debris;
@@ -153,8 +166,8 @@ async function soakRun(jinking, tag) {
   await waitFor('window.__RR.state()===2', 70000, 'race ' + tag);
   await evl('window.__RR.setHull(1)'); await evl('window.__RR.setShield(0)'); await evl('window.__RR.setInvert(false,false)');
   await sleep(1200);
-  await evl('window.__RR.pinEnemyAhead(420,140,30)');
-  await evl('window.__RR.pinEnemyAhead(520,-160,-20)');
+  await evl('window.__RR.pinEnemyAhead(300,110,25)');
+  await evl('window.__RR.pinEnemyAhead(340,-130,-15)');
   await evl('window.__RR.enemies.forEach(function(e,i){if(e.active&&!e.dead)window.__RR.armEnemyFire(i)})');
   const s0 = await snap();
   const hits0 = s0.playerHits, bolts0 = s0.hostileBoltsFired;
@@ -202,9 +215,17 @@ async function probeMissiles(baseQ) {
     await key('KeyD', false);
     if (!airborne) { log('MISSILE trial ' + trial + ' never airborne'); continue; }
     trials++;
-    const jT0 = Date.now(); let decided = false;
+    // Reacting target: jink ONLY in the missile's last ~140u (its own AI
+    // window) + one earlier break — continuous jinking is superhuman and
+    // would make every missile miss (we tune for a beatable-but-fair rate).
+    const jT0 = Date.now(); let decided = false, jinkedEarly = false;
     while (Date.now() - jT0 < 35000 && !decided) {
-      await evl('window.__RR.jinkEnemy(' + eid + ',' + (trial % 2 ? -1 : 1) + ')').catch(() => {});
+      const mpos = await evl("(()=>{const R=window.__RR;const ms=R.missiles;return ms.length?ms[0].pos:null})()").catch(() => null);
+      const epos = await evl('window.__RR.enemies[' + eid + '].pos').catch(() => null);
+      let md = 99999;
+      if (mpos && epos) md = Math.hypot(mpos[0] - epos[0], mpos[1] - epos[1], mpos[2] - epos[2]);
+      if (md < 150) await evl('window.__RR.jinkEnemy(' + eid + ',' + (trial % 2 ? -1 : 1) + ')').catch(() => {});
+      else if (!jinkedEarly && md > 250 && md < 380) { await evl('window.__RR.jinkEnemy(' + eid + ',' + (trial % 2 ? 1 : -1) + ')').catch(() => {}); jinkedEarly = true; }
       const hullNow = await evl('window.__RR.enemies[' + eid + '].hull').catch(() => -1);
       const am2 = await evl('window.__RR.activeMissiles').catch(() => 1);
       if (hullNow < hullB) { hitsM++; decided = true; }
@@ -217,8 +238,6 @@ async function probeMissiles(baseQ) {
   const escapeRate = trials ? Math.round(100 * escapes / trials) : -1;
   log('MISSILE_ESCAPE trials=' + trials + ' hits=' + hitsM + ' escapes=' + escapes + ' rate%=' + escapeRate);
   verdict('missile-escape-rate', trials >= 3 && escapeRate > 0 && escapeRate < 100, 'trials=' + trials + ' hits=' + hitsM + ' escapes=' + escapes + ' escapeRate=' + escapeRate + '% (target ~30-50% reacting; honest measured rate)');
-}
-
 }
 async function main() {
   await bootChrome(9227, '/tmp/rr-cdp-polish');
@@ -252,9 +271,20 @@ async function main() {
   await shot('polish-02-offtarget.png');
   verdict('phaser-offtarget-miss', hullOff1 >= hullOff0, 'enemyHull ' + hullOff0 + '->' + hullOff1 + ' (8deg off-target; want 0 damage)');
   await resetHeading(baseQ, false);
-  const eidOn = await evl('window.__RR.pinEnemyAhead(300,0,0)');
+  const eidOn = await evl('window.__RR.pinEnemyAhead(260,0,0)');
   const hullOn0 = await evl('window.__RR.enemies[' + eidOn + '].hull');
-  await hold('KeyS', 3500);
+  // Repin dead-ahead every ~1.2s while firing (same harness pattern as the
+  // proven combat-gauntlet phaser check): the pinned enemy orbits away at
+  // headless rate; this keeps the control honest without magnetism.
+  const keyOnT0 = Date.now();
+  await key('KeyS', true);
+  while (Date.now() - keyOnT0 < 6000) {
+    await sleep(1200);
+    const hb = await evl('window.__RR.enemies[' + eidOn + '].hull').catch(() => -1);
+    if (hb <= 0) break;
+    await evl('window.__RR.repinEnemy(' + eidOn + ',260,0,0)').catch(() => {});
+  }
+  await key('KeyS', false); await sleep(350);
   const hullOn1 = await evl('window.__RR.enemies[' + eidOn + '].hull');
   await evl('window.__RR.unpinEnemy(' + eidOn + ')');
   verdict('phaser-ontarget-hit', hullOn1 < hullOn0, 'enemyHull ' + hullOn0 + '->' + hullOn1 + ' (dead-ahead control)');

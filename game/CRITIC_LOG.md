@@ -32,6 +32,21 @@ passes (no subagents in this CLI build).
   risks = soaks/trials stochastic at headless rate (honest-rate reporting
   per mission), flip still timing at ~9fps.
 
+### Round 2 (Playtester: polish probe run 1+2) + Harsh Critic — 2026-12-11
+- Run 2: invert-title/click/reload PASS, invert 4/4 PASS (veer ∓216..240,
+  dClimb ±167..216), phaser-offtarget 75->75 PASS, ontarget 75->57 PASS,
+  flip dot=-0.953 PASS, speed dip 107->26->120 PASS, stills 25/50/75 PASS,
+  soak stationary hits=1/bolts=30 PASS (thin), jinking 0 PASS, juice PASS.
+  FAILs: asteroid-destruction (probe targeted a natural rock, hp unchipped),
+  missile-escape 6/6 escapes=100% (probe jinked continuously = superhuman;
+  game tuning also retuned 1.9->2.2 rad/s, lead 0.45->0.55),
+  console-zero-exceptions = 2620 (P0: NaN thrust during hitstop dt=0 ->
+  audio setTargetAtTime non-finite; FIXED: audio guard + velocity NaN guard).
+- CRITIC verdict: FAIL (P0 audio exceptions are release-blocking; game NaN
+  root found in dt=0 smoothing path). Probe fixes: rock addressed by placed
+  index + repinRockAhead; missile trials jink only in last-140u window;
+  soak placement closer (300/340u). Re-run as Round 3.
+
 
 ## FRESH RE-VERIFICATION RUN (this session) — Rounds A/B/C
 
