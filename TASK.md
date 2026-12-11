@@ -26,7 +26,7 @@ no copyrighted assets/names/logos) cinematic space-combat game:
   a separate external model.
 - Add manageable combat waves around the planet/asteroid field: begin with
   about 3 active enemies and escalate gradually; never spawn an overwhelming
-  swarm. Enemies should approach, orbit/strafe, evade, occasionally fire,]
+  swarm. Enemies should approach, orbit/strafe, evade, occasionally fire,
   and explode satisfyingly.
 - Add player weapons:
   - Hold S: twin phaser/laser bolts from the ship, converging toward the
@@ -67,7 +67,7 @@ Do not silently keep S/D as pitch/yaw aliases that fight weapon firing.
 - Start at 62 (the current cruise speed).
 - Stored direction starts UP. While Ctrl is held, throttleSpeed moves in the
   stored direction at a smooth rate (about 85 units/sec). Releasing Ctrl
-  retains both throttleSpeed and current speed target suffering no decay.
+  retains both throttleSpeed and current speed target with no decay.
 - On keyup, flip the stored direction for the next press. If an endpoint is
   reached while still holding, clamp briefly then reverse, so holding loops
   up/down through the range. Fresh presses must ignore OS key-repeat.
