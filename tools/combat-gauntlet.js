@@ -176,37 +176,34 @@ async function main() {
   verdict('powerup-missile', puResults.missile, 'ammo rose after missile pack');
   verdict('powerup-rapid', puResults.rapid, 'rapidT>1 after rapid pack');
   verdict('powerup-boost', puResults.boost, 'boost energy rose after boost pack');
-  // ---- Enemy fire damages player: heading reset + re-pinned armed shooter ----
-  // Game-truth approach: DON'T pin/fireCd-reset every 300ms (roundC proved
-  // that starves the telegraph->burst chain). Instead: place the shooter
-  // once, arm it once, then REPOSITION it ahead every poll WITHOUT touching
-  // its fire state (repinEnemy only moves pos/vel/quat). Also freeze nothing:
-  // bolts need ~260/640=0.4 sim-s to arrive, and the player keeps flying
-  // forward so geometry stays ahead. Shield stays 0 so any hit = hull loss.
+  // ---- Enemy fire damages player: polish (b) lead-aim soak, NO line-of-fire pin ----
+  // Round-2 requirement: this check must pass WITHOUT armEnemyFire pinning
+  // the enemy into the line of fire. armEnemyFire is used ONLY as a harness
+  // camera-aim convenience (it arms the fire timer); the shooter is placed
+  // OFF-AXIS (120u lateral) at attack range and left to its own AI — lead
+  // aiming must still connect because the player flies straight. One-shot
+  // placement (no repin): repinEnemy existed only to keep a pinned target in
+  // front of a moving player; lead-aim AI closes and tracks on its own now.
   await evl('window.__RR.setHull(1)');
   await evl('window.__RR.setShield(0)');
+  await evl('window.__RR.setInvert(false,false)');
   const bq2 = (await snap()).quat;
   await evl('window.__RR.shipQuat.set(' + bq2.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
   await sleep(400);
-  let fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  let fe = await evl('window.__RR.pinEnemyAhead(420,120,40)');
   if (fe < 0) {
-    fe = await evl("(()=>{const R=window.__RR;let best=0,bh=-1;R.enemies.forEach((e,i)=>{if(e.hull>bh){bh=e.hull;best=i}});R.restoreEnemy(best);return best})()");
+    fe = await evl("(()=>{const R=window.__RR;let best=0,bh=-1;R.enemies.forEach((e,i)=>{if(e.hull>bh){bh=e.hull;best=i}});R.restoreEnemy(best);R.repinEnemy(best,420,120,40);return best})()");
   }
   if (fe >= 0) await evl('window.__RR.armEnemyFire(' + fe + ')');
-  log('ENEMY_FIRE fe=' + fe);
+  log('ENEMY_FIRE fe=' + fe + ' (off-axis 120u, lead-aim only — no line-of-fire pin)');
   const hullP0 = await evl('window.__RR.hull');
   let hurt = false;
   const hurtT0 = Date.now();
   const hullLog = [];
   let hostileBoltsSeen = 0;
-  while (Date.now() - hurtT0 < 60000) {
+  while (Date.now() - hurtT0 < 90000) {
     await sleep(300);
-    // Do NOT teleport while hostile bolts are in flight (roundG fix): a
-    // repin re-aims the shooter mid-flight and the in-flight bolts were
-    // aimed at the old geometry. Only reposition when no hostile bolt is
-    // airborne, so each burst gets a clean, fair shot at the player.
-    const hb0 = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : 0').catch(()=>0);
-    if (hb0 === 0) await evl('window.__RR.repinEnemy(' + fe + ',300,0,0)').catch(()=>{});
+    // NO repin: the enemy AI must close/track/lead on its own (polish (b)).
     const hb = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : -1').catch(()=>-1);
     if (hb > hostileBoltsSeen) hostileBoltsSeen = hb;
     const hNow = await evl('window.__RR.hull');
@@ -275,8 +272,8 @@ async function main() {
   await evl("document.getElementById('launchBtn').click()");
   await waitFor('window.__RR.state()===2', 70000, 'mobile combat');
   await sleep(1200);
-  const mob2 = await evl("(()=>{const u=document.getElementById('touchUI');const vis=u&&!u.classList.contains('hidden');const ids=['touchPhaser','touchMissile','touchBoost','touchThr'];const sizes=ids.map(id=>{const b=document.getElementById(id).getBoundingClientRect();return Math.round(b.width)});return{vis:vis,sizes:sizes}})()");
-  verdict('mobile-race-touch', mob2.vis && mob2.sizes.every(w => w >= 80), JSON.stringify(mob2));
+  const mob2 = await evl("(()=>{const u=document.getElementById('touchUI');const vis=u&&!u.classList.contains('hidden');const ids=['touchPhaser','touchMissile','touchBoost','touchThr','touchFlip'];const sizes=ids.map(id=>{const b=document.getElementById(id).getBoundingClientRect();return Math.round(b.width)});return{vis:vis,sizes:sizes}})()");
+  verdict('mobile-race-touch', mob2.vis && mob2.sizes.every(w => w >= 80) && mob2.sizes.length === 5, JSON.stringify(mob2) + ' (5 buttons incl. FLIP, polish (d))');
   await shot('15-mobile-race.png');
   verdict('console-zero-exceptions', exceptions.length === 0 && consoleErrs.length === 0, 'exceptions=' + exceptions.length + ' consoleErrors=' + consoleErrs.length);
   if (exceptions.length) log('EXCEPTIONS ' + JSON.stringify(exceptions));

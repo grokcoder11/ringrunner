@@ -81,6 +81,7 @@ async function main() {
   log('BOOT ' + JSON.stringify(await evl("(()=>{const R=window.__RR;return R?{state:R.state(),rr:true}:{rr:false}})()")));
   await evl("document.getElementById('launchBtn').click()");
   await waitFor('window.__RR.state()===2', 70000, 'combat state');
+  await evl('window.__RR.setInvert(false,false)'); // canonical signs for the arrow law
   await sleep(900);
   await shot('combat-01-chase.png');
   const base = await snap();

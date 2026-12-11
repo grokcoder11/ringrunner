@@ -47,7 +47,10 @@
     <div id="missileVal">MISSILES ▮▮▮▮▮▮ 6</div>
     <div id="phaserVal">PHASER READY</div>
     <div id="lockVal"></div>
+    <div id="flipVal">F — FLIP TURN READY</div>
   </div>
+  <div id="popupLayer"></div>
+  <div id="edgeFlash"></div>
 
   <div id="targetLayer"></div>
   <div id="hitMarker">✕</div>
@@ -82,13 +85,20 @@
       <div><span class="key">D</span> Homing missile (hold to reload-fire)</div>
       <div><span class="key">SPACE</span> / <span class="key">SHIFT</span> Boost ×1.6</div>
       <div><span class="key">CTRL</span> Throttle up/down (hold; flips on release)</div>
-      <div><span class="key">P</span> / <span class="key">ESC</span> Pause</div>
-      <div><span class="key">R</span> Restart &nbsp;·&nbsp; <span class="key">M</span> Mute</div>
+      <div><span class="key">F</span> Flip turn — brake + 180° turn (cooldown 2.5s)</div>
+      <div><span class="key">P</span> / <span class="key">ESC</span> Pause &nbsp;·&nbsp; <span class="key">R</span> Restart &nbsp;·&nbsp; <span class="key">M</span> Mute</div>
     </div>
     <div class="controlsGrid touchHelp">
       <div>Drag anywhere to steer</div>
       <div>Hold PHASER / MISSILE / BOOST buttons</div>
       <div>Hold THROTTLE to ramp speed up/down (flips on release)</div>
+      <div>Tap FLIP for a brake + 180° flip turn</div>
+    </div>
+    <div class="settingsBox" id="titleSettings">
+      <div class="settingsTitle">⚙ SETTINGS — CONTROL DIRECTION</div>
+      <button type="button" class="toggleBtn" id="invYawBtnTitle">Invert Left/Right: OFF</button>
+      <button type="button" class="toggleBtn" id="invPitchBtnTitle">Invert Up/Down: OFF</button>
+      <div class="settingsNote">Your preference, applied on top of the proven screen-space signs (CONTROL_RULES.md). Saved automatically.</div>
     </div>
     <button id="launchBtn" class="bigBtn">LAUNCH</button>
     <div class="foot">Powerups: shield, missiles, rapid-fire, boost. Sound on recommended.</div>
@@ -99,6 +109,11 @@
 <div id="pauseScr" class="screen hidden">
   <div class="panel small">
     <h2>PAUSED</h2>
+    <div class="settingsBox">
+      <button type="button" class="toggleBtn" id="invYawBtnPause">Invert Left/Right: OFF</button>
+      <button type="button" class="toggleBtn" id="invPitchBtnPause">Invert Up/Down: OFF</button>
+      <div class="settingsNote">Saved automatically. Applies to keys + touch drag.</div>
+    </div>
     <button id="resumeBtn" class="bigBtn">RESUME</button><br>
     <button id="restartBtn1" class="ghostBtn">RESTART MISSION</button>
   </div>
@@ -142,6 +157,7 @@
   <button id="touchPhaser" class="touchBtn right2">PHASER</button>
   <button id="touchMissile" class="touchBtn left2">MISSILE</button>
   <button id="touchBoost" class="touchBtn right">BOOST</button>
+  <button id="touchFlip" class="touchBtn flip">FLIP</button>
 </div>
 
 <script src="vendor/three.min.js"></script>

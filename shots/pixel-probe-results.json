@@ -1,19 +1,19 @@
 {
   "px-left": {
     "pass": true,
-    "detail": "dNdcX=-0.371 dNdcY=-0.001 B=(0.254,0.390) A=(-0.117,0.389)"
+    "detail": "veerVsFrozenRight=-527 climb B=73 A=62 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-right": {
     "pass": true,
-    "detail": "dNdcX=0.729 dNdcY=0.194 B=(0.175,0.384) A=(0.904,0.578)"
+    "detail": "veerVsFrozenRight=581 climb B=75 A=65 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-up": {
-    "pass": false,
-    "detail": "dNdcX=0.545 dNdcY=-2.664 B=(0.419,-0.311) A=(0.963,-2.975)"
+    "pass": true,
+    "detail": "veerVsFrozenRight=39 climb B=85 A=711 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-down": {
-    "pass": false,
-    "detail": "dNdcX=0.194 dNdcY=2.158 B=(0.400,-0.373) A=(0.594,1.785)"
+    "pass": true,
+    "detail": "veerVsFrozenRight=-2 climb B=36 A=-668 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "console-zero-exceptions": {
     "pass": true,

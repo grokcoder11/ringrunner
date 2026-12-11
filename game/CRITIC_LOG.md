@@ -1,3 +1,38 @@
+## POLISH ROUND 2 (tip bfaa7c4) — checklist + rounds
+
+Roles (honest): Builder / Playtester / Harsh Critic as distinct scripted
+passes (no subagents in this CLI build).
+
+| # | Requirement | R1 | R2 | R3 |
+|---|---|---|---|---|
+| a1 | SETTINGS toggles (title+pause), OFF default, invertYaw/Pitch in refreshKeyboardInput only, Euler signs untouched | BUILD | | |
+| a2 | Persisted in localStorage; touch respects toggles; 4-combo CDP test + stills | BUILD | | |
+| b1 | Lead-target aim (pos+vel*tof), aim error shrinks close; burst discipline + break-off + perp strafe | BUILD | | |
+| b2 | enemy-fire-damage passes WITHOUT line-of-fire pin (off-axis, armEnemyFire=aim aid only) | BUILD | | |
+| b3 | Soak: stationary ≥1 hit/20s sim vs 2 enemies; jinking noticeably fewer | BUILD | | |
+| c1 | Phasers converge at crosshair (no magnet/lead); 8° off-target = 0 dmg; on-target hits | BUILD | | |
+| c2 | Missile turn cap 1.9 rad/s + lead 0.45; enemy jink <140u; escape rate measured ~30–50% | BUILD | | |
+| d1 | F flip: brake→180 pitch+roll bank, vel rotates w/ ship, steering damped, boost off, FOV kick, engine flare | BUILD | | |
+| d2 | Cooldown 2.5s; HUD "F — FLIP TURN"; title row; touch FLIP button; probe dot≈-1 + speed dip + 25/50/75 stills | BUILD | | |
+| e1 | Asteroid HP∝radius; phaser chip (sparks/flash/tick), missile smash+splash; break→3–5 debris or burst+25+20% pickup; debris destructible-once, collide, 25s despawn, cap 240 | BUILD | | |
+| e2 | Probe: shoot rock to destruction (before/mid/after stills+debris); untouched collided | BUILD | | |
+| f1 | Juice: hit-confirm popup+tick, kill hitstop+edgeflash+score popup, streaks DOUBLE/RAMPAGE+pitch, near-miss CLOSE!+50, wave-clear banner+reward, low-hull heartbeat <25%, boost doppler, flip whoosh, M mute | BUILD | | |
+| v1 | Existing suites: control-regression, combat-gauntlet, organic, pixel-probe (pitch math FIXED: frozen-camera basis) | pixel 5/5 PASS | | |
+| v2 | Verified boot: title→LAUNCH→countdown→combat, 0 exceptions every run | pixel PASS | | |
+
+### Round 1 (Builder) — 2026-12-11
+- Implemented (a)–(f) in game.js/world.js/hud.js/audio.js/index.html/style.css.
+  Euler signs in updateFlight UNTOUCHED (grep-verifiable). TUN codifies
+  enemy/flip/rock/juice constants. Pixel-probe pitch FIXED (frozen-camera
+  basis + short holds): 5/5 PASS (px-up climb 85->711, px-down 36->-668,
+  px-left -527, px-right +581), 0 exceptions. Round-H ambiguity resolved:
+  the camera-basis pitch is binding AND now the fixed-point projection is
+  honest (frozen camera; live chase-cam was wrapping past vertical).
+- Critic (pre-playtest): no code defects spotted on read-through; open
+  risks = soaks/trials stochastic at headless rate (honest-rate reporting
+  per mission), flip still timing at ~9fps.
+
+
 ## FRESH RE-VERIFICATION RUN (this session) — Rounds A/B/C
 
 FINAL CHECKLIST (this run): 1 boot PASS | 2 controls PASS (regression arrows

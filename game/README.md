@@ -29,11 +29,20 @@ Works from `file://` too (classic scripts); http recommended.
 | Homing missile (hold to reload-fire) | D |
 | Boost x1.6 (temporary) | Space or Shift |
 | Throttle up/down (hold; flips on release, loops at ends) | Ctrl |
+| Flip turn (brake + 180°, cooldown 2.5s) | F |
 | Pause | P or Esc |
 | Restart | R |
 | Mute | M |
 
-Touch: drag anywhere to steer; PHASER / MISSILE / BOOST / THROTTLE buttons.
+Touch: drag anywhere to steer; PHASER / MISSILE / BOOST / THROTTLE / FLIP buttons.
+
+**Settings — invert controls:** the title screen (and pause) has two
+independent toggles, **Invert Left/Right** and **Invert Up/Down** (both OFF
+by default, saved in `localStorage`). They layer on top of the proven
+screen-space signs — see `CONTROL_RULES.md`. Aiming is crosshair-true:
+phasers converge near the crosshair (no magnetism), missiles are dodgeable
+(cap turn rate), and asteroids are destructible (phaser chip / missile
+smash, debris + bonus).
 
 Throttle: persistent 28-212 u/s (starts 62). Holding Ctrl ramps at 85 u/s
 in the stored direction; releasing flips the stored direction. Space

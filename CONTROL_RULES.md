@@ -13,6 +13,23 @@ tests that measured world axes instead of what the player sees.
 - ArrowDown: nose pitches DOWN on screen and the ship dives.
 - Touch drag follows the same screen-space directions.
 
+## Invert toggles (polish round 2 — the signs above NEVER change again)
+
+Players who prefer the opposite convention now have two independent
+**SETTINGS** toggles (title screen + pause), applied in
+`refreshKeyboardInput()` / touch handling in `game/js/game.js`:
+
+- **Invert Left/Right** (OFF by default) — negates `input.yaw` after keys.
+- **Invert Up/Down** (OFF by default) — negates `input.pitch` after keys.
+- Persisted in `localStorage` (`rrInvertYaw` / `rrInvertPitch`); touch drag
+  respects the same toggles.
+
+The Euler signs in `updateFlight` are the proven screen-space signs and
+must NOT be flipped again. If a control feels inverted, the fix is the
+user's toggle — not a code sign change. With toggles OFF, the original
+assertions below pass unchanged; with a toggle ON, that axis deliberately
+reverses (verified by `tools/polish-probe.js`, 4 combinations).
+
 ## Verification rule (mandatory)
 
 - Never claim a direction fix from Euler signs or world X/Y/Z signs alone.

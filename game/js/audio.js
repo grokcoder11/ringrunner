@@ -41,10 +41,11 @@ window.RRAudio = (function () {
     };
   }
 
-  function setEngine(throttle, dt) {
+  function setEngine(throttle, dt, boosting) {
     if (!engineNodes || !ctx) return;
     var t = throttle; // 0..1 (speed / maxBoost)
-    var f = 52 + t * 150;
+    // Doppler-ish pitch lift while boosting (juice pass): +18% on the hum.
+    var f = (52 + t * 150) * (boosting ? 1.18 : 1);
     var n = engineNodes;
     n.osc.frequency.setTargetAtTime(f, ctx.currentTime, 0.08);
     n.osc2.frequency.setTargetAtTime(f * 2.01, ctx.currentTime, 0.08);
@@ -172,6 +173,32 @@ window.RRAudio = (function () {
     hullHit: function () {
       noise(0.22, 0.35, 700, 'lowpass');
       tone(140, 0.2, 'square', 0.14, 60);
+    },
+    // ---- Polish-round juice SFX ----
+    whoosh: function () { // F-flip wind rush: bandpass noise sweeping up then down
+      noise(0.9, 0.30, 900, 'bandpass');
+      tone(180, 0.85, 'sine', 0.10, 620);
+    },
+    missileWarn: function () { // incoming hostile missile beep (2 quick ticks)
+      tone(1560, 0.07, 'square', 0.10);
+      tone(1560, 0.07, 'square', 0.10, null, 0.11);
+    },
+    rockHit: function () { // phaser chip on asteroid: gritty tick
+      noise(0.08, 0.16, 1800, 'bandpass');
+      tone(340, 0.07, 'triangle', 0.10, 190);
+    },
+    streak: function (n) { // escalating kill-streak chirp (pitch rises with streak)
+      var base = 740 * Math.pow(1.122, Math.min(Math.max(0, n), 9));
+      tone(base, 0.14, 'triangle', 0.16);
+      tone(base * 1.5, 0.18, 'sine', 0.13, null, 0.06);
+    },
+    nearMiss: function () {
+      noise(0.22, 0.14, 1400, 'bandpass');
+      tone(980, 0.16, 'sine', 0.10, 1440);
+    },
+    heartbeat: function () { // low-hull alarm tick
+      tone(196, 0.10, 'sine', 0.13, 150);
+      tone(196, 0.09, 'sine', 0.10, 150, 0.16);
     }
   };
 })();

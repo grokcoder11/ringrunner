@@ -101,11 +101,32 @@ window.RRWorld = (function () {
   var ARENA_CENTER = new THREE.Vector3(-400, 200, 1200);
   var SPAWN_POS = new THREE.Vector3(0, 0, -1150);
 
+  // Module-level rock resources so game.js can spawn break-apart debris rocks
+  // with the same geometries/material (set by buildAsteroids).
+  var _rockGeos = null, _rockMat = null, _rockScene = null;
+  function makeRock(pos, visualRadius, spinVec, driftVec, isDebris, lifeSec) {
+    if (!_rockScene) return null;
+    var mesh = new THREE.Mesh(_rockGeos[(Math.random() * _rockGeos.length) | 0], _rockMat);
+    mesh.scale.setScalar(visualRadius);
+    mesh.position.copy(pos);
+    mesh.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+    _rockScene.add(mesh);
+    var hp = Math.max(3, Math.round(visualRadius * 1.6));
+    return {
+      mesh: mesh, radius: visualRadius * 1.45,
+      spin: spinVec ? spinVec.clone() : new THREE.Vector3(),
+      drift: driftVec ? driftVec.clone() : new THREE.Vector3(),
+      hp: hp, maxHp: hp, dead: false, debris: !!isDebris,
+      life: lifeSec || 0, age: 0, home: pos.clone()
+    };
+  }
+
   function buildAsteroids(scene, glowTex) {
     var rockTex = RRTex.rock();
     var rockMat = new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.95, metalness: 0.05 });
     var geos = [];
     for (var g = 0; g < 5; g++) geos.push(RRTex.asteroidGeometry(1.7 + g * 3.1));
+    _rockGeos = geos; _rockMat = rockMat; _rockScene = scene;
     var asteroids = [];
     var placed = 0, guard = 0;
     function randVec() {
@@ -131,10 +152,12 @@ window.RRWorld = (function () {
       mesh.position.copy(p);
       mesh.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
       scene.add(mesh);
+      var hp0 = Math.max(3, Math.round(R * 1.6));
       asteroids.push({
         mesh: mesh, radius: R * 1.45,
         spin: new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5),
-        drift: randVec().multiplyScalar(0.6 + Math.random() * 1.6)
+        drift: randVec().multiplyScalar(0.6 + Math.random() * 1.6),
+        hp: hp0, maxHp: hp0, dead: false, debris: false, life: 0, age: 0
       });
       placed++;
     }
@@ -185,6 +208,7 @@ window.RRWorld = (function () {
     ARENA_CENTER: ARENA_CENTER,
     SPAWN_POS: SPAWN_POS,
     buildAsteroids: buildAsteroids,
-    makeSun: makeSun
+    makeSun: makeSun,
+    makeRock: makeRock
   };
 })();

@@ -43,7 +43,10 @@ window.RRHUD = (function () {
       warnTxt: document.getElementById('warnTxt'),
       countdown: document.getElementById('countdown'),
       dmgVin: document.getElementById('dmgVin'),
-      lowVin: document.getElementById('lowVin')
+      lowVin: document.getElementById('lowVin'),
+      popupLayer: document.getElementById('popupLayer'),
+      flipVal: document.getElementById('flipVal'),
+      edgeFlash: document.getElementById('edgeFlash')
     };
     var rctx = el.radar.getContext('2d');
     var tctx = el.throttleArc ? el.throttleArc.getContext('2d') : null;
@@ -174,6 +177,37 @@ window.RRHUD = (function () {
       el.hitMarker.classList.remove('show');
       void el.hitMarker.offsetWidth;
       el.hitMarker.classList.add('show');
+    }
+
+    // Damage-number popup pool (juice pass): pooled divs, no per-hit alloc.
+    var popupPool = [], popupIdx = 0;
+    function popup(x, y, txt, cls) {
+      if (!el.popupLayer) return;
+      if (popupPool.length < 8) {
+        var d = document.createElement('div');
+        d.className = 'dmgPopup';
+        el.popupLayer.appendChild(d);
+        popupPool.push(d);
+      }
+      var d2 = popupPool[popupIdx++ % popupPool.length];
+      d2.textContent = txt;
+      d2.className = 'dmgPopup ' + (cls || '') + ' show';
+      d2.style.left = x + 'px';
+      d2.style.top = y + 'px';
+    }
+
+    function edgeFlash() {
+      if (!el.edgeFlash) return;
+      el.edgeFlash.classList.remove('show');
+      void el.edgeFlash.offsetWidth;
+      el.edgeFlash.classList.add('show');
+    }
+
+    function setFlip(cdFrac, active) {
+      if (!el.flipVal) return;
+      if (active) { el.flipVal.textContent = 'FLIP — TURNING…'; el.flipVal.classList.add('active'); }
+      else if (cdFrac > 0) { el.flipVal.textContent = 'F — FLIP TURN (' + Math.ceil(cdFrac) + 's)'; el.flipVal.classList.remove('active'); }
+      else { el.flipVal.textContent = 'F — FLIP TURN READY'; el.flipVal.classList.remove('active'); }
     }
 
     function setWarning(txt) {
@@ -328,6 +362,9 @@ window.RRHUD = (function () {
       drawRadar: drawRadar,
       setTargets: setTargets,
       hitMark: hitMark,
+      popup: popup,
+      edgeFlash: edgeFlash,
+      setFlip: setFlip,
       tickVignettes: tickVignettes,
       setLowShield: setLowShield,
       fmtTime: fmtTime
