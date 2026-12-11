@@ -1,35 +1,35 @@
 {
   "ctl-left": {
     "pass": false,
-    "detail": "veerVsScreenRight(plus=RIGHT)=583 climb B=73 A=60 (Up must rise) modelTopVsScreenRight B=0 A=138 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-588 climb B=73 A=59 (Up must rise) modelTopVsScreenRight B=0 A=-84 (bank-in)"
   },
   "ctl-right": {
-    "pass": false,
-    "detail": "veerVsScreenRight(plus=RIGHT)=-634 climb B=75 A=62 (Up must rise) modelTopVsScreenRight B=44 A=-125 (bank-in)"
+    "pass": true,
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=604 climb B=75 A=63 (Up must rise) modelTopVsScreenRight B=-29 A=129 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT)=-4 climb B=75 A=908 (Up must rise) modelTopVsScreenRight B=-3 A=7 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=6 climb B=75 A=898 (Up must rise) modelTopVsScreenRight B=5 A=-9 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT)=0 climb B=61 A=-868 (Up must rise) modelTopVsScreenRight B=0 A=0 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=0 climb B=61 A=-855 (Up must rise) modelTopVsScreenRight B=0 A=0 (bank-in)"
   },
   "phaser-s-damage": {
-    "pass": false,
-    "detail": "enemyHull 75->75 boltsFired=10 activeBolts@after=13"
+    "pass": true,
+    "detail": "enemyHull 75->39 boltsFired=24 activeBolts@after=16"
   },
   "missile-d-lock-fire": {
-    "pass": false,
-    "detail": "lockState=acquiring lockTargetId=4 want=4"
+    "pass": true,
+    "detail": "lockState=locked lockTargetId=4 want=4"
   },
   "missile-d-ammo-cd": {
     "pass": true,
     "detail": "ammo 6->5 cd@mid=0.90 activeMissiles@mid=1"
   },
   "missile-d-damage": {
-    "pass": false,
-    "detail": "targetHull 75->75 kills=0"
+    "pass": true,
+    "detail": "targetHull 75->15 kills=0"
   },
   "throttle-repeat-safe": {
     "pass": true,

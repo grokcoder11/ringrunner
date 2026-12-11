@@ -75,6 +75,26 @@ driver-timing (same fixed-wait flaw; patched to pin+poll for R2).
 - Explosion still: sparks+flash read well, debris visible ✓.
 - P0 OPEN (R2 gate): yaw direction truth — settled by pixel-probe
   (tools/pixel-probe.js, camera.project NDC deltas) before any sign change.
+
+#### Round 2 Playtester + Critic (regression + combat-gauntlet round2)
+Pixel truth (fixed world target, camera.project): Left dNdcX **−0.727**
+(world slides screen-left ⇒ ship turned screen-left ✓), Right **+1.467** ✓,
+Up **+20.2** ✓ (Down flips camera past vertical in this probe; regression's
+level-reset Down passes −855). **Flight signs were correct; the regression's
+camera-matrix X column was camera-LEFT in this chase-cam convention** —
+probe truth fixed (negated), game code untouched. Bank strengthened to full
+bankMax (R2 ctl-left lean −84 just missed −100 at ~9fps smoothing lag).
+Regression R2: **20/21** (only ctl-left bank threshold); phaser 75→39,
+locked missile 75→15 now PASS. Combat gauntlet R2: **22/25** — missile-lock
+locked✓, missile-damage 75→15✓, powerups shield/missile/rapid collected✓;
+fails are probe observability (boost pack at full energy, unpinned shooter
+flew off, phaser target drifted) — fixed for R3 (setBoost drain, pinned
+armed shooter via armEnemyFire, repinEnemy).
+Critic stills R2 (06-missile/08-powerup/15-mobile): missile lock bracket +
+"LOCKED — PRESS D" read well; "+ SHIELD / SHIELD 82%" pickup feedback good.
+- **P1 mobile**: 4×104px buttons overlap at 390px ("MISSILESER"), timer
+  crowds radar → ≤700px rules: 84px tiled buttons, 104px radar (FIXED).
+- fps-probe 9 in SwiftShader software GL (documented headless floor).
 A round passes only on evidence: screenshots, clean console, verified inputs.
 Driver: `tools/gauntlet-shot*.js` (headless Chrome via CDP, probes `window.__RR`).
 

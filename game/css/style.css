@@ -207,11 +207,20 @@ h2.red { color: #ff8a76; text-shadow: 0 0 18px rgba(255,80,50,.8); }
   .kbdHelp { display: none; }
 }
 
+/* Narrow phones: 4x104px buttons cannot fit a 390px row without overlap
+   (critic R2 still: "MISSILESER"). Shrink to 84px columns that tile cleanly,
+   and shrink the radar so the timer clears it. */
 @media (max-width: 700px) {
   h1 { font-size: 42px; letter-spacing: 6px; }
   .panel { padding: 24px 20px 20px; }
-  #radar { width: 128px; height: 128px; top: 10px; left: 10px; }
-  #raceTime { font-size: 24px; }
+  #radar { width: 104px; height: 104px; top: 10px; left: 10px; }
+  #raceTime { font-size: 22px; }
+  .touchBtn { width: 84px; height: 84px; font-size: 11px; bottom: 168px; }
+  .touchBtn.left { left: 10px; }
+  .touchBtn.left2 { left: 102px; }
+  .touchBtn.right2 { right: 102px; }
+  .touchBtn.right { right: 10px; }
+  #weaponBox { bottom: 262px; }
   #scoreVal { font-size: 20px; }
   #bars { width: 250px; bottom: 18px; }
   #speedBox { right: 12px; bottom: 14px; }

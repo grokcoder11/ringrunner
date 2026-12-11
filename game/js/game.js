@@ -1196,7 +1196,8 @@
     if (shake > 0) shake = Math.max(0, shake - dt * TUN.shakeDecay);
 
     // Visual-only banking: roll INTO the turn (measured by probe modelUp).
-    _dq.setFromAxisAngle(_v3.set(0, 0, 1), -smInput.yaw * TUN.bankMax * 0.85);
+    // Full-strength bank (bankMax) so the roll reads even with input smoothing.
+    _dq.setFromAxisAngle(_v3.set(0, 0, 1), -smInput.yaw * TUN.bankMax);
     shipBuilt.group.position.copy(shipPos);
     shipBuilt.group.quaternion.copy(shipQuat).multiply(_dq);
     var thrust = Math.max(0, Math.min(1, speed / 340));
@@ -1764,6 +1765,21 @@
     },
     setAmmo: function (n) { missileAmmo = n; },
     setShield: function (f) { shieldFrac = f; shieldHitT = 0; },
+    setBoost: function (f) { boostFrac = f; if (boostLocked && f * 100 >= TUN.boostUnlockAt) boostLocked = false; },
+    armEnemyFire: function (id) { var e4 = enemies[id]; if (e4) { e4.spawnT = 0; e4.fireCd = 0.25; e4.telegraphT = 0; e4.burstLeft = 0; } },
+    repinEnemy: function (id, dist, offRight, offUp) {
+      var e5 = enemies[id];
+      if (!e5) return -1;
+      quatToBasis(shipQuat);
+      e5.pos.copy(shipPos).addScaledVector(_fwd, dist || 230);
+      if (offRight) e5.pos.addScaledVector(_right, offRight);
+      if (offUp) e5.pos.addScaledVector(_up, offUp);
+      e5.vel.set(0, 0, 0);
+      e5.quat.copy(quatLookAt(e5.pos, shipPos));
+      e5.group.position.copy(e5.pos);
+      e5.group.quaternion.copy(e5.quat);
+      return id;
+    },
     setHull: function (f) { hullFrac = f; },
     setState: function (s) { state = s; },
     setScore: function (n) { score = n; },

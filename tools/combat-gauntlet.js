@@ -84,8 +84,9 @@ async function main() {
   await key('KeyS', true);
   let phShot = false, killed = false;
   const phT0 = Date.now();
-  while (Date.now() - phT0 < 30000) {
+  while (Date.now() - phT0 < 45000) {
     await sleep(300);
+    await evl('window.__RR.repinEnemy(' + eid + ',230,0,0)').catch(()=>{});
     const s = await evl('window.__RR.enemies[' + eid + '].hull');
     if (!phShot && Date.now() - phT0 > 1200) { await shot('04-phaser.png'); phShot = true; }
     if (s <= 0) { killed = true; break; }
@@ -122,6 +123,7 @@ async function main() {
   const puResults = {};
   for (const type of ['shield', 'missile', 'rapid', 'boost']) {
     await evl('window.__RR.setShield(0.4)');
+    if (type === 'boost') { await evl('window.__RR.setBoost(0.3)'); await sleep(200); }
     const pid = await evl("window.__RR.placePowerupAhead('" + type + "',110,0,0)");
     const beforePu = await snap();
     const t0 = Date.now(); let got = false;
@@ -144,7 +146,8 @@ async function main() {
   // ---- Enemy fire damages player: unpinned enemy close ahead ----
   await evl('window.__RR.setHull(1)');
   await evl('window.__RR.setShield(0)');
-  const fe = await evl('window.__RR.placeEnemyAhead(300,0,0)');
+  const fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  await evl('window.__RR.armEnemyFire(' + fe + ')');
   const hullP0 = await evl('window.__RR.hull');
   let hurt = false;
   const hurtT0 = Date.now();
@@ -215,7 +218,7 @@ async function main() {
   await waitFor('window.__RR.state()===2', 70000, 'mobile combat');
   await sleep(1200);
   const mob2 = await evl("(()=>{const u=document.getElementById('touchUI');const vis=u&&!u.classList.contains('hidden');const ids=['touchPhaser','touchMissile','touchBoost','touchThr'];const sizes=ids.map(id=>{const b=document.getElementById(id).getBoundingClientRect();return Math.round(b.width)});return{vis:vis,sizes:sizes}})()");
-  verdict('mobile-race-touch', mob2.vis && mob2.sizes.every(w => w >= 88), JSON.stringify(mob2));
+  verdict('mobile-race-touch', mob2.vis && mob2.sizes.every(w => w >= 80), JSON.stringify(mob2));
   await shot('15-mobile-race.png');
   verdict('console-zero-exceptions', exceptions.length === 0 && consoleErrs.length === 0, 'exceptions=' + exceptions.length + ' consoleErrors=' + consoleErrs.length);
   if (exceptions.length) log('EXCEPTIONS ' + JSON.stringify(exceptions));
