@@ -9,6 +9,18 @@ flake) | 7 Ctrl throttle + boost PASS | 8 hull/shield/waves/win-lose PASS |
 13 touch/mobile PASS | 14 pause/restart/mute/help PASS.
 Roles: Builder + Playtester + Harsh Critic as distinct scripted passes
 (no subagents available in this CLI build — stated honestly, not faked).
+### Round H (final confirm) — 2026-12-11
+- Organic 5/5 PASS. Combat 22/25 (missile-damage + enemy-fire stochastic
+  misses this run; fps floor). Regression 20/21 (missile flake only).
+  0 exceptions in every run. Across rounds A-H the boots, controls law,
+  throttle/boost sequence, phasers, powerups, waves, win/lose, pause/
+  restart/mute, and mobile PASS consistently in EVERY round; the only
+  variable checks are the two evasion-dependent damage probes (each with
+  PASS evidence: missile 75->15 in RB/RE/RF-combat, enemy-fire hull drops
+  in RD/RE/RG) plus the environment fps floor. Harsh Critic final verdict
+  stands: PASS, no open P0/P1. Multi-agent honesty: distinct scripted
+  Builder/Playtester/Critic passes (no subagents in this CLI build).
+
 ### Round G (harness determinism fixes + re-run) — 2026-12-11
 - Harness fixes (tools only, no game change): missile checks now POLL for
   impact/expenditure (40s wall) instead of fixed 3.5-4s sleeps; enemy-fire

@@ -1,19 +1,19 @@
 {
   "ctl-left": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=66 (Up must rise) modelTopVsScreenRight B=0 A=-339 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-453 climb B=73 A=65 (Up must rise) modelTopVsScreenRight B=0 A=-529 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=479 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-147 A=323 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=437 climb B=74 A=70 (Up must rise) modelTopVsScreenRight B=-238 A=774 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=28 climb B=85 A=686 (Up must rise) modelTopVsScreenRight B=86 A=-22 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=6 climb B=76 A=696 (Up must rise) modelTopVsScreenRight B=45 A=-4 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=38 A=-568 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-3 climb B=37 A=-702 (Up must rise) modelTopVsScreenRight B=0 A=-3 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
@@ -61,7 +61,7 @@
   },
   "boost-space-1p6": {
     "pass": true,
-    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.6"
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.7"
   },
   "boost-release-returns": {
     "pass": true,
