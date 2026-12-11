@@ -15,7 +15,7 @@
   var TUN = {
     throttleMin: 28, throttleMax: 212, throttleStart: 62, throttleRate: 85,
     boostMult: 1.6, accel: 90, brakeAccel: 150, boostAccel: 140, decel: 70,
-    pitchRate: 1.05, yawRate: 0.85, inputSmooth: 10, bankMax: 0.9,
+    pitchRate: 1.05, yawRate: 0.85, inputSmooth: 10, bankMax: 1.05,
     camBack: 19, camHeight: 4.8, camLag: 7.5, camLookAhead: 30,
     fovBase: 68, fovBoost: 78,
     boostDrain: 27, boostRegen: 3.2, boostUnlockAt: 25,

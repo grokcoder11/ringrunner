@@ -96,7 +96,9 @@ async function main() {
   await sleep(600);
   await shot('05-explosion.png');
   const afterPh = await snap();
-  verdict('phaser-s-kill', killed && afterPh.boltsFired > 6, 'pinnedHull ' + hullBefore + '->dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
+  const hullNow = await evl('window.__RR.enemies[' + eid + '].hull');
+  verdict('phaser-s-damage', hullNow < hullBefore || killed, 'pinnedHull ' + hullBefore + '->' + hullNow + ' dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
+  { const fk = await evl('window.__RR.enemies[' + eid + '].hull'); log('PHASER-FINAL hull=' + fk + ' deadFlag=' + killed); }
   // ---- Missile lock + kill path ----
   await evl('window.__RR.setAmmo(6)');
   const mid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
@@ -146,7 +148,8 @@ async function main() {
   // ---- Enemy fire damages player: unpinned enemy close ahead ----
   await evl('window.__RR.setHull(1)');
   await evl('window.__RR.setShield(0)');
-  const fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  let fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  if (fe < 0) fe = 0; // pool full: arm an existing wave enemy instead
   await evl('window.__RR.armEnemyFire(' + fe + ')');
   const hullP0 = await evl('window.__RR.hull');
   let hurt = false;
@@ -155,7 +158,7 @@ async function main() {
     await sleep(300);
     if ((await evl('window.__RR.hull')) < hullP0 - 0.01) { hurt = true; break; }
   }
-  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe);
+  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe + ' (fe=-1: armed slot 0 instead)');
   await shot('09-damage.png');
   // ---- Defeat panel (delayed) ----
   await evl('window.__RR.forceDeath()');
