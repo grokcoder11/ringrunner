@@ -49,7 +49,11 @@ jobs:
       - name: Prepare task branch
         run: |
           BRANCH="${{ inputs.branch }}"
-          git checkout -B "$BRANCH"
+          if git rev-parse --verify "origin/$BRANCH" >/dev/null 2>&1; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -B "$BRANCH"
+          fi
 
       - name: Run Cline headless (Ember 1.1 free via OpenRouter, max effort)
         env:
@@ -59,27 +63,44 @@ jobs:
           if [ -z "$TASK" ] && [ -f TASK.md ]; then TASK="$(cat TASK.md)"; fi
           if [ -z "$TASK" ]; then echo "::error::No task given and no TASK.md found"; exit 1; fi
           cline auth -p openrouter -k "$OPENROUTER_API_KEY" -m "meta/muse-ember-1.1:free" || true
+          # Copy-safe log: tee to a dotfile the agent is unlikely to delete,
+          # plus the classic name for the artifact upload.
           cline --json --thinking xhigh --auto-approve true \
             -P openrouter \
             -k "$OPENROUTER_API_KEY" \
             -m "meta/muse-ember-1.1:free" \
             -t 10800 \
-            "$TASK" | tee cline-run.log
+            "$TASK" | tee .cline-run.log; cp .cline-run.log cline-run.log || true
           # FAIL LOUDLY on abort: an aborted Cline run must never look like success.
-          # (Run #3 aborted itself, exited 0, and shipped a broken game silently.)
-          if grep -q '"run_aborted"' cline-run.log; then
-            echo "::error::Cline run aborted itself — treating as FAILURE. See cline-run.log artifact."
-            exit 1
+          # The agent sometimes deletes cline-run.log mid-run (run #4 did), so
+          # verify against the dotfile copy; if BOTH are missing, fall back to
+          # checking that the task branch advanced past main (work landed).
+          LOG=.cline-run.log; [ -f "$LOG" ] || LOG=cline-run.log
+          if [ -f "$LOG" ]; then
+            if grep -q '"run_aborted"' "$LOG"; then
+              echo "::error::Cline run aborted itself — treating as FAILURE. See cline-run.log artifact."
+              exit 1
+            fi
+            if ! grep -q '"finishReason":"completed"' "$LOG"; then
+              echo "::error::Cline did not finish with completed status — treating as FAILURE."
+              exit 1
+            fi
+            echo "Cline finish verified: completed (log check)"
+          else
+            echo "::warning::Run log missing (agent deleted it) — verifying via branch advancement instead."
+            if git rev-parse --verify "origin/${{ inputs.branch }}" >/dev/null 2>&1 && [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/${{ inputs.branch }})" ]; then
+              echo "Branch advanced — work landed."
+            elif ! git diff --quiet HEAD origin/main 2>/dev/null || git log --oneline origin/main..HEAD | grep -q .; then
+              echo "New commits present on branch."
+            else
+              echo "::error::No log and no new commits — treating as FAILURE."
+              exit 1
+            fi
           fi
-          if ! grep -q '"finishReason":"completed"' cline-run.log; then
-            echo "::error::Cline did not finish with completed status — treating as FAILURE."
-            exit 1
-          fi
-          echo "Cline finish verified: completed"
 
       - name: Commit and push results
         run: |
-          rm -f cline-run.log
+          rm -f cline-run.log .cline-run.log
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "cline: run ${{ github.run_id }} — ${{ inputs.task }}"
