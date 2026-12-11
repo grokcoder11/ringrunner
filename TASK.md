@@ -1,149 +1,132 @@
-# Long-horizon mission: transform Ringrunner into cinematic space combat
+# Long-horizon mission: finish cinematic space combat — DO NOT QUIT EARLY
 
-Start from the current Round-7 game in `game/` on this branch. Do not discard
-the project or start over. Preserve the procedural Three.js/browser approach.
-Read `CONTROL_RULES.md` before touching flight, camera, or input code.
+Start from the current combat game in `game/` on this branch. Read
+`CONTROL_RULES.md` before touching flight, camera, or input code.
+
+## CRITICAL EXECUTION LAW (learned the hard way — previous runs quit in 6-25 min)
+
+1. **NEVER abort yourself.** Do not kill the run, do not submit_and_exit
+   early, do not end with "fixing and restarting". If you hit a boot error,
+   a Playwright/CDP timeout, or any failure: FIX IT IN PLACE and continue.
+   A previous run literally aborted while saying "fixing and restarting" —
+   that is forbidden. The workflow treats any abort as FAILURE.
+2. **You must work for at least 60 minutes of elapsed effort** on this
+   mission (all gauntlet rounds below), unless OpenRouter hard rate-limits
+   you (429). Short runs are a failure mode, not efficiency.
+3. **Loop-until-pass, checklist-driven.** Maintain a visible checklist in
+   `game/CRITIC_LOG.md` (every requirement below, PASS/FAIL per round).
+   Keep iterating Build -> Playtest -> Harsh Critique -> Fix -> Re-verify
+   until EVERY item passes. At least 3 full rounds; continue up to 5 if the
+   harsh critic still finds P0/P1 issues. Only then submit.
+4. **Verified-boot gate (release-blocking).** Before submitting you MUST:
+   - serve `game/` and load it in headless Chrome;
+   - capture console with ZERO uncaught exceptions;
+   - click LAUNCH and show state transitions title -> countdown -> combat;
+   - save screenshots proving it. A game whose LAUNCH button does nothing
+     (a single top-level throw kills script init) is an automatic FAIL.
+5. **API ceiling — bundled Three.js is r128.** `game/vendor/three.min.js`
+   is an old build. Do NOT use CapsuleGeometry (r131+), outputColorSpace /
+   SRGBColorSpace (r152+), or any post-r128 API. `new THREE.X ? ...` does
+   NOT guard — `new undefined()` still throws. Use feature checks like
+   `typeof THREE.CapsuleGeometry === 'function'`. Grep your code for
+   post-r128 APIs before submitting.
+6. **Commit working checkpoints.** Commit after each gauntlet round (not
+   only at the end) and push-ready state must always boot.
 
 ## Non-negotiable controls law
 
 Implement and prove the screen-space, non-inverted arcade controls in
-`CONTROL_RULES.md`. ArrowLeft must turn/bank screen-left, ArrowRight
-screen-right, ArrowUp must pitch the nose up/climb, and ArrowDown must pitch
-the nose down/dive. Verify with real CDP/key events projected onto camera
-screen-right/screen-up axes, not world-axis or Euler-sign reasoning alone.
-Add/maintain `tools/control-regression.js` and screenshots as permanent
-regression evidence. This is a release-blocking requirement.
+`CONTROL_RULES.md`. ArrowLeft = turn/bank screen-left, ArrowRight =
+screen-right, ArrowUp = nose up/climb, ArrowDown = nose down/dive. Verify
+with real CDP/key events projected onto camera screen-right/screen-up axes.
+Keep `tools/control-regression.js` passing. Release-blocking.
 
-## Required transformation
-
-Turn the current ring-racing game into a Star Wars-inspired (generic,
-no copyrighted assets/names/logos) cinematic space-combat game:
+## Required transformation (from ring-racer to space combat)
 
 - REMOVE the cyan checkpoint-ring course, next-ring marker, lap progression,
   and ring-based win condition. The distant banded planet may remain scenery.
-- Add enemy ships using the SAME procedural ship builder/model as the player,
-  differentiated by hostile paint/material colors and markings. Do not build
-  a separate external model.
-- Add manageable combat waves around the planet/asteroid field: begin with
-  about 3 active enemies and escalate gradually; never spawn an overwhelming
-  swarm. Enemies should approach, orbit/strafe, evade, occasionally fire,
-  and explode satisfyingly.
-- Add player weapons:
-  - Hold S: twin phaser/laser bolts from the ship, converging toward the
-    crosshair or locked target, with muzzle flashes, glow trails, impacts,
-    hit sparks, sounds, and damage.
-  - Press/hold D: homing missiles. Prefer lock-on to the enemy nearest the
-    crosshair/front hemisphere; otherwise dumb-fire forward. Missiles need
-    acceleration, exhaust/smoke, turning, proximity damage, explosions, ammo
-    count, cooldown/reload, and HUD feedback.
-- Add shields/hull damage, enemy health, hit markers, explosions/debris,
-  score/kills, wave progress, and win/lose states.
-- Add collectible powerups in limited, readable forms: shield repair,
-  missile pack, rapid-fire phaser boost, and boost energy.
-- Keep action exciting but readable: sparse telegraphed enemy fire,
-  target brackets/lead indicators, damage feedback, and breathing room.
+- Enemy ships: SAME procedural ship builder as the player
+  (`RRShip.build`), hostile paint/material colors only. No external models.
+- Manageable waves around planet/asteroid field: ~3 active enemies first,
+  gradual escalation, never an overwhelming swarm. Enemies approach,
+  orbit/strafe, evade, occasionally fire (telegraphed), explode satisfyingly.
+- Weapons: hold S = twin phaser/laser bolts converging to crosshair/lock,
+  muzzle flashes, glow trails, impacts, sparks, sounds, damage.
+  Press/hold D = homing missiles, lock-on to enemy nearest crosshair/front
+  hemisphere else dumb-fire; acceleration, exhaust/smoke, turning, proximity
+  damage, explosions, ammo, cooldown, HUD feedback.
+- Shields/hull damage, enemy health, hit markers, explosions/debris,
+  score/kills, wave progress, win/lose states.
+- Powerups (limited/readable): shield repair, missile pack, rapid-fire,
+  boost energy.
+- Exciting but readable: sparse telegraphed enemy fire, target
+  brackets/lead indicators, damage feedback, breathing room.
 
-## Authoritative control scheme (resolve key conflicts this way)
+## Authoritative control scheme
 
-Because S and D are weapons in this design, Arrow keys are the steering keys.
-Do not silently keep S/D as pitch/yaw aliases that fight weapon firing.
+Arrow keys steer (S/D are weapons — no pitch/yaw aliases on S/D).
+- ArrowLeft/ArrowRight: yaw. ArrowUp/ArrowDown: pitch (screen-space law).
+- S: phasers (hold). D: missiles (cooldown-gated).
+- Space/Shift: temporary boost while held.
+- Ctrl: one-button throttle (below). `preventDefault()` Control events,
+  use `ev.code`, ignore OS key-repeat for direction flips.
+- P/Esc pause, R restart, M mute. Touch: drag steer + buttons for phaser,
+  missile, boost, throttle. Title/help/HUD text must match implementation.
 
-- ArrowLeft / ArrowRight: yaw left/right (screen-space law above).
-- ArrowUp / ArrowDown: pitch up/down (screen-space law above).
-- S: phasers (hold for repeated fire).
-- D: missiles (edge-triggered or held with cooldown; implement clearly).
-- Space (and optionally Shift): temporary boost while held.
-- Ctrl: one-button throttle control described below. Call `preventDefault()`
-  for Control key events and use `ev.code`; ignore key-repeat for direction
-  changes.
-- P/Esc pause, R restart, M mute. Touch drag steers; provide touch buttons
-  for phasers, missiles, boost, and throttle.
-- Title/help/HUD text must match the implemented scheme exactly.
+### Ctrl throttle
 
-### Ctrl throttle behavior
-
-- Maintain a persistent `throttleSpeed` separate from temporary boost.
-- Range: minimum 28; maximum non-boost speed = 212 (the current boostMax).
-- Start at 62 (the current cruise speed).
-- Stored direction starts UP. While Ctrl is held, throttleSpeed moves in the
-  stored direction at a smooth rate (about 85 units/sec). Releasing Ctrl
-  retains both throttleSpeed and current speed target with no decay.
-- On keyup, flip the stored direction for the next press. If an endpoint is
-  reached while still holding, clamp briefly then reverse, so holding loops
-  up/down through the range. Fresh presses must ignore OS key-repeat.
-- Space boost is temporary: actual target speed = throttleSpeed * 1.6 while
-  held and boost energy remains (maximum 339.2 at full throttle). Releasing
-  Space returns to throttleSpeed; it does not alter the stored throttle.
-- HUD must show throttle speed/percentage, direction, boost energy, and the
-  temporary boosted state clearly.
+- Persistent `throttleSpeed` separate from boost. Range 28..212, start 62.
+- Direction starts UP. While Ctrl held, move at ~85 u/s in stored direction.
+  Release retains speed AND flips stored direction for next press.
+- Endpoint reached while holding: clamp, then reverse (loops up/down).
+- Space boost: target = throttleSpeed x 1.6 while held (max 339.2).
+  Release returns to throttleSpeed; stored throttle unchanged.
+- HUD: throttle speed/% + direction, boost energy, boosted state.
 
 ## Visual target: jaw-dropping, 10x leap within procedural limits
 
-Make the presentation as close as feasible to AAA cinematic space combat and
-to the established reference concept: rear twin-engine fighter, glowing blue
-engines/trails, banded ringed planet, nebula sky, radar top-left, shield/boost
-bottom-center, center crosshair. Use only procedural assets generated in code;
-no downloaded models, textures, fonts, audio, or image assets.
-
-Prioritize:
-
-- much richer hero/enemy ship materials, panel/greeble detail, canopy,
-  engine glow, trails, battle lighting, and silhouettes;
-- layered nebula/starfield, atmospheric planet, sun glow, asteroids, and
-  distant procedural structures/debris;
-- phaser glow, missile smoke/exhaust, explosions with shockwaves/debris/
-  flashes, shield ripples, hit sparks, speed particles/lines, camera shake
-  and subtle FOV changes;
-- cinematic HUD: throttle arc/bar, hull/shield, boost, missile ammo,
-  target brackets, radar contacts, wave/kills/score, warnings, hit markers;
-- synthesized laser, missile, lock, explosion, pickup, engine, and warning
-  audio.
-
-Keep frame rate healthy in headless/integrated rendering. If the bundled
-Three.js build lacks a postprocessing module, fake glow with sprites,
-additive materials, particles, and lighting rather than downloading anything.
+As close as feasible to AAA cinematic space combat and the reference concept:
+rear twin-engine fighter, glowing blue engines/trails, banded ringed planet,
+nebula sky, radar top-left, shield/boost bottom-center, center crosshair.
+Procedural assets only — no downloads (models/textures/fonts/audio/images).
+Rich ship materials/greebles/canopy, layered nebula/starfield, atmospheric
+planet, sun glow, asteroids, distant debris; phaser glow, missile smoke,
+explosions with shockwaves/debris/flashes, shield ripples, hit sparks,
+speed lines, camera shake/FOV kicks; cinematic HUD (throttle arc, hull/
+shield, boost, missile ammo, target brackets, radar contacts, wave/kills/
+score, warnings, hit markers); synthesized laser/missile/lock/explosion/
+pickup/engine/warning audio. Healthy frame rate headless/integrated. Fake
+glow with sprites/additive/particles (r128 has no postprocessing modules
+bundled) — download nothing.
 
 ## Mandatory multi-agent gauntlet
 
-Use separate Cline subagents/teams in distinct roles whenever the available
-remote CLI supports them:
+Separate roles in distinct subagents/teams where supported:
+1. Builder/architect — implements systems/visuals.
+2. Playtester — real keyboard/CDP driving, screenshots, probes, console.
+3. Harsh critic — no initial code edits; independent PASS/FAIL on controls,
+   visuals, combat readability, performance, overwhelm.
+At least 3 full rounds, up to 5 until harsh critic passes. If this CLI build
+cannot spawn subagents, say so honestly and run distinct scripted role
+passes with separate logs. Never fake multi-agent evidence.
 
-1. Builder/architect: implements systems and visuals.
-2. Playtester: drives the real game with keyboard/CDP, captures screenshots,
-   records probes and console output.
-3. Harsh critic: does not initially edit code; independently inspects
-   screenshots/logs and issues PASS/FAIL criticisms, especially for controls,
-   visuals, combat readability, performance, and overwhelm.
-
-Run at least three Build -> Playtest -> Harsh Critique -> Fix Sprint ->
-Re-verify rounds, or continue until the harsh critic passes. If this CLI
-build cannot spawn separate subagents, do not fake it: perform clearly
-separated role passes with distinct scripts/logs and state that limitation
-in the final handoff.
-
-Evidence required:
-
-- title, chase flight, phaser combat, missile lock/flight, explosion,
-  powerup, damage, victory/defeat, and mobile screenshots where feasible;
-- real-key tests for arrows, S phasers, D missiles, the complete Ctrl
-  throttle sequence (up, release-holds, down, release-holds, endpoints),
-  Space 1.6x boost, pause/restart;
-- updated `window.__RR` probes for screen-space control deltas, throttle,
-  throttle direction, actual speed, boost, weapons, ammo, lock target,
-  enemies, missiles, health, wave, kills, and score;
-- zero uncaught exceptions/console errors (document any benign headless
-  audio warnings separately);
-- updated `game/CRITIC_LOG.md` each round.
+Evidence per round (save under `shots/`): title, chase flight, phaser combat,
+missile lock/flight, explosion, powerup, damage, victory/defeat, mobile.
+Real-key tests: arrows, S, D, FULL Ctrl sequence (up -> release-holds ->
+down -> release-holds -> endpoints loop), Space 1.6x, pause/restart.
+Updated `window.__RR` probes: screen-space deltas, throttle + direction,
+actual speed, boost, weapons/ammo, lock target, enemies, missiles, health,
+wave, kills, score. Zero uncaught exceptions (document benign headless
+audio warnings). Update `game/CRITIC_LOG.md` checklist every round.
 
 ## Hard rules and deliverable
 
-- Work autonomously and self-loop; do not ask the user questions.
-- Preserve the current ship/world identity; remove racing rings as above.
-- Do not touch `.github/` or `.devcontainer/` unless explicitly asked.
-- Commit code, evidence, logs, screenshots, and critic updates on the branch
-  supplied by the workflow.
-- If OpenRouter rate limits or the time budget stop progress, commit a
-  working checkpoint and add a concise handoff plus known limitations to
-  `game/CRITIC_LOG.md` rather than leaving broken syntax.
-- Final summary must state exactly what changed, every test result, visual
-  evidence produced, multi-agent roles actually used, and known limitations.
+- Autonomous self-loop; ask the user nothing.
+- Preserve ship/world identity; rings removed as above.
+- Do not touch `.github/` or `.devcontainer/` unless asked.
+- Commit checkpoints each round; code + evidence + logs + critic log on
+  the workflow branch. State must always boot (verified-boot gate).
+- Only acceptable early stop: OpenRouter 429 hard limit. Then commit a
+  working checkpoint + concise handoff/known-limitations in CRITIC_LOG.md.
+- Final summary: checklist result per item, tests run, evidence files,
+  roles actually used, limitations. No unverified claims.
