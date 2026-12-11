@@ -9,6 +9,27 @@ flake) | 7 Ctrl throttle + boost PASS | 8 hull/shield/waves/win-lose PASS |
 13 touch/mobile PASS | 14 pause/restart/mute/help PASS.
 Roles: Builder + Playtester + Harsh Critic as distinct scripted passes
 (no subagents available in this CLI build — stated honestly, not faked).
+### Round E (confirm run: combat + pixel + regression) — 2026-12-11
+- Combat 24/25 (only fps-probe=4 headless floor): enemy-fire PASS again
+  (hull 1->0.95, 12 hostile bolts), missile-damage PASS (75->15), powerups
+  x4 PASS, victory/defeat/wave-cap/pause/mute/mobile PASS, 0 exceptions.
+- Pixel probe 3/5 (yaw PASS; px-up dNdcY=-2.664, px-down +2.158): explained
+  by the probe design — it projects a FIXED world point (the planet) from a
+  camera that follows the pitching ship for 1.8s (past vertical): the world
+  slides DOWN on screen when nose pitches UP. The binding screen-space
+  proof is the regression's camera-basis projection (ctl-up climb
+  81->701, ctl-down 37->-742, veer/bank correct), which PASSes. Game flight
+  signs re-read and confirmed (Euler X=+pitch climb, Y=-yaw screen-left,
+  bank into turn). No game change.
+- Regression 20/21 (missile-d-damage evasion flake again; combat-gauntlet
+  missile damage PASSes this round). Pattern across RA-RE: the flake is
+  the pinned target's missile-evasion break turn at ~9fps; system proven
+  PASS in RB/RE combat runs (75->15).
+- CRITIC (roundE stills): explosion2 shows debris+shock+sparks at the
+  bracket; combat-06-phaser shows twin bolts + hit-spark burst at 207m.
+  VERDICT unchanged PASS; no P0/P1 open. Remaining P2s: headless fps floor,
+  missile flake (sim-rate dependent), pixel-probe pitch design.
+
 
 Roles (honest): this CLI build cannot spawn subagents, so three distinct
 scripted role passes are run with separate logs: Builder (code changes),

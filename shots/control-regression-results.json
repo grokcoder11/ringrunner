@@ -1,23 +1,23 @@
 {
   "ctl-left": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=66 (Up must rise) modelTopVsScreenRight B=0 A=-339 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-428 climb B=73 A=66 (Up must rise) modelTopVsScreenRight B=0 A=-353 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=465 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-147 A=519 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=478 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-153 A=324 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=16 climb B=81 A=716 (Up must rise) modelTopVsScreenRight B=86 A=-13 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=17 climb B=81 A=700 (Up must rise) modelTopVsScreenRight B=52 A=-14 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=36 A=-731 (Up must rise) modelTopVsScreenRight B=0 A=-2 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=37 A=-742 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
-    "detail": "enemyHull 75->39 boltsFired=14 activeBolts@after=19"
+    "detail": "enemyHull 75->57 boltsFired=12 activeBolts@after=19"
   },
   "missile-d-lock-fire": {
     "pass": true,
@@ -57,11 +57,11 @@
   },
   "throttle-endpoint-loop": {
     "pass": true,
-    "detail": "reversedWhileHolding=true thr=207.8 dir=-1 dirAfterRelease=1"
+    "detail": "reversedWhileHolding=true thr=206.6 dir=-1 dirAfterRelease=1"
   },
   "boost-space-1p6": {
     "pass": true,
-    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.7"
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.8"
   },
   "boost-release-returns": {
     "pass": true,
