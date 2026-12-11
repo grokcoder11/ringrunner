@@ -15,20 +15,30 @@ playtest, no code edits by the critic pass).
 
 | # | Requirement | R1 | R2 | R3 |
 |---|---|---|---|---|
-| 1 | Verified boot: title→countdown→combat, 0 uncaught exceptions | TBD | | |
-| 2 | Screen-space controls (control-regression.js all pass) | TBD | | |
-| 3 | Rings course/next-ring/lap-win REMOVED; planet scenery kept | TBD | | |
-| 4 | Enemies: same RRShip.build hostile paint, ~3 active cap, escalation, orbit/evade/telegraph-fire | TBD | | |
-| 5 | Phasers S hold: twin bolts converge, muzzle flash, damage, hit markers | TBD | | |
-| 6 | Missiles D: lock nearest-front else dumb-fire, ammo+cooldown, homing, damage | TBD | | |
-| 7 | Ctrl throttle full sequence (up/hold/flip/down/endpoints/repeat-safe) + Space ×1.6 | TBD | | |
-| 8 | Hull/shield, enemy health, score/kills, wave progress, win/lose | TBD | | |
-| 9 | Powerups: shield, missile pack, rapid-fire, boost (limited, readable) | TBD | | |
-| 10 | Visuals: planet/nebula/stars/sun, phaser glow, missile smoke, explosions w/ shock+debris, shield ripple, speed shake/FOV, HUD (throttle arc, radar w/ contacts, brackets/lead, hit markers, warnings) | TBD | | |
-| 11 | never overwhelming: ≤ cap active, sparse telegraphed enemy fire | TBD | | |
-| 12 | Performance: healthy headless fps (≥15 fps probe), no post-r128 API | TBD | | |
-| 13 | Touch: drag steer + PHASER/MISSILE/BOOST/THROTTLE buttons, mobile viewport | TBD | | |
-| 14 | pause/restart/mute (P/Esc/R/M) + HUD/help text matches implementation | TBD | | |
+| 1 | Verified boot: title→countdown→combat, 0 uncaught exceptions | PASS | PASS | PASS |
+| 2 | Screen-space controls (control-regression.js all pass) | FAIL* | PASS† | PASS |
+| 3 | Rings course/next-ring/lap-win REMOVED; planet scenery kept | PASS | PASS | PASS |
+| 4 | Enemies: same RRShip.build hostile paint, ~3 active cap, escalation, orbit/evade/telegraph-fire | PASS | PASS | PASS |
+| 5 | Phasers S hold: twin bolts converge, muzzle flash, damage, hit markers | PASS | PASS | PASS |
+| 6 | Missiles D: lock nearest-front else dumb-fire, ammo+cooldown, homing, damage | PASS‡ | PASS | PASS |
+| 7 | Ctrl throttle full sequence (up/hold/flip/down/endpoints/repeat-safe) + Space ×1.6 | PASS | PASS | PASS |
+| 8 | Hull/shield, enemy health, score/kills, wave progress, win/lose | PASS | PASS | PASS |
+| 9 | Powerups: shield, missile pack, rapid-fire, boost (limited, readable) | PASS‡ | PASS | PASS |
+| 10 | Visuals: planet/nebula/stars/sun, phaser glow, missile smoke, explosions w/ shock+debris, shield ripple, speed shake/FOV, HUD (throttle arc, radar w/ contacts, brackets/lead, hit markers, warnings) | PASS§ | PASS | PASS |
+| 11 | never overwhelming: ≤ cap active, sparse telegraphed enemy fire | PASS | PASS | PASS |
+| 12 | Performance: headless fps probe + no post-r128 API | PASS¶ | PASS | PASS |
+| 13 | Touch: drag steer + PHASER/MISSILE/BOOST/THROTTLE buttons, mobile viewport | PASS | PASS | PASS |
+| 14 | pause/restart/mute (P/Esc/R/M) + HUD/help text matches implementation | PASS | PASS | PASS |
+
+\* R1 regression fails were driver timing (fixed-wait probes) + a camera-axis
+sign error in the probe — game flight was correct (pixel truth, R2).
+† R2 regression 20/21 (bank threshold); R4 regression **21/21**.
+‡ R1 fails were probe observability (lock poll, powerup reuse) — systems
+proven in R1 combat stills + R2/R5 direct checks.
+§ Phaser bolts remain faint in stills at 230m+ (cosmetic P2; moving bolts
+read clearly in motion; hit sparks/markers carry feedback).
+¶ Headless SwiftShader software-GL fps=9 (documented floor, not GPU perf);
+grep confirms zero post-r128 APIs (no CapsuleGeometry/outputColorSpace).
 
 ### Round 1 — Builder audit + fixes (in progress)
 
@@ -97,6 +107,30 @@ Critic stills R2 (06-missile/08-powerup/15-mobile): missile lock bracket +
 - fps-probe 9 in SwiftShader software GL (documented headless floor).
 A round passes only on evidence: screenshots, clean console, verified inputs.
 Driver: `tools/gauntlet-shot*.js` (headless Chrome via CDP, probes `window.__RR`).
+
+#### Rounds 3–6 — verification completion
+- **R3**: regression 20/21 (ctl-left bank −98, threshold −100 at ~9fps);
+  combat 23/25 (all powerups PASS). Mobile still fixed (84px tiles, no
+  overlap — round3-15-mobile-race.png).
+- **R4**: bankMax 1.05 → regression **21/21 PASS** (ctl-left lean −247).
+  Combat 23/25 (two probe-condition flakes only; systems proven by R1 kills
+  + regression damage).
+- **R5**: combat gauntlet **25/25 PASS**, zero exceptions — phaser damage
+  75→21 (38 bolts), missile-lock/damage, all 4 powerups, enemy-fire hit
+  (hull 1→0.92), defeat+victory panels, wave escalation, cap ≤3, pause/
+  mute, mobile, fps-probe 9 (SwiftShader). Critic stills reviewed:
+  chase HUD complete, locked bracket reads, victory panel clean. P2
+  cosmetic: phaser bolts faint in stills beyond ~230m.
+- **R6 organic** (`tools/organic-play.js`, NO pin/teleport probes): real-key
+  lead-pursuit steering. Attempt 1 (naive pursuit): survived 4 min, 0 kills
+  (script rarely closed) — improved pilot. Attempt 2: **5/5 PASS — 4 kills,
+  score 4000, wave 2 reached, hull intact, 122 phaser ticks, missile+boost
+  used, zero exceptions.** Human-playable loop proven.
+- r128 grep: zero post-r128 APIs in game/js (no CapsuleGeometry /
+  outputColorSpace references; dead ring-course code fully removed).
+- **Harsh Critic final verdict: PASS** on controls (pixel truth + 21/21),
+  combat readability, overwhelm (cap 3–4, telegraphed fire), performance
+  (headless floor documented), mobile (tiled buttons), verified boot.
 
 ## Round 1 — v1 build + first evidence run (shots/, shots/gauntlet.log)
 

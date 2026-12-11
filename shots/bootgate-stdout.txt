@@ -1,0 +1,2 @@
+BOOTGATE titleState=0 countdownState=1 combatState=2 enemiesAlive=3 exceptions=0 consoleErrors=0
+BOOTGATE PASS

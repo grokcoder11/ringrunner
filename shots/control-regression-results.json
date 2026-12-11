@@ -1,23 +1,23 @@
 {
   "ctl-left": {
-    "pass": false,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-588 climb B=73 A=59 (Up must rise) modelTopVsScreenRight B=0 A=-84 (bank-in)"
+    "pass": true,
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-593 climb B=73 A=59 (Up must rise) modelTopVsScreenRight B=0 A=-247 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=604 climb B=75 A=63 (Up must rise) modelTopVsScreenRight B=-29 A=129 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=665 climb B=75 A=60 (Up must rise) modelTopVsScreenRight B=-76 A=167 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=6 climb B=75 A=898 (Up must rise) modelTopVsScreenRight B=5 A=-9 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=6 climb B=75 A=914 (Up must rise) modelTopVsScreenRight B=7 A=-11 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=0 climb B=61 A=-855 (Up must rise) modelTopVsScreenRight B=0 A=0 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=0 climb B=61 A=-889 (Up must rise) modelTopVsScreenRight B=0 A=0 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
-    "detail": "enemyHull 75->39 boltsFired=24 activeBolts@after=16"
+    "detail": "enemyHull 75->57 boltsFired=28 activeBolts@after=20"
   },
   "missile-d-lock-fire": {
     "pass": true,
@@ -41,19 +41,19 @@
   },
   "throttle-up-hold": {
     "pass": true,
-    "detail": "thr while held=113.0 held=true"
+    "detail": "thr while held=106.7 held=true"
   },
   "throttle-release-holds-flips": {
     "pass": true,
-    "detail": "thr@release=142.8 thr@+1.2s=142.8 dir=-1 speed@rel=142.8"
+    "detail": "thr@release=140.7 thr@+1.2s=140.7 dir=-1 speed@rel=140.7"
   },
   "throttle-down-hold": {
     "pass": true,
-    "detail": "thr 142.8->100.3 dirWhileHeld=-1"
+    "detail": "thr 140.7->102.4 dirWhileHeld=-1"
   },
   "throttle-release-holds-2": {
     "pass": true,
-    "detail": "dirAfterRelease2=1 thr=70.5 (flipped back to UP)"
+    "detail": "dirAfterRelease2=1 thr=72.7 (flipped back to UP)"
   },
   "throttle-endpoint-loop": {
     "pass": true,

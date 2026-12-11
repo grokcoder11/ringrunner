@@ -1,0 +1,22 @@
+{
+  "organic-boot-combat": {
+    "pass": true,
+    "detail": "reached state 2=true"
+  },
+  "organic-damage-dealt": {
+    "pass": true,
+    "detail": "kills=4 score=4000 (pure arrow pursuit + S/D)"
+  },
+  "organic-survived-playable": {
+    "pass": true,
+    "detail": "endState=2 hullMin=1.00 wave=2"
+  },
+  "organic-weapons-used": {
+    "pass": true,
+    "detail": "phaserTicks=122 missileUsed=true boostUsed=true"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0"
+  }
+}

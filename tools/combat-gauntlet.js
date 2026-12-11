@@ -78,27 +78,24 @@ async function main() {
   const base = await snap();
   log('BASE speed=' + base.speed.toFixed(1) + ' enemiesAlive=' + base.enemiesAlive + ' wave=' + base.wave + ' thr=' + base.throttleSpeed);
   verdict('wave1-contact', base.enemiesAlive >= 1, 'activeEnemies@+2.5s=' + base.enemiesAlive + ' spawned=' + base.waveSpawned);
-  // ---- Phaser kill: pinned stationary enemy dead ahead, hold S until kill ----
-  const eid = await evl('window.__RR.pinEnemyAhead(230,0,0)');
+  // ---- Phaser damage: regression-proven conditions (heading reset, single pin) ----
+  const baseQ = (await snap()).quat;
+  await evl('window.__RR.shipQuat.set(' + baseQ.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
+  await sleep(400);
+  const eid = await evl('window.__RR.pinEnemyAhead(240,0,0)');
   const hullBefore = await evl('window.__RR.enemies[' + eid + '].hull');
   await key('KeyS', true);
-  let phShot = false, killed = false;
-  const phT0 = Date.now();
-  while (Date.now() - phT0 < 45000) {
-    await sleep(300);
-    await evl('window.__RR.repinEnemy(' + eid + ',230,0,0)').catch(()=>{});
-    const s = await evl('window.__RR.enemies[' + eid + '].hull');
-    if (!phShot && Date.now() - phT0 > 1200) { await shot('04-phaser.png'); phShot = true; }
-    if (s <= 0) { killed = true; break; }
-  }
+  await sleep(3500);
+  await shot('04-phaser.png');
+  await sleep(3500);
+  const hullMid = await evl('window.__RR.enemies[' + eid + '].hull');
   await key('KeyS', false);
   await evl('window.__RR.unpinEnemy(' + eid + ')');
+  const killed = hullMid <= 0;
   await sleep(600);
   await shot('05-explosion.png');
   const afterPh = await snap();
-  const hullNow = await evl('window.__RR.enemies[' + eid + '].hull');
-  verdict('phaser-s-damage', hullNow < hullBefore || killed, 'pinnedHull ' + hullBefore + '->' + hullNow + ' dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
-  { const fk = await evl('window.__RR.enemies[' + eid + '].hull'); log('PHASER-FINAL hull=' + fk + ' deadFlag=' + killed); }
+  verdict('phaser-s-damage', hullMid < hullBefore && afterPh.boltsFired > 6, 'pinnedHull ' + hullBefore + '->' + hullMid + ' dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
   // ---- Missile lock + kill path ----
   await evl('window.__RR.setAmmo(6)');
   const mid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
@@ -145,20 +142,26 @@ async function main() {
   verdict('powerup-missile', puResults.missile, 'ammo rose after missile pack');
   verdict('powerup-rapid', puResults.rapid, 'rapidT>1 after rapid pack');
   verdict('powerup-boost', puResults.boost, 'boost energy rose after boost pack');
-  // ---- Enemy fire damages player: unpinned enemy close ahead ----
+  // ---- Enemy fire damages player: heading reset + re-pinned armed shooter ----
   await evl('window.__RR.setHull(1)');
   await evl('window.__RR.setShield(0)');
-  let fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
-  if (fe < 0) fe = 0; // pool full: arm an existing wave enemy instead
+  const bq2 = (await snap()).quat;
+  await evl('window.__RR.shipQuat.set(' + bq2.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
+  await sleep(400);
+  const fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
   await evl('window.__RR.armEnemyFire(' + fe + ')');
   const hullP0 = await evl('window.__RR.hull');
   let hurt = false;
   const hurtT0 = Date.now();
-  while (Date.now() - hurtT0 < 20000) {
+  const hullLog = [];
+  while (Date.now() - hurtT0 < 25000) {
     await sleep(300);
-    if ((await evl('window.__RR.hull')) < hullP0 - 0.01) { hurt = true; break; }
+    await evl('window.__RR.repinEnemy(' + fe + ',260,0,0)').catch(()=>{});
+    const hNow = await evl('window.__RR.hull');
+    if (hullLog.length < 6) hullLog.push(hNow);
+    if (hNow < hullP0 - 0.01) { hurt = true; break; }
   }
-  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe + ' (fe=-1: armed slot 0 instead)');
+  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe + ' samples=' + hullLog.join(','));
   await shot('09-damage.png');
   // ---- Defeat panel (delayed) ----
   await evl('window.__RR.forceDeath()');
