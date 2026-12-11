@@ -1,19 +1,19 @@
 {
   "px-left": {
     "pass": true,
-    "detail": "dNdcX=-0.727 dNdcY=0.082 B=(0.254,0.390) A=(-0.473,0.472)"
+    "detail": "dNdcX=-0.787 dNdcY=0.102 B=(0.254,0.390) A=(-0.532,0.492)"
   },
   "px-right": {
     "pass": true,
-    "detail": "dNdcX=1.467 dNdcY=0.508 B=(0.187,0.389) A=(1.653,0.896)"
+    "detail": "dNdcX=1.513 dNdcY=0.528 B=(0.186,0.389) A=(1.699,0.918)"
   },
   "px-up": {
     "pass": true,
-    "detail": "dNdcX=-5.859 dNdcY=20.219 B=(0.411,-0.318) A=(-5.448,19.901)"
+    "detail": "dNdcX=-2.675 dNdcY=8.564 B=(0.406,-0.318) A=(-2.269,8.246)"
   },
   "px-down": {
     "pass": false,
-    "detail": "dNdcX=1.35 dNdcY=6.988 B=(0.395,-0.308) A=(1.745,6.680)"
+    "detail": "dNdcX=0.875 dNdcY=5.055 B=(0.395,-0.304) A=(1.270,4.751)"
   },
   "console-zero-exceptions": {
     "pass": true,
