@@ -1,0 +1,50 @@
+2026-12-11T16:18:14.135Z BOOT {"rr":true,"state":0,"title":true}
+2026-12-11T16:18:14.135Z PASS boot-title {"rr":true,"state":0,"title":true}
+2026-12-11T16:18:15.840Z SHOT 01-title.png
+2026-12-11T16:18:17.545Z PASS launch-to-countdown state after LAUNCH click=1 (1=COUNT)
+2026-12-11T16:18:19.244Z SHOT 02-countdown.png
+2026-12-11T16:18:30.200Z PASS countdown-to-combat state=2 reached=true
+2026-12-11T16:18:34.781Z SHOT 03-chase.png
+2026-12-11T16:18:34.786Z BASE speed=41.7 enemiesAlive=3 wave=1 thr=62
+2026-12-11T16:18:34.786Z PASS wave1-contact activeEnemies@+2.5s=3 spawned=3
+2026-12-11T16:18:41.508Z SHOT 04-phaser.png
+2026-12-11T16:18:48.192Z SHOT 04b-phaser-close.png
+2026-12-11T16:18:48.199Z BOLT_VIS 11 friendly bolts active after close hold
+2026-12-11T16:18:50.630Z SHOT 05-explosion.png
+2026-12-11T16:18:50.634Z PASS phaser-s-damage pinnedHull 75->-6 dead=true boltsFired=26 kills=1 score=500
+2026-12-11T16:18:50.648Z MISSILE_TARGET mid2=3
+2026-12-11T16:18:54.307Z PASS missile-lock lockState=locked lockTargetId=3 want=3
+2026-12-11T16:18:56.300Z SHOT 06-missile.png
+2026-12-11T16:18:56.303Z PASS missile-fire-ammo-cd ammo 6->5 cd=1.05 activeMissiles=1
+2026-12-11T16:18:59.952Z PASS missile-damage targetHull 75->15 escapesBeforeHit=0 (up to 3 locked shots, polish (c) dodgeability)
+2026-12-11T16:19:01.678Z SHOT 07-explosion2.png
+2026-12-11T16:19:08.268Z POWERUP shield pid=0 got=true
+2026-12-11T16:19:09.978Z SHOT 08-powerup-shield.png
+2026-12-11T16:19:15.826Z POWERUP missile pid=2 got=true
+2026-12-11T16:19:21.919Z POWERUP rapid pid=4 got=true
+2026-12-11T16:19:25.177Z POWERUP boost pid=6 got=true
+2026-12-11T16:19:25.178Z PASS powerup-shield shield rose after flying through shield pack
+2026-12-11T16:19:25.178Z PASS powerup-missile ammo rose after missile pack
+2026-12-11T16:19:25.178Z PASS powerup-rapid rapidT>1 after rapid pack
+2026-12-11T16:19:25.178Z PASS powerup-boost boost energy rose after boost pack
+2026-12-11T16:19:25.591Z ENEMY_FIRE fe=0 (off-axis 120u, lead-aim only — no line-of-fire pin)
+2026-12-11T16:21:25.830Z FAIL enemy-fire-damage playerHull 1->1 fe=0 hostileBoltsSeen=9 samples=1,1,1,1,1,1,1,1
+2026-12-11T16:21:27.339Z SHOT 09-damage.png
+2026-12-11T16:21:34.750Z PASS defeat-panel earlyShown@0.5s=false shownLater=true
+2026-12-11T16:21:36.248Z SHOT 10-defeat.png
+2026-12-11T16:21:48.009Z PASS restart-r back to combat state=2: true
+2026-12-11T16:21:54.497Z PASS victory-panel earlyShown=false shownLater=true grade=C
+2026-12-11T16:21:56.063Z SHOT 11-victory.png
+2026-12-11T16:22:12.414Z PASS wave-escalation reached wave>=2=true maxActiveObserved=3
+2026-12-11T16:22:12.414Z PASS enemy-cap-readable maxActive=3 (caps: 3/3/3/4/4)
+2026-12-11T16:22:14.027Z SHOT 12-wave2.png
+2026-12-11T16:22:16.133Z SHOT 13-pause.png
+2026-12-11T16:22:16.133Z PASS pause-p state=3
+2026-12-11T16:22:16.556Z PASS resume-p state=2
+2026-12-11T16:22:17.396Z PASS mute-m muted after M=true after M again=false
+2026-12-11T16:22:20.463Z FAIL fps-probe headless fps=4 (SwiftShader software GL; real GPUs far higher)
+2026-12-11T16:22:24.200Z PASS mobile-title {"touch":"block","kbd":"none"}
+2026-12-11T16:22:25.316Z SHOT 14-mobile-title.png
+2026-12-11T16:22:43.806Z PASS mobile-race-touch {"vis":true,"sizes":[84,84,84,84,84]} (5 buttons incl. FLIP, polish (d))
+2026-12-11T16:22:47.067Z SHOT 15-mobile-race.png
+2026-12-11T16:22:47.067Z PASS console-zero-exceptions exceptions=0 consoleErrors=0

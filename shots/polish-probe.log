@@ -1,19 +1,22 @@
-2026-12-11T15:54:12.005Z BOOT {"state":0,"rr":true}
-2026-12-11T15:54:16.300Z PASS invert-title-defaults-off settings={"invertYaw":false,"invertPitch":false} yawBtn="Invert Left/Right: OFF" pitchBtn="Invert Up/Down: OFF"
-2026-12-11T15:54:17.468Z SHOT polish-00-title-settings.png
-2026-12-11T15:54:17.776Z PASS invert-click-persists settings={"invertYaw":true,"invertPitch":false} lsYaw=1 lsPitch=0 pauseBtn="Invert Left/Right: ON"
-2026-12-11T15:54:21.496Z PASS invert-survives-reload after reload settings={"invertYaw":true,"invertPitch":false}
-2026-12-11T15:54:39.360Z SHOT polish-01-combat.png
-2026-12-11T15:55:06.038Z MISSILE trial ctrl0 reacting=false outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:55:28.224Z MISSILE trial ctrl1 reacting=false outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:55:50.438Z MISSILE trial ctrl2 reacting=false outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:56:12.576Z MISSILE trial react0 reacting=true outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:57:04.492Z MISSILE trial react1 reacting=true outcome=escape hullB=75 hullEnd=75
-2026-12-11T15:57:26.491Z MISSILE trial react2 reacting=true outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:57:48.723Z MISSILE trial react3 reacting=true outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:58:10.755Z MISSILE trial react4 reacting=true outcome=hit hullB=75 hullEnd=15
-2026-12-11T15:58:10.756Z MISSILE_RATES controlHits=3/3 (100%) reactingEscapes=1/5 (20%) reactHits=4 timeouts=0
-2026-12-11T15:58:10.757Z PASS missile-escape-rate controlHitRate=100% (3/3) reactingEscapeRate=20% (1/5) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)
-2026-12-11T15:58:10.760Z JUICE {"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
-2026-12-11T15:58:10.760Z PASS juice-hud-live juiceState={"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
-2026-12-11T15:58:10.760Z PASS console-zero-exceptions exceptions=0 consoleErrors=0
+2026-12-11T16:58:11.189Z BOOT {"state":0,"rr":true}
+2026-12-11T16:58:15.524Z PASS invert-title-defaults-off settings={"invertYaw":false,"invertPitch":false} yawBtn="Invert Left/Right: OFF" pitchBtn="Invert Up/Down: OFF"
+2026-12-11T16:58:17.050Z SHOT polish-00-title-settings.png
+2026-12-11T16:58:17.357Z PASS invert-click-persists settings={"invertYaw":true,"invertPitch":false} lsYaw=1 lsPitch=0 pauseBtn="Invert Left/Right: ON"
+2026-12-11T16:58:21.314Z PASS invert-survives-reload after reload settings={"invertYaw":true,"invertPitch":false}
+2026-12-11T16:58:39.266Z SHOT polish-01-combat.png
+2026-12-11T16:59:05.784Z MISSILE trial ctrl0 reacting=false outcome=hit hullB=75 hullEnd=15
+2026-12-11T16:59:27.730Z MISSILE trial ctrl1 reacting=false outcome=hit hullB=75 hullEnd=15
+2026-12-11T16:59:49.241Z MISSILE trial ctrl2 reacting=false outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:00:10.830Z MISSILE trial react0 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:00:32.980Z MISSILE trial react1 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:00:54.720Z MISSILE trial react2 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:01:16.618Z MISSILE trial react3 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:01:38.783Z MISSILE trial react4 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:02:01.005Z MISSILE trial react5 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:02:22.844Z MISSILE trial react6 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-11T17:03:13.810Z MISSILE trial react7 reacting=true outcome=escape hullB=75 hullEnd=75
+2026-12-11T17:03:13.814Z MISSILE_RATES controlHits=3/3 (100%) reactingEscapes=1/8 (13%) reactHits=7 timeouts=0
+2026-12-11T17:03:13.814Z PASS missile-escape-rate controlHitRate=100% (3/3) reactingEscapeRate=13% (1/8) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)
+2026-12-11T17:03:13.816Z JUICE {"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-11T17:03:13.816Z PASS juice-hud-live juiceState={"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-11T17:03:13.816Z PASS console-zero-exceptions exceptions=0 consoleErrors=0

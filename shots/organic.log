@@ -1,13 +1,13 @@
-2026-12-11T10:58:23.517Z BOOT {"state":0,"rr":true}
-2026-12-11T10:58:38.374Z PASS organic-boot-combat reached state 2=true
-2026-12-11T10:58:42.718Z SHOT organic-01-start.png
-2026-12-11T10:58:44.646Z SHOT organic-02-pursuit.png
-2026-12-11T10:58:46.862Z SHOT organic-03-pursuit.png
-2026-12-11T10:58:49.244Z SHOT organic-04-pursuit.png
-2026-12-11T10:58:51.563Z SHOT organic-05-pursuit.png
-2026-12-11T10:59:44.383Z SHOT organic-06-end.png
-2026-12-11T10:59:44.387Z ORGANIC FINAL {"state":2,"kills":1,"score":500,"hull":1,"wave":1,"speed":62} hullMin=1.00 missileUsed=true boostUsed=true
-2026-12-11T10:59:44.387Z PASS organic-damage-dealt kills=1 score=500 (pure arrow pursuit + S/D)
-2026-12-11T10:59:44.388Z PASS organic-survived-playable endState=2 hullMin=1.00 wave=1
-2026-12-11T10:59:44.388Z PASS organic-weapons-used phaserTicks=51 missileUsed=true boostUsed=true
-2026-12-11T10:59:44.388Z PASS console-zero-exceptions exceptions=0 consoleErrors=0
+2026-12-11T16:38:09.435Z BOOT {"state":0,"rr":true}
+2026-12-11T16:38:24.346Z PASS organic-boot-combat reached state 2=true
+2026-12-11T16:38:28.925Z SHOT organic-01-start.png
+2026-12-11T16:38:32.795Z SHOT organic-02-pursuit.png
+2026-12-11T16:38:36.542Z SHOT organic-03-pursuit.png
+2026-12-11T16:38:38.466Z SHOT organic-04-pursuit.png
+2026-12-11T16:38:40.582Z SHOT organic-05-pursuit.png
+2026-12-11T16:39:30.963Z SHOT organic-06-end.png
+2026-12-11T16:39:30.966Z ORGANIC FINAL {"state":2,"kills":1,"score":500,"hull":1,"wave":1,"speed":62} hullMin=1.00 missileUsed=true boostUsed=true
+2026-12-11T16:39:30.966Z PASS organic-damage-dealt kills=1 score=500 (pure arrow pursuit + S/D)
+2026-12-11T16:39:30.966Z PASS organic-survived-playable endState=2 hullMin=1.00 wave=1
+2026-12-11T16:39:30.966Z PASS organic-weapons-used phaserTicks=163 missileUsed=true boostUsed=true
+2026-12-11T16:39:30.966Z PASS console-zero-exceptions exceptions=0 consoleErrors=0

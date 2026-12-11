@@ -13,7 +13,7 @@
   },
   "missile-escape-rate": {
     "pass": true,
-    "detail": "controlHitRate=100% (3/3) reactingEscapeRate=20% (1/5) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)"
+    "detail": "controlHitRate=100% (3/3) reactingEscapeRate=13% (1/8) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)"
   },
   "juice-hud-live": {
     "pass": true,
