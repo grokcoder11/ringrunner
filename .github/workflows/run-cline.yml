@@ -15,7 +15,7 @@ on:
       branch:
         description: "Branch for Cline to commit to"
         required: false
-        default: "cline/run"
+        default: "cline/combat-gauntlet"
         type: string
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
           BRANCH="${{ inputs.branch }}"
           git checkout -B "$BRANCH"
 
-      - name: Run Cline headless (Ember 1.1 free via OpenRouter)
+      - name: Run Cline headless (Ember 1.1 free via OpenRouter, max effort)
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
@@ -59,7 +59,7 @@ jobs:
           if [ -z "$TASK" ] && [ -f TASK.md ]; then TASK="$(cat TASK.md)"; fi
           if [ -z "$TASK" ]; then echo "::error::No task given and no TASK.md found"; exit 1; fi
           cline auth -p openrouter -k "$OPENROUTER_API_KEY" -m "meta/muse-ember-1.1:free" || true
-          cline --json --auto-approve true \
+          cline --json --thinking xhigh --auto-approve true \
             -P openrouter \
             -k "$OPENROUTER_API_KEY" \
             -m "meta/muse-ember-1.1:free" \
