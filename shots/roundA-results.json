@@ -1,0 +1,26 @@
+{
+  "boot-title": {
+    "pass": true,
+    "detail": "{\"rr\":true,\"state\":0,\"title\":true}"
+  },
+  "launch-to-countdown": {
+    "pass": true,
+    "detail": "state after LAUNCH click=1 (1=COUNT)"
+  },
+  "countdown-to-combat": {
+    "pass": true,
+    "detail": "state=2 reached=true"
+  },
+  "wave1-contact": {
+    "pass": true,
+    "detail": "activeEnemies@+2.5s=3 spawned=3"
+  },
+  "phaser-s-damage": {
+    "pass": true,
+    "detail": "pinnedHull 75->21 dead=false boltsFired=26 kills=0 score=0"
+  },
+  "missile-lock": {
+    "pass": false,
+    "detail": "lockState=locked lockTargetId=0 want=-1"
+  }
+}

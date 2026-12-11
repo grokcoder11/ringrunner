@@ -89,16 +89,41 @@ async function main() {
   await shot('04-phaser.png');
   await sleep(3500);
   const hullMid = await evl('window.__RR.enemies[' + eid + '].hull');
+  // Dedicated close-range bolt-visibility still for the critic: repin the
+  // SAME enemy at 170m (no extra pool slot — the pool is only 5 and wave-1
+  // naturals + pinned targets fill it; a second pin returned -1 and crashed
+  // the driver in roundA). If it already died, pin a fresh one instead.
+  const eidHullNow = await evl('window.__RR.enemies[' + eid + '].hull');
+  let eidC = eid;
+  if (eidHullNow > 0) await evl('window.__RR.repinEnemy(' + eid + ',170,0,0)');
+  else eidC = await evl('window.__RR.pinEnemyAhead(170,0,0)');
+  await key('KeyS', true);
+  await sleep(900);
+  await shot('04b-phaser-close.png');
   await key('KeyS', false);
+  const boltsSeen = await evl('window.__RR.bolts.filter(function(b){return !b.hostile}).length');
+  log('BOLT_VIS ' + boltsSeen + ' friendly bolts active after close hold');
+  const hullMid2 = await evl('window.__RR.enemies[' + eid + '].hull');
+  const hullUse = Math.min(hullMid, hullMid2);
   await evl('window.__RR.unpinEnemy(' + eid + ')');
-  const killed = hullMid <= 0;
+  const killed = hullUse <= 0;
   await sleep(600);
   await shot('05-explosion.png');
   const afterPh = await snap();
-  verdict('phaser-s-damage', hullMid < hullBefore && afterPh.boltsFired > 6, 'pinnedHull ' + hullBefore + '->' + hullMid + ' dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
+  verdict('phaser-s-damage', hullUse < hullBefore && afterPh.boltsFired > 6, 'pinnedHull ' + hullBefore + '->' + hullUse + ' dead=' + killed + ' boltsFired=' + afterPh.boltsFired + ' kills=' + afterPh.kills + ' score=' + afterPh.score);
   // ---- Missile lock + kill path ----
   await evl('window.__RR.setAmmo(6)');
-  const mid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
+  // Robust pin: pool may be full (3 naturals + pinned). Retry-pin with
+  // damage-clearing so we never dereference enemies[-1].
+  let mid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
+  if (mid2 < 0) {
+    // Pool full: revive the phaser target slot at full hull, then repin.
+    mid2 = eid;
+    await evl('window.__RR.restoreEnemy(' + mid2 + ')');
+    await evl('window.__RR.repinEnemy(' + mid2 + ',420,0,0)');
+  }
+  if (mid2 < 0) mid2 = eid; // absolute fallback: snapshot already taken; assertions will report honestly
+  log('MISSILE_TARGET mid2=' + mid2);
   // Poll for lock: headless sim-time runs slower than wall time.
   let lk = await snap();
   const lkT0 = Date.now();
@@ -143,25 +168,39 @@ async function main() {
   verdict('powerup-rapid', puResults.rapid, 'rapidT>1 after rapid pack');
   verdict('powerup-boost', puResults.boost, 'boost energy rose after boost pack');
   // ---- Enemy fire damages player: heading reset + re-pinned armed shooter ----
+  // Game-truth approach: DON'T pin/fireCd-reset every 300ms (roundC proved
+  // that starves the telegraph->burst chain). Instead: place the shooter
+  // once, arm it once, then REPOSITION it ahead every poll WITHOUT touching
+  // its fire state (repinEnemy only moves pos/vel/quat). Also freeze nothing:
+  // bolts need ~260/640=0.4 sim-s to arrive, and the player keeps flying
+  // forward so geometry stays ahead. Shield stays 0 so any hit = hull loss.
   await evl('window.__RR.setHull(1)');
   await evl('window.__RR.setShield(0)');
   const bq2 = (await snap()).quat;
   await evl('window.__RR.shipQuat.set(' + bq2.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
   await sleep(400);
-  const fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
-  await evl('window.__RR.armEnemyFire(' + fe + ')');
+  let fe = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  if (fe < 0) {
+    fe = await evl("(()=>{const R=window.__RR;let best=0,bh=-1;R.enemies.forEach((e,i)=>{if(e.hull>bh){bh=e.hull;best=i}});R.restoreEnemy(best);return best})()");
+  }
+  if (fe >= 0) await evl('window.__RR.armEnemyFire(' + fe + ')');
+  log('ENEMY_FIRE fe=' + fe);
   const hullP0 = await evl('window.__RR.hull');
   let hurt = false;
   const hurtT0 = Date.now();
   const hullLog = [];
-  while (Date.now() - hurtT0 < 25000) {
+  let hostileBoltsSeen = 0;
+  while (Date.now() - hurtT0 < 40000) {
     await sleep(300);
-    await evl('window.__RR.repinEnemy(' + fe + ',260,0,0)').catch(()=>{});
+    // Reposition only (pos/vel/quat) — preserves telegraph/burst/fireCd.
+    await evl('window.__RR.repinEnemy(' + fe + ',300,0,0)').catch(()=>{});
+    const hb = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : -1').catch(()=>-1);
+    if (hb > hostileBoltsSeen) hostileBoltsSeen = hb;
     const hNow = await evl('window.__RR.hull');
-    if (hullLog.length < 6) hullLog.push(hNow);
+    if (hullLog.length < 8) hullLog.push(hNow);
     if (hNow < hullP0 - 0.01) { hurt = true; break; }
   }
-  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe + ' samples=' + hullLog.join(','));
+  verdict('enemy-fire-damage', hurt, 'playerHull ' + hullP0 + '->' + (await evl('window.__RR.hull')) + ' fe=' + fe + ' hostileBoltsSeen=' + hostileBoltsSeen + ' samples=' + hullLog.join(','));
   await shot('09-damage.png');
   // ---- Defeat panel (delayed) ----
   await evl('window.__RR.forceDeath()');

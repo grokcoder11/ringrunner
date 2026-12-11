@@ -1,0 +1,19 @@
+2026-12-11T10:25:10.351Z BOOT {"rr":true,"state":0,"title":true}
+2026-12-11T10:25:10.352Z PASS boot-title {"rr":true,"state":0,"title":true}
+2026-12-11T10:25:12.219Z SHOT 01-title.png
+2026-12-11T10:25:13.909Z PASS launch-to-countdown state after LAUNCH click=1 (1=COUNT)
+2026-12-11T10:25:15.528Z SHOT 02-countdown.png
+2026-12-11T10:25:27.062Z PASS countdown-to-combat state=2 reached=true
+2026-12-11T10:25:31.514Z SHOT 03-chase.png
+2026-12-11T10:25:31.523Z BASE speed=62.0 enemiesAlive=3 wave=1 thr=62
+2026-12-11T10:25:31.524Z PASS wave1-contact activeEnemies@+2.5s=3 spawned=3
+2026-12-11T10:25:37.332Z SHOT 04-phaser.png
+2026-12-11T10:25:43.758Z SHOT 04b-phaser-close.png
+2026-12-11T10:25:43.763Z BOLT_VIS 20 friendly bolts active after close hold
+2026-12-11T10:25:46.401Z SHOT 05-explosion.png
+2026-12-11T10:25:46.409Z PASS phaser-s-damage pinnedHull 75->21 dead=false boltsFired=26 kills=0 score=0
+2026-12-11T10:26:06.446Z FAIL missile-lock lockState=locked lockTargetId=0 want=-1
+2026-12-11T10:26:06.447Z FATAL Error: eval: TypeError: Cannot read properties of undefined (reading 'hull')
+    at <anonymous>:1:25
+    at evl (/home/runner/work/ringrunner/ringrunner/tools/combat-gauntlet.js:23:157)
+    at async main (/home/runner/work/ringrunner/ringrunner/tools/combat-gauntlet.js:118:23)

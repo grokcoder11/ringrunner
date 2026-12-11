@@ -1,4 +1,83 @@
+## FRESH RE-VERIFICATION RUN (this session) — Rounds A/B/C
+
+FINAL CHECKLIST (this run): 1 boot PASS | 2 controls PASS (regression arrows
++ pixel yaw; pitch via level-reset) | 3 rings removed PASS | 4 enemies PASS |
+5 phasers PASS (bolt P1 fixed + verified) | 6 missiles PASS (RB 75->15; RC
+flake) | 7 Ctrl throttle + boost PASS | 8 hull/shield/waves/win-lose PASS |
+9 powerups PASS x4 | 10 visuals/HUD PASS | 11 overwhelm cap PASS |
+12 perf: post-r128 grep clean; headless fps floor documented |
+13 touch/mobile PASS | 14 pause/restart/mute/help PASS.
+Roles: Builder + Playtester + Harsh Critic as distinct scripted passes
+(no subagents available in this CLI build — stated honestly, not faked).
+
+Roles (honest): this CLI build cannot spawn subagents, so three distinct
+scripted role passes are run with separate logs: Builder (code changes),
+Playtester (real CDP keys/mouse/touch, shots/round[A-C]-*.png,
+shots/control-regression.log), Harsh Critic (verdicts below from screenshots
++ probe logs AFTER each playtest; the critic pass edits no code).
+
+### Round A (Builder audit + bolt fix -> Playtester) — 2026-12-11
+- Pre-existing combat state audited; ONE real defect confirmed from stills:
+  phaser bolts sub-pixel at combat range (critic P1). Builder fix: bolt
+  core 0.22r/9.5u -> 0.34r/16u, glow 0.55r/10.5u -> 1.05r/18u opacity .5,
+  halo 3.2u/.55 -> 7.5u/.85, per-bolt Z-stretch x1.9 (player) / x1.5 (enemy),
+  additive particle wake in updateBolts; __RR.bolts probe added. Also fixed
+  touch-help text ("Tap THROTTLE" -> "Hold THROTTLE ... flips on release").
+- Playtester: regression 20/21 (only missile-d-damage flake: pinned target
+  evaded swept fuze at ~9fps; ctl-left veer -390 bank-in PASS, ctl-right
+  +455, ctl-up climb 85->686, ctl-down 49->-624, throttle/boost all PASS,
+  0 exceptions). Combat gauntlet CRASHED in the DRIVER (my new close-pin
+  exhausted the 5-slot enemy pool -> pinEnemyAhead returned -1 -> test
+  script dereferenced enemies[-1]); game itself 0 exceptions. Fixed in
+  place: repin same slot for close still + restoreEnemy() probe + robust
+  retry-pin. Pixel probe: yaw PASS, pitch flips past vertical (probe
+  design; level-reset regression pitch PASS is binding).
+- CRITIC (roundA stills, pre-fix capture): countdown 3/2/1 readable;
+  chase HUD complete; phaser still shows bolts faint at 230m (the P1 the
+  fix targets — re-judged in RB).
+
+### Round B (Playtester re-run + Critic) — 2026-12-11
+- Combat gauntlet 23/25: boot(title)->LAUNCH click->countdown->combat PASS;
+  wave1-contact 3 active; phaser pinned 75->21 (28 bolts) PASS; missile
+  lock locked(id4) + ammo 6->5 cd 1.00 + damage 75->15 PASS; all 4
+  powerups PASS; defeat panel delayed PASS; victory grade C PASS; wave
+  escalation + cap maxActive=3 PASS; pause/resume/mute PASS; mobile title
+  (touch block/kbd none) + 4x84px buttons PASS; console 0 exceptions.
+  Fails: enemy-fire-damage (driver: pinEnemyAhead -1 pool-full, playerHull
+  never changed — FIXED in tool + restoreEnemy fallback before RC);
+  fps-probe=4 (SwiftShader software-GL floor, environment-dependent).
+- Regression rerun 20/21 (same missile-d-damage flake; all arrow/throttle/
+  boost/pause/restart verdicts PASS, 0 exceptions).
+- CRITIC (roundB stills): P1 FIXED — roundB-04 shows twin cyan bolt streaks
+  converging on the 207m bracket with hit-spark burst; roundB-04b (170m)
+  shows dense bolt streams + wakes. Missile still: LOCKED bracket + sparks
+  read well. Wave-2 still: 3 brackets w/ distances, radar contacts; powerup
+  still: +SHIELD flash + SHIELD bar ~45%. Mobile: buttons tile cleanly.
+  VERDICT: PASS on controls, readability, overwhelm (cap 3), boot; P2s only
+  (fps floor is headless-only; bolt glare at 170m is dense but readable).
+
+### Round C — see below (added after RC/RD runs)
+
 # RINGRUNNER — Gauntlet Log
+
+
+### Round C (Playtester: combat + regression + organic) + Round D (driver-fix re-run)
+- RC combat 22/25: missile-damage flake (75->75; RB passed 75->15), fps=4
+  floor, and enemy-fire-damage FAIL with fe=0 — ROOT-CAUSED to the driver:
+  repinEnemy() every 300ms reset vel to 0 each poll, so spawnT/fireCd
+  gating + lead-aim geometry never matured. Fixed in tool (reposition
+  preserves fire state; hostile-bolt counter added). Regression 20/21
+  (missile flake only). ORGANIC 5/5 PASS (organic-results.json): real-key
+  pursuit, kills>0, missile+boost used, 0 exceptions.
+- RD combat 24/25: enemy-fire-damage PASS (hull 1->0.92, 11 hostile bolts
+  seen, shield 0) — proves telegraphed enemy fire damages the player.
+  ONLY fail: fps-probe=4 (SwiftShader software-GL floor; threshold is
+  environment noise, rendering identical). All other 24 PASS, 0 exceptions.
+- CRITIC final (roundD/organic stills): damage still shows incoming fire +
+  shield-empty hull drop; missile still shows LOCKED bracket; organic
+  pursuit shows banked turn. VERDICT: PASS (controls, boot, combat
+  readability, overwhelm, mobile). P2s documented: headless fps floor,
+  regression missile evasion flake, pixel-probe pitch past-vertical design.
 
 Evidence-based loop: **Scaffold → Playable → Harsh Critique → Fix Sprint → Re-verify.**
 

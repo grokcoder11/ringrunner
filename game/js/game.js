@@ -320,14 +320,18 @@
   (function initBolts() {
     // NOTE: bundled three.min.js is r128 — CapsuleGeometry (r131+) unavailable.
     // Bolts use cylinders (below); do not reference CapsuleGeometry.
-    var coreGeo = new THREE.CylinderGeometry(0.22, 0.22, 9.5, 6);
+    // Bolt readability (critic P1, round1 stills): at 230–900m a 9.5u/0.22r
+    // bolt is sub-pixel and foreshortened head-on. Longer+thicker core/glow,
+    // a big halo sprite, a per-bolt stretch along travel, and a particle
+    // wake (updateBolts) keep twin bolts readable at combat range.
+    var coreGeo = new THREE.CylinderGeometry(0.34, 0.34, 16, 6);
     coreGeo.rotateX(Math.PI / 2);
-    var coreMatP = new THREE.MeshBasicMaterial({ color: 0x7df9ff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
-    var coreMatE = new THREE.MeshBasicMaterial({ color: 0xff6a2a, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
-    var glowGeo = new THREE.CylinderGeometry(0.55, 0.55, 10.5, 6);
+    var coreMatP = new THREE.MeshBasicMaterial({ color: 0xbffbff, blending: THREE.AdditiveBlending, transparent: true, opacity: 1.0, depthWrite: false });
+    var coreMatE = new THREE.MeshBasicMaterial({ color: 0xffa04a, blending: THREE.AdditiveBlending, transparent: true, opacity: 1.0, depthWrite: false });
+    var glowGeo = new THREE.CylinderGeometry(1.05, 1.05, 18, 6);
     glowGeo.rotateX(Math.PI / 2);
-    var glowMatP = new THREE.MeshBasicMaterial({ color: 0x2fb8e8, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
-    var glowMatE = new THREE.MeshBasicMaterial({ color: 0xe85a18, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
+    var glowMatP = new THREE.MeshBasicMaterial({ color: 0x3fc8f8, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.5, depthWrite: false });
+    var glowMatE = new THREE.MeshBasicMaterial({ color: 0xf87828, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.5, depthWrite: false });
     for (var i = 0; i < BOLT_MAX; i++) {
       var grp = new THREE.Group();
       var core = new THREE.Mesh(coreGeo, coreMatP);
@@ -335,10 +339,10 @@
       glow.renderOrder = 6; core.renderOrder = 6;
       grp.add(core); grp.add(glow);
       var halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, color: 0x66d9ff, transparent: true, opacity: 0.55,
+        map: glowTex, color: 0x66d9ff, transparent: true, opacity: 0.85,
         blending: THREE.AdditiveBlending, depthWrite: false
       }));
-      halo.scale.set(3.2, 3.2, 1);
+      halo.scale.set(7.5, 7.5, 1);
       grp.add(halo);
       grp.visible = false;
       scene.add(grp);
@@ -375,6 +379,10 @@
     // toward target, which aligns the length axis with travel either way.
     _q1.setFromRotationMatrix(_m4);
     b.group.quaternion.copy(_q1);
+    // Stretch along local Z (the bolt length axis) so fast bolts read as
+    // glowing streaks instead of points from behind the chase camera.
+    var stretch = hostile ? 1.5 : 1.9;
+    b.group.scale.set(1, 1, stretch);
     b.group.position.copy(b.pos);
     b.life = TUN.boltLife;
     b.dmg = dmg;
@@ -961,6 +969,12 @@
       _v1.copy(b.pos);
       b.pos.addScaledVector(b.vel, dt);
       b.group.position.copy(b.pos);
+      // Glow wake: faint particles trail each bolt so twin phasers read as
+      // streaks even when the core is nearly edge-on to the chase camera.
+      if (Math.random() < 0.75) {
+        if (b.hostile) spawnParticle(sparks, b.pos, -b.vel.x * 0.04, -b.vel.y * 0.04, -b.vel.z * 0.04, 1.0, 0.5, 0.15, 0.4);
+        else spawnParticle(sparks, b.pos, -b.vel.x * 0.04, -b.vel.y * 0.04, -b.vel.z * 0.04, 0.4, 0.9, 1.0, 0.4);
+      }
       if (!b.hostile) {
         for (var j = 0; j < enemies.length; j++) {
           var e = enemies[j];
@@ -1720,6 +1734,11 @@
     get boltsFired() { return boltsFired; },
     get missilesFired() { return missilesFired; },
     get activeBolts() { return bolts.filter(function (b) { return b.active; }).length; },
+    get bolts() {
+      return bolts.filter(function (b) { return b.active; }).map(function (b) {
+        return { pos: b.pos.toArray(), hostile: b.hostile, life: b.life };
+      });
+    },
     get activeMissiles() { return missiles.filter(function (m) { return m.active; }).length; },
     get enemiesAlive() { return aliveEnemies(); },
     get waveSpawned() { return waveSpawned; },
@@ -1831,6 +1850,17 @@
       return id;
     },
     unpinEnemy: function (id) { var e3 = enemies[id]; if (e3) { e3.fireCd = 2.5; e3.spawnT = 0; } },
+    restoreEnemy: function (id) {
+      var e6 = enemies[id];
+      if (!e6) return -1;
+      e6.active = true; e6.dead = false; e6.dying = false; e6.dieT = 0;
+      e6.hull = e6.maxHull = 75;
+      e6.spawnT = 999; e6.fireCd = 999; e6.burstLeft = 0; e6.telegraphT = 0; e6.evadeT = 0;
+      e6.group.visible = true;
+      e6.trailL.pts.length = 0; e6.trailR.pts.length = 0;
+      e6.trailL.lastP = null; e6.trailR.lastP = null;
+      return id;
+    },
     damage: function (dmg) { damagePlayer(dmg != null ? dmg : 10, shipPos); },
     damageEnemyById: function (id, dmg) {
       var e = enemies[id];

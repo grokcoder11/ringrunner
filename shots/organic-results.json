@@ -5,15 +5,15 @@
   },
   "organic-damage-dealt": {
     "pass": true,
-    "detail": "kills=4 score=4000 (pure arrow pursuit + S/D)"
+    "detail": "kills=2 score=1250 (pure arrow pursuit + S/D)"
   },
   "organic-survived-playable": {
     "pass": true,
-    "detail": "endState=2 hullMin=1.00 wave=2"
+    "detail": "endState=2 hullMin=1.00 wave=1"
   },
   "organic-weapons-used": {
     "pass": true,
-    "detail": "phaserTicks=122 missileUsed=true boostUsed=true"
+    "detail": "phaserTicks=106 missileUsed=true boostUsed=true"
   },
   "console-zero-exceptions": {
     "pass": true,
