@@ -2226,6 +2226,7 @@
       if (offRight) e5.pos.addScaledVector(_right, offRight);
       if (offUp) e5.pos.addScaledVector(_up, offUp);
       e5.vel.set(0, 0, 0);
+      e5.evadeT = 0; e5.evadeDir.set(0, 0, 0); // placement resets motion state (fire state untouched — gauntlet relies on that)
       e5.quat.copy(quatLookAt(e5.pos, shipPos));
       e5.group.position.copy(e5.pos);
       e5.group.quaternion.copy(e5.quat);

@@ -173,21 +173,24 @@ async function soakRun(jinking, tag) {
   const s0 = await snap();
   const hits0 = s0.playerHits, bolts0 = s0.hostileBoltsFired;
   const t0 = Date.now(); let side = 1;
-  while (Date.now() - t0 < 50000) {
+  while (Date.now() - t0 < 70000) {
     const s = await snap().catch(() => null);
     if (!s) break;
     if (s.state !== 2) { log('SOAK ' + tag + ' left combat state=' + s.state); break; }
     if (jinking) {
-      // Real arrow-key jinking (banked break turns) — not a velocity shove:
-      // alternate held keys so the ship's velocity genuinely curves away.
-      for (const c of ['ArrowLeft', 'ArrowRight']) await key(c, false);
+      // Real arrow-key jinking (banked break turns). Legs are ~3.5s WALL:
+      // headless sim runs ~10x slow, so short legs barely curve the ship
+      // (R5 soak tie root cause — harness timing, not the flight model).
+      for (const c of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await key(c, false);
       await key(side > 0 ? 'ArrowRight' : 'ArrowLeft', true);
+      if (side > 0) await key('ArrowUp', true);
       side = -side;
+      await sleep(3500);
     } else {
       for (const c of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await key(c, false);
       await evl('window.__RR.parkPlayer()');
+      await sleep(700);
     }
-    await sleep(900);
   }
   for (const c of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await key(c, false);
   const s1 = await snap();
