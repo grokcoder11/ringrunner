@@ -244,7 +244,7 @@ async function missileTrial(baseQ, reacting, trial) {
 async function probeMissiles(baseQ) {
   let ctrlHits = 0, ctrlTrials = 0, reactEsc = 0, reactTrials = 0, reactHits = 0, reactTimeouts = 0;
   for (let t = 0; t < 3; t++) { const o = await missileTrial(baseQ, false, 'ctrl' + t); if (o) { ctrlTrials++; if (o === 'hit') ctrlHits++; } }
-  for (let t = 0; t < 5; t++) {
+  for (let t = 0; t < 8; t++) {
     const o = await missileTrial(baseQ, true, 'react' + t);
     if (o) {
       if (o === 'escape') { reactTrials++; reactEsc++; }
@@ -301,8 +301,8 @@ async function main() {
   // headless rate; this keeps the control honest without magnetism.
   const keyOnT0 = Date.now();
   await key('KeyS', true);
-  while (Date.now() - keyOnT0 < 9000) {
-    await sleep(1200);
+  while (Date.now() - keyOnT0 < 12000) {
+    await sleep(1000);
     const hb = await evl('window.__RR.enemies[' + eidOn + '].hull').catch(() => -1);
     if (hb <= 0) break;
     await evl('window.__RR.repinEnemy(' + eidOn + ',220,0,0)').catch(() => {});

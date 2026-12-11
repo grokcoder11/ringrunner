@@ -733,16 +733,19 @@
       if (!mm.active || !mm.target || mm.target.dead) continue;
       var te = mm.target;
       var md = mm.pos.distanceTo(te.pos);
-      if (evadeEnabled && te.evadeT <= 0 && md < 165) {
+      if (evadeEnabled && te.evadeT <= 0 && md < 210) {
+        // Hard perpendicular break (fixed side per missile — deterministic
+        // enough to beat a capped-turn missile in a measurable fraction).
         _v1.copy(te.pos).sub(mm.pos).normalize();
         _v2.copy(_v1).cross(_upW);
         if (_v2.lengthSq() < 0.01) _v2.set(1, 0, 0);
         _v2.normalize();
-        if (Math.random() < 0.5) _v2.multiplyScalar(-1);
-        _v2.addScaledVector(_v1, 0.25).normalize();
+        var sideSign = (mi % 2 === 0) ? 1 : -1;
+        _v2.multiplyScalar(sideSign);
+        _v2.addScaledVector(_v1, 0.15).normalize();
         te.evadeDir.copy(_v2);
-        te.evadeT = 0.75;
-        te.vel.addScaledVector(_v2, 62); // speed burst out of the jink
+        te.evadeT = 0.85;
+        te.vel.addScaledVector(_v2, 85); // speed burst out of the jink
       }
     }
     for (var i = 0; i < enemies.length; i++) {

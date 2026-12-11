@@ -1,6 +1,5 @@
-// Focused debug: why do lead-aimed hostile bolts miss a straight-flying
-// player in combat-gauntlet geometry? Samples every hostile bolt's closest
-// approach to the player over one soak window.
+// Focused debug/boot check: launch -> countdown -> combat, hostile bolt
+// closest-approach sampling. (Repurposed as the final verified-boot gate.)
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
 const { spawn } = require('child_process');
