@@ -27,7 +27,7 @@
     lockTime: 0.55, lockRange: 1900, lockConeCos: 0.5, shakeDecay: 3.2, powerupRadius: 34,
     // Polish round 2 — codified juice / AI / flip constants (no magic numbers scattered)
     enemyAttackRange: 520, enemyBreakoffHp: 0.35, enemyBurstInterval: 4.2,
-    enemyAimErrNear: 0.010, enemyAimErrFar: 0.055, enemyBoltDmgBase: 7,
+    enemyAimErrNear: 0.010, enemyAimErrFar: 0.038, enemyBoltDmgBase: 7,
     phaserHitRadius: 13, boltConvergeDist: 700,
     missileTurnRate: 2.6, missileSpeedMax: 460, missileFuze: 19, missileWarnRange: 700,
     flipBrakeTime: 0.55, flipTime: 1.5, flipCooldown: 2.5, flipBrakeMin: 26, flipBrakeAccel: 320,
@@ -615,6 +615,14 @@
       return;
     }
     if (e.spawnT > 0) e.spawnT -= dt;
+    // NaN guard: a corrupted slot (e.g. revived mid-teardown) must never
+    // poison the sim — re-insert it ahead of the player.
+    if (!isFinite(e.pos.x + e.pos.y + e.pos.z) || !isFinite(e.vel.x + e.vel.y + e.vel.z)) {
+      quatToBasis(shipQuat);
+      e.pos.copy(shipPos).addScaledVector(_fwd, 800).addScaledVector(_right, rand(-200, 200));
+      e.vel.set(0, 0, 0);
+      e.spawnT = Math.max(e.spawnT, 0.8);
+    }
     _toPlayer.copy(shipPos).sub(e.pos);
     var distP = _toPlayer.length();
     _toPlayer.normalize();

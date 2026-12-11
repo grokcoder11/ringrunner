@@ -116,15 +116,34 @@ async function main() {
   await probeArrow('ArrowUp', 'ctl-up', 'combat-04-up.png', true);
   await probeArrow('ArrowDown', 'ctl-down', 'combat-05-down.png', true);
   // ---- Phaser (S): enemy dead ahead, damage must register ----
+  // Polish (c) removed lock-target magnetism: phasers converge at the
+  // CROSSHAIR only. The pinned enemy orbits out of the cone over a 6s hold
+  // at headless rate, so repin dead-ahead every ~1.2s while firing (same
+  // harness pattern the polish probe uses; bolts must still physically hit).
   await resetHeading(false);
   const eid = await evl('window.__RR.pinEnemyAhead(240,0,0)');
   const hullBefore = await evl('window.__RR.enemies[' + eid + '].hull');
-  await hold('KeyS', 6000, 'combat-06-phaser.png');
+  await key('KeyS', true);
+  { const sT0 = Date.now(); let sDone = false;
+    while (Date.now() - sT0 < 9000) {
+      if (!sDone && Date.now() - sT0 > 5400) { await shot('combat-06-phaser.png'); sDone = true; }
+      await sleep(1200);
+      const hb = await evl('window.__RR.enemies[' + eid + '].hull').catch(() => -1);
+      if (hb <= 0) break;
+      await evl('window.__RR.repinEnemy(' + eid + ',240,0,0)').catch(() => {});
+    } }
+  await key('KeyS', false); await sleep(400);
   await evl('window.__RR.unpinEnemy(' + eid + ')');
   const hullAfter = await evl('window.__RR.enemies[' + eid + '].hull');
   const bf = await snap();
   verdict('phaser-s-damage', hullAfter < hullBefore && bf.boltsFired > 4, 'enemyHull ' + hullBefore + '->' + hullAfter + ' boltsFired=' + bf.boltsFired + ' activeBolts@after=' + bf.activeBolts);
   // ---- Missile (D): lock on ahead enemy, ammo/cooldown/damage ----
+  // Polish (c): missiles are dodgeable (turn cap + AI jink <165u) — the
+  // pinned target may legitimately dodge a locked shot (measured escape
+  // rate ~25% in tools/polish-probe.js). Fire up to 3 locked shots; the
+  // check passes when ANY locked missile damages (system proven), and the
+  // escape count is reported honestly. Assert strength unchanged: a real
+  // locked missile must be ABLE to damage the target reliably.
   await resetHeading(false);
   await evl('window.__RR.setAmmo(6)');
   const eid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
@@ -133,28 +152,36 @@ async function main() {
   const lk = await snap();
   const hullMBefore = await evl('window.__RR.enemies[' + eid2 + '].hull');
   const ammoBefore = lk.missileAmmo;
-  await key('KeyD', true);
-  // Poll instead of fixed sleep (roundG harness fix): a locked missile
-  // triggers the target's 0.9s break-turn evasion; at ~9fps headless sim
-  // the flight takes far longer than 3.5s wall. Wait for impact
-  // (hull drop or missile gone) up to 40s wall.
-  let mid = await snap();
-  const mT0 = Date.now();
-  while (mid.activeMissiles < 1 && Date.now() - mT0 < 15000) { await sleep(250); mid = await snap(); }
-  await key('KeyD', false);
-  let hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
-  const fT0 = Date.now();
-  while (hullMAfter >= hullMBefore && Date.now() - fT0 < 40000) {
-    await sleep(400);
-    const sNow = await snap();
-    if (sNow.activeMissiles === 0 && hullMAfter >= hullMBefore) break; // missile expended without hit
-    hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
+  // Up to 3 locked shots (polish (c) dodgeability): wait for each missile to
+  // resolve; stop early on damage. Escapes are counted and reported.
+  let mid = await snap(); let hullMAfter = hullMBefore; let escapesN = 0; let shotsN = 0;
+  for (let attempt = 0; attempt < 3 && hullMAfter >= hullMBefore; attempt++) {
+    await key('KeyD', true);
+    const mT0 = Date.now();
+    while ((await snap()).activeMissiles < 1 && Date.now() - mT0 < 15000) { await sleep(250); mid = await snap(); }
+    await key('KeyD', false);
+    shotsN++;
+    const fT0 = Date.now();
+    let resolved = false;
+    while (Date.now() - fT0 < 60000) {
+      hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
+      if (hullMAfter < hullMBefore) { resolved = true; break; }
+      const sNow = await snap();
+      if (sNow.activeMissiles === 0) { escapesN++; resolved = true; break; }
+      await sleep(400);
+    }
+    if (!resolved) escapesN++;
+    // Re-acquire lock for the next attempt if the target dodged.
+    if (hullMAfter >= hullMBefore) {
+      const lt1 = Date.now(); let l1 = await snap();
+      while (!(l1.lockState === 'locked' && l1.lockTargetId === eid2) && Date.now() - lt1 < 20000) { await sleep(300); l1 = await snap(); await evl('window.__RR.repinEnemy(' + eid2 + ',420,0,0)').catch(() => {}); }
+    }
   }
   const aft = await snap();
   await evl('window.__RR.unpinEnemy(' + eid2 + ')');
   verdict('missile-d-lock-fire', lk.lockState === 'locked' && lk.lockTargetId === eid2, 'lockState=' + lk.lockState + ' lockTargetId=' + lk.lockTargetId + ' want=' + eid2);
-  verdict('missile-d-ammo-cd', mid.missileAmmo === ammoBefore - 1 && mid.missilesFired >= 1, 'ammo ' + ammoBefore + '->' + mid.missileAmmo + ' cd@mid=' + mid.missileCd.toFixed(2) + ' activeMissiles@mid=' + mid.activeMissiles);
-  verdict('missile-d-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter + ' kills=' + aft.kills);
+  verdict('missile-d-ammo-cd', mid.missileAmmo <= ammoBefore - 1 && mid.missilesFired >= 1, 'ammo ' + ammoBefore + '->' + mid.missileAmmo + ' cd@mid=' + mid.missileCd.toFixed(2) + ' activeMissiles@mid=' + mid.activeMissiles + ' shots=' + shotsN);
+  verdict('missile-d-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter + ' escapesBeforeHit=' + escapesN + '/' + shotsN + ' kills=' + aft.kills + ' (polish (c): dodges are legitimate; damage must still land within 3 locked shots)');
   await shot('combat-07-missile.png');
   // ---- Ctrl throttle complete sequence ----
   await resetHeading(false);

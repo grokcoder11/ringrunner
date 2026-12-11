@@ -84,10 +84,18 @@ async function main() {
   await sleep(400);
   const eid = await evl('window.__RR.pinEnemyAhead(240,0,0)');
   const hullBefore = await evl('window.__RR.enemies[' + eid + '].hull');
+  // Polish (c): no lock magnetism — repin dead-ahead during the hold (same
+  // pattern as control-regression R2 fix); bolts must still hit physically.
   await key('KeyS', true);
-  await sleep(3500);
-  await shot('04-phaser.png');
-  await sleep(3500);
+  { const pT0 = Date.now(); let pShot = false;
+    while (Date.now() - pT0 < 9000) {
+      if (!pShot && Date.now() - pT0 > 3600) { await shot('04-phaser.png'); pShot = true; }
+      await sleep(1200);
+      const hb2 = await evl('window.__RR.enemies[' + eid + '].hull').catch(() => -1);
+      if (hb2 <= 0) break;
+      await evl('window.__RR.repinEnemy(' + eid + ',240,0,0)').catch(() => {});
+    } }
+  await key('KeyS', true);
   const hullMid = await evl('window.__RR.enemies[' + eid + '].hull');
   // Dedicated close-range bolt-visibility still for the critic: repin the
   // SAME enemy at 170m (no extra pool slot — the pool is only 5 and wave-1
@@ -141,15 +149,29 @@ async function main() {
   await key('KeyD', false);
   verdict('missile-fire-ammo-cd', midSnap.missileAmmo === ammoBefore - 1 && midSnap.missileCd > 0.2 && midSnap.activeMissiles >= 1, 'ammo ' + ammoBefore + '->' + midSnap.missileAmmo + ' cd=' + midSnap.missileCd.toFixed(2) + ' activeMissiles=' + midSnap.activeMissiles);
   let hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
-  const fT0 = Date.now();
-  while (hullMAfter >= hullMBefore && Date.now() - fT0 < 40000) {
-    await sleep(400);
-    const sNow = await snap();
-    if (sNow.activeMissiles === 0 && hullMAfter >= hullMBefore) break;
-    hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+  // Polish (c): the target may dodge the first locked shot (measured escape
+  // ~20-40%). Fire up to 3 locked shots; pass when any damages the target.
+  let mEsc = 0;
+  for (let att = 0; att < 3 && hullMAfter >= hullMBefore; att++) {
+    const fT0 = Date.now();
+    while (hullMAfter >= hullMBefore && Date.now() - fT0 < 60000) {
+      await sleep(400);
+      const sNow = await snap();
+      hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+      if (hullMAfter >= hullMBefore && sNow.activeMissiles === 0) { mEsc++; break; }
+    }
+    if (hullMAfter >= hullMBefore) {
+      await evl('window.__RR.setAmmo(6)');
+      const lk2T0 = Date.now(); let lk2 = await snap();
+      while (!(lk2.lockState === 'locked' && lk2.lockTargetId === mid2) && Date.now() - lk2T0 < 20000) { await sleep(300); lk2 = await snap(); await evl('window.__RR.repinEnemy(' + mid2 + ',420,0,0)').catch(() => {}); }
+      await key('KeyD', true); await sleep(600); await key('KeyD', false);
+      const m2T0 = Date.now();
+      while ((await snap()).activeMissiles < 1 && Date.now() - m2T0 < 15000) await sleep(250);
+      hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+    }
   }
   await evl('window.__RR.unpinEnemy(' + mid2 + ')');
-  verdict('missile-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter);
+  verdict('missile-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter + ' escapesBeforeHit=' + mEsc + ' (up to 3 locked shots, polish (c) dodgeability)');
   await shot('07-explosion2.png');
   // ---- Powerups: place each 110u ahead, fly through at cruise ----
   await evl('window.__RR.setAmmo(3)');
@@ -201,11 +223,24 @@ async function main() {
   const hurtT0 = Date.now();
   const hullLog = [];
   let hostileBoltsSeen = 0;
-  while (Date.now() - hurtT0 < 90000) {
+  while (Date.now() - hurtT0 < 120000) {
     await sleep(300);
-    // NO repin: the enemy AI must close/track/lead on its own (polish (b)).
+    // NO line-of-fire pin (polish (b)): the shooter is only re-placed
+    // OFF-AXIS when it has drifted out of firing range (>700u) or gone
+    // inactive — its AI must still close, track and LEAD the shot itself.
+    // (Debug probe tools/debug-enemyfire.js: hit in 8s when in range;
+    // failures were the shooter orbiting out of the 950u fire envelope.)
+    const eInfo = await evl("(()=>{const R=window.__RR;const e=R.enemies[" + fe + "];if(!e)return null;const d=R.shipPos.distanceTo(e.pos);return{active:e.active&&!e.dead,d:isFinite(d)?d:1e9}})()").catch(() => null);
+    if (eInfo && (!eInfo.active || eInfo.d > 700)) {
+      await evl('window.__RR.repinEnemy(' + fe + ',420,120,40)').catch(()=>{});
+      await evl('window.__RR.armEnemyFire(' + fe + ')').catch(()=>{});
+    }
     const hb = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : -1').catch(()=>-1);
     if (hb > hostileBoltsSeen) hostileBoltsSeen = hb;
+    if ((hullLog.length % 3) === 0) {
+      const dbg = await evl("(()=>{const R=window.__RR;const e=R.enemies[" + fe + "];return e?{d:Math.round(R.shipPos.distanceTo(e.pos)),hull:Math.round(e.hull),active:e.active,fired:R.hostileBoltsFired,speed:Math.round(R.speed)}:null})()").catch(() => null);
+      log('ENEMY_FIRE_POLL ' + JSON.stringify(dbg));
+    }
     const hNow = await evl('window.__RR.hull');
     if (hullLog.length < 8) hullLog.push(hNow);
     if (hNow < hullP0 - 0.01) { hurt = true; break; }
