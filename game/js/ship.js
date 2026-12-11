@@ -41,10 +41,11 @@ window.RRShip = (function () {
   // Emit a new ribbon point only once the nozzle has travelled EMIT_DIST.
   // Width tapers 0.5 -> 0.06 world units over ~70 units — a short core plume
   // behind each engine, matching the concept art (jets, not searchlights).
+  // tintRGB: optional [r,g,b] 0..1 trail colour ratios (enemy = orange-red).
   var EMIT_DIST = 1.1;
   // rightVec/upVec: ship right/up at emission. camPos (optional): fade points
   // closer than 20u to the camera so the plume never floods the lens.
-  function updateTrail(tr, headPos, rightVec, upVec, thrust, dt, camPos) {
+  function updateTrail(tr, headPos, rightVec, upVec, thrust, dt, camPos, tintRGB) {
     var need = !tr.lastP || tr.lastP.distanceTo(headPos) >= EMIT_DIST;
     if (need) {
       tr.pts.unshift({ p: headPos.clone(), r: rightVec.clone(), u: upVec ? upVec.clone() : rightVec.clone(), a: 0, th: thrust });
@@ -84,7 +85,9 @@ window.RRShip = (function () {
       pos[o + 3] = pt.p.x - pt.r.x * w; pos[o + 4] = pt.p.y - pt.r.y * w; pos[o + 5] = pt.p.z - pt.r.z * w;
       pos[o + 6] = pt.p.x + pt.u.x * w; pos[o + 7] = pt.p.y + pt.u.y * w; pos[o + 8] = pt.p.z + pt.u.z * w;
       pos[o + 9] = pt.p.x - pt.u.x * w; pos[o + 10] = pt.p.y - pt.u.y * w; pos[o + 11] = pt.p.z - pt.u.z * w;
-      var cr = 0.30 * b, cg = 0.72 * b, cb = 1.0 * b;
+      var cr, cg, cb;
+      if (tintRGB) { cr = tintRGB[0] * b * 1.35; cg = tintRGB[1] * b * 1.35; cb = tintRGB[2] * b * 1.35; }
+      else { cr = 0.30 * b; cg = 0.72 * b; cb = 1.0 * b; }
       col[o] = cr; col[o + 1] = cg; col[o + 2] = cb;
       col[o + 3] = cr; col[o + 4] = cg; col[o + 5] = cb;
       col[o + 6] = cr; col[o + 7] = cg; col[o + 8] = cb;
@@ -196,20 +199,26 @@ window.RRShip = (function () {
     return geo;
   }
 
-  function build(glowTex) {
+  function build(glowTex, opts) {
+    // SAME builder/model for player and enemies. opts.hostile only swaps the
+    // paint/material palette (dark rust-red hull tint, red canopy, orange
+    // engines) so hostiles read instantly as hostile at combat range.
+    opts = opts || {};
+    var hostile = !!opts.hostile;
     var hullMat = new THREE.MeshStandardMaterial({
-      map: RRTex.hull(), metalness: 0.55, roughness: 0.42
+      map: hostile ? RRTex.hullHostile() : RRTex.hull(), metalness: 0.55, roughness: 0.42,
+      color: hostile ? 0xffffff : 0xffffff, emissive: 0x000000
     });
-    var darkMat = new THREE.MeshStandardMaterial({ color: 0x232a33, metalness: 0.7, roughness: 0.5 });
+    var darkMat = new THREE.MeshStandardMaterial({ color: hostile ? 0x33222a : 0x232a33, metalness: 0.7, roughness: 0.5, emissive: 0x000000 });
     var metalMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ad, metalness: 0.9, roughness: 0.3 });
     var canopyMat = new THREE.MeshPhysicalMaterial({
-      color: 0x59c8e8, metalness: 0.1, roughness: 0.08,
-      transparent: true, opacity: 0.85, emissive: 0x0a2e40
+      color: hostile ? 0xe85a3a : 0x59c8e8, metalness: 0.1, roughness: 0.08,
+      transparent: true, opacity: 0.85, emissive: hostile ? 0x3d0d05 : 0x0a2e40
     });
-    var redMat = new THREE.MeshStandardMaterial({ color: 0xc03424, metalness: 0.4, roughness: 0.5 });
+    var redMat = new THREE.MeshStandardMaterial({ color: hostile ? 0xd8341e : 0xc03424, metalness: 0.4, roughness: 0.5, emissive: hostile ? 0x260500 : 0x000000 });
     // Wings get a dedicated pale material — the hull texture's orange bands
     // UV-smeared across the extruded wing faces (the "salmon wing" bug).
-    var wingMat = new THREE.MeshStandardMaterial({ color: 0xd6dde3, metalness: 0.5, roughness: 0.45 });
+    var wingMat = new THREE.MeshStandardMaterial({ color: hostile ? 0x8a6a5e : 0xd6dde3, metalness: 0.5, roughness: 0.45, emissive: 0x000000 });
 
     var ship = new THREE.Group();
 
@@ -238,10 +247,10 @@ window.RRShip = (function () {
     ship.add(spine);
 
     // --- Twin engine nacelles (the signature rear view) ---
-    var engineGlowMat = new THREE.MeshBasicMaterial({ color: 0x18b8e8 });
-    var engineGlowMat2 = new THREE.MeshBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: 0.85 });
+    var engineGlowMat = new THREE.MeshBasicMaterial({ color: hostile ? 0xe86a18 : 0x18b8e8 });
+    var engineGlowMat2 = new THREE.MeshBasicMaterial({ color: hostile ? 0xffb36b : 0x7fdcff, transparent: true, opacity: 0.85 });
     var flameMat = new THREE.MeshBasicMaterial({
-      color: 0x8fe8ff, transparent: true, opacity: 0.5,
+      color: hostile ? 0xff9a4a : 0x8fe8ff, transparent: true, opacity: 0.5,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     var nacelles = [];
@@ -272,12 +281,12 @@ window.RRShip = (function () {
       disc.position.z = 1.57;
       grp.add(disc);
       var disc2 = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20),
-        new THREE.MeshBasicMaterial({ color: 0xcfeeff }));
+        new THREE.MeshBasicMaterial({ color: hostile ? 0xffe2b8 : 0xcfeeff }));
       disc2.position.z = 1.59;
       grp.add(disc2);
 
       var halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, color: 0x66d9ff, transparent: true, opacity: 0.55,
+        map: glowTex, color: hostile ? 0xff8a3a : 0x66d9ff, transparent: true, opacity: 0.55,
         blending: THREE.AdditiveBlending, depthWrite: false
       }));
       halo.scale.set(1.9, 1.9, 1);
@@ -399,7 +408,7 @@ window.RRShip = (function () {
     ship.add(spike);
 
     // --- Engine glow point light (lights nearby hull/planet rim) ---
-    var engLight = new THREE.PointLight(0x66ccff, 1.1, 22, 1.4);
+    var engLight = new THREE.PointLight(hostile ? 0xff8a3a : 0x66ccff, 1.1, 22, 1.4);
     engLight.position.set(0, -0.05, 2.4);
     ship.add(engLight);
 
@@ -415,11 +424,22 @@ window.RRShip = (function () {
     });
 
     ship.scale.setScalar(2.2);
+    // Hostile wing-light stripes (extra red emissive boxes on the tips) make
+    // hostiles distinguishable from far below the paint-tint read distance.
+    if (hostile) {
+      var stripeMat = new THREE.MeshBasicMaterial({ color: 0xff2a18 });
+      [-1, 1].forEach(function (side) {
+        var st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.22), stripeMat);
+        st.position.set(side * 2.30, 0.02, 0.62);
+        ship.add(st);
+      });
+    }
     return {
       group: ship,
       nacelles: nacelles,
       engLight: engLight,
       flameMat: flameMat,
+      mats: { hullMat: hullMat, darkMat: darkMat, metalMat: metalMat, canopyMat: canopyMat, redMat: redMat, wingMat: wingMat },
       setThrust: function (thrust, t) {
         // thrust 0..1. Flame flickers with time so the exhaust feels alive.
         var fs = 0.42 + thrust * 0.95;

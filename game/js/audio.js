@@ -135,6 +135,43 @@ window.RRAudio = (function () {
       [523, 523, 523, 659, 784, 1046, 784, 1046].forEach(function (f, i) {
         tone(f, 0.3, 'triangle', 0.16, null, i * 0.13);
       });
+    },
+    // ---- Combat SFX (all synthesized, zero assets) ----
+    laser: function () {
+      if (!ensure()) return;
+      tone(1350, 0.11, 'sawtooth', 0.07, 420);
+      noise(0.05, 0.05, 3400, 'highpass');
+    },
+    enemyLaser: function () {
+      if (!ensure()) return;
+      tone(820, 0.13, 'sawtooth', 0.045, 300);
+    },
+    hitMark: function () {
+      tone(1900, 0.05, 'square', 0.06);
+    },
+    missile: function () {
+      noise(0.9, 0.32, 1200, 'bandpass');
+      tone(220, 0.8, 'sawtooth', 0.1, 560);
+    },
+    lock: function () {
+      tone(1560, 0.09, 'sine', 0.12);
+      tone(1560, 0.09, 'sine', 0.12, null, 0.13);
+    },
+    lockReady: function () {
+      tone(1046, 0.08, 'sine', 0.1);
+      tone(1568, 0.14, 'sine', 0.12, null, 0.07);
+    },
+    explosionSmall: function () {
+      noise(0.8, 0.55, 700, 'lowpass');
+      tone(120, 0.7, 'sine', 0.3, 40);
+    },
+    shieldHit: function () {
+      tone(720, 0.14, 'triangle', 0.12, 380);
+      noise(0.1, 0.08, 2400, 'highpass');
+    },
+    hullHit: function () {
+      noise(0.22, 0.35, 700, 'lowpass');
+      tone(140, 0.2, 'square', 0.14, 60);
     }
   };
 })();

@@ -1,9 +1,11 @@
-# RINGRUNNER — Kepler Drift
+# RINGRUNNER — Kepler Combat
 
-A 3D space-fighter ring-runner built to match a concept-art still: rear-view twin-engine
-fighter with glowing blue engines and exhaust trails, a banded ringed gas giant, nebula sky,
-glowing cyan checkpoint rings, circular HUD radar (top-left), SHIELD/BOOST bars
-(bottom-center), center crosshair.
+A cinematic 3D space-combat game (transformed from the Round-7 ring racer):
+rear-view twin-engine fighter with glowing blue engines and exhaust trails,
+a banded ringed gas giant, nebula sky, hostile waves around the asteroid
+field, circular HUD radar (top-left), HULL/SHIELD/BOOST bars (bottom-center),
+throttle arc (bottom-left), center crosshair. Enemies use the SAME
+procedural ship builder as the player, in hostile rust-red paint.
 
 **100% procedural** — every texture, mesh and sound is generated at runtime from code.
 No external assets, no build step, no installs (Three.js r128 is vendored).
@@ -15,41 +17,50 @@ node serve.js 8093
 # then open http://127.0.0.1:8093/
 ```
 
-Or double-click `index.html` — it also works from `file://`, except the
-optional hero backdrop (`assets/concept.png`, guarded) which needs http.
+Works from `file://` too (classic scripts); http recommended.
 
-## Controls
+## Controls (authoritative — see CONTROL_RULES.md)
 
 | Action | Keys |
 |---|---|
-| Yaw | ← → or A / D |
-| Pitch | ↑ ↓ or W / S |
-| Boost | Shift or Space |
-| Brake | Ctrl or C |
+| Yaw (screen-left / screen-right) | ArrowLeft / ArrowRight |
+| Pitch (nose up / nose down) | ArrowUp / ArrowDown |
+| Twin phasers (hold) | S |
+| Homing missile (hold to reload-fire) | D |
+| Boost x1.6 (temporary) | Space or Shift |
+| Throttle up/down (hold; flips on release, loops at ends) | Ctrl |
 | Pause | P or Esc |
 | Restart | R |
 | Mute | M |
 
-Touch: drag anywhere to steer, hold BOOST / BRAKE buttons.
+Touch: drag anywhere to steer; PHASER / MISSILE / BOOST / THROTTLE buttons.
+
+Throttle: persistent 28-212 u/s (starts 62). Holding Ctrl ramps at 85 u/s
+in the stored direction; releasing flips the stored direction. Space
+boost is temporary (x1.6, max 339.2) and never alters the stored throttle.
+
+Objectives: survive 5 waves. Wave sizes 3/3/4/4/5, max 3-4 active.
+Powerups (shield, missile pack, rapid-fire, boost energy) respawn near you.
+
+Regression proof: `node ../tools/control-regression.js` (real CDP keys,
+screen-space assertions, screenshots in `../shots/`). See `CRITIC_LOG.md`.
 
 ## The gauntlet loop
 
-This build was produced with a **gauntlet loop** (evidence-based, per round):
-Scaffold → Playable → Harsh Critique → Fix Sprint → Re-verify. A round only
-passes with screenshots, a clean console, and verified inputs — see
-`CRITIC_LOG.md`.
+Build -> Playtest -> Harsh Critique -> Fix Sprint -> Re-verify, per round,
+recorded in `CRITIC_LOG.md` with screenshots and probe logs.
 
 ## Layout
 
 - `index.html` — shell + HUD DOM + screens
 - `css/style.css` — HUD chrome
-- `js/textures.js` — procedural canvas textures (planet, rings, nebula, rock, hull) + asteroid displacement
-- `js/audio.js` — synthesized WebAudio engine + SFX
-- `js/ship.js` — fighter model, ribbon trails, particle explosion
-- `js/world.js` — sky, stars, planet, 12-ring course, asteroids, pickups, sun
-- `js/hud.js` — radar, bars, flashes, warnings, ring marker
-- `js/game.js` — flight model, chase cam, collisions, laps/scoring, states, input
+- `js/textures.js` — procedural canvas textures (planet, nebula, rock, hulls)
+- `js/audio.js` — synthesized WebAudio engine + combat SFX
+- `js/ship.js` — fighter model (player + hostile paint), trails, explosions
+- `js/world.js` — sky, stars, planet, asteroids, sun (rings removed)
+- `js/hud.js` — radar, bars, throttle arc, weapons, target brackets
+- `js/game.js` — flight/throttle, combat, waves, powerups, states, input
 - `vendor/three.min.js` — Three.js r128 (vendored)
 - `serve.js` — zero-dependency static server
 
-Debug handle: `window.__RR` (state, course, teleport, input injection) — used by the gauntlet critic.
+Debug handle: `window.__RR` (state, combat probes, input injection).

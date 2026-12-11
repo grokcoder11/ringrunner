@@ -1,27 +1,38 @@
-/* RINGRUNNER — Kepler Drift. Main orchestrator.
-   Owns: renderer/scene/camera, flight model, chase cam, collisions,
-   ring/lap/score logic, states (title/countdown/race/pause/finish/over),
-   keyboard + touch input, game<->HUD wiring. */
+/* RINGRUNNER — Kepler Combat. Main orchestrator (combat transformation).
+   Owns: renderer/scene/camera, flight model + Ctrl throttle, chase cam,
+   enemies/waves, phasers/missiles, powerups, hull/shield damage, states
+   (title/countdown/combat/pause/finish/over), keyboard + touch input, HUD.
+   The Round-7 ring course/laps are removed; planet scenery stays.
+   Controls law (CONTROL_RULES.md, release-blocking):
+     ArrowLeft screen-left, ArrowRight screen-right (yaw+bank into turn),
+     ArrowUp nose-up/climb, ArrowDown nose-down/dive — proven in screen
+     space by tools/control-regression.js with real CDP keys.
+     S hold = phasers, D = homing missiles, Space/Shift = boost x1.6,
+     Ctrl hold = throttle ramp (direction flips on release, loops at ends). */
 (function () {
   'use strict';
 
-  // ---------------- Tunables (designer ratios: cruise 60 : boost 110 : brake 28) ----------------
   var TUN = {
-    cruise: 62, boostMax: 212, brakeMin: 26,
-    accel: 90, brakeAccel: 150, boostAccel: 130,
-    pitchRate: 1.05, yawRate: 0.85,
-    inputSmooth: 10, bankMax: 0.9,
+    throttleMin: 28, throttleMax: 212, throttleStart: 62, throttleRate: 85,
+    boostMult: 1.6, accel: 90, brakeAccel: 150, boostAccel: 140, decel: 70,
+    pitchRate: 1.05, yawRate: 0.85, inputSmooth: 10, bankMax: 0.9,
     camBack: 19, camHeight: 4.8, camLag: 7.5, camLookAhead: 30,
     fovBase: 68, fovBoost: 78,
-    boostDrain: 27, boostRegen: 3.2,
-    boostUnlockAt: 25,
+    boostDrain: 27, boostRegen: 3.2, boostUnlockAt: 25,
     shieldRegenDelay: 4, shieldRegenRate: 6,
-    hitDamage: 26, invulnTime: 1.2,
-    shakeDecay: 3.2, shipRadius: 5.2
+    shipRadius: 5.2, enemyHitRadius: 11, playerHitRadius: 10.5,
+    phaserCd: 0.13, phaserCdRapid: 0.055, phaserDmg: 9, boltSpeed: 900, boltLife: 1.6,
+    enemyBoltSpeed: 640, enemyBoltDmg: 7,
+    missileCd: 1.1, missileDmg: 55, missileSplash: 44, missileAmmoStart: 6, missileAmmoMax: 12,
+    lockTime: 0.55, shakeDecay: 3.2
   };
-  var TOTAL_LAPS = 3;
+  var TOTAL_WAVES = 5;
+  var WAVE_TOTALS = [3, 3, 4, 4, 5];
+  var WAVE_CAPS = [3, 3, 3, 4, 4];
+  var SPAWN_POS = new THREE.Vector3(0, 0, -1150);
+  var SPAWN_LOOK = new THREE.Vector3(-350, 180, 1100);
+  var ARENA_CENTER = new THREE.Vector3(-400, 200, 1200);
 
-  // ---------------- DOM ----------------
   var container = document.getElementById('game');
   var titleScr = document.getElementById('titleScr');
   var pauseScr = document.getElementById('pauseScr');
@@ -30,14 +41,15 @@
   var touchUI = document.getElementById('touchUI');
   var touchSteer = document.getElementById('touchSteer');
   var touchBoostBtn = document.getElementById('touchBoost');
-  var touchBrakeBtn = document.getElementById('touchBrake');
+  var touchThrBtn = document.getElementById('touchThr');
+  var touchPhaserBtn = document.getElementById('touchPhaser');
+  var touchMissileBtn = document.getElementById('touchMissile');
   function detectTouch() {
     return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
       (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   }
   var isTouch = detectTouch();
 
-  // ---------------- Renderer / scene ----------------
   var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -50,7 +62,6 @@
   scene.fog = new THREE.FogExp2(0x060b14, 0.00016);
   var camera = new THREE.PerspectiveCamera(TUN.fovBase, window.innerWidth / window.innerHeight, 0.5, 20000);
 
-  // Spawn heading is +Z-ish; screen-left = world +X. Sun ahead-left-up (concept).
   var sunDir = new THREE.Vector3(0.42, 0.5, 0.76).normalize();
   var sun = new THREE.DirectionalLight(0xffe3b3, 1.55);
   sun.position.copy(sunDir.clone().multiplyScalar(1000));
@@ -61,23 +72,27 @@
   scene.add(rim);
   scene.add(new THREE.AmbientLight(0x334455, 0.35));
 
-  // ---------------- World ----------------
   var glowTex = RRTex.glow(128);
   RRWorld.makeSky(scene);
   RRWorld.makeStars(scene, glowTex);
   var planet = RRWorld.makePlanet(scene);
   RRWorld.makeSun(scene, glowTex);
-  var course = RRWorld.buildCourse(scene, glowTex);
-  var asteroids = RRWorld.buildAsteroids(scene, course, glowTex);
-  var pickups = RRWorld.buildPickups(scene, course, glowTex);
+  var asteroids = RRWorld.buildAsteroids(scene, null, glowTex);
 
-  // ---------------- Ship + trails + explosion ----------------
   var shipBuilt = RRShip.build(glowTex);
   scene.add(shipBuilt.group);
   var trailL = RRShip.makeTrail(); scene.add(trailL.mesh);
   var trailR = RRShip.makeTrail(); scene.add(trailR.mesh);
-  var explosion = RRShip.makeExplosion(glowTex);
-  scene.add(explosion.group);
+
+  // Explosion pool (satisfying multi-site booms without reallocating)
+  var explosions = [];
+  for (var exI = 0; exI < 4; exI++) {
+    var ex = RRShip.makeExplosion(glowTex);
+    scene.add(ex.group);
+    explosions.push(ex);
+  }
+  var explosionIdx = 0;
+  function nextExplosion() { var e = explosions[explosionIdx++ % explosions.length]; return e; }
 
   var shieldBubble = new THREE.Mesh(
     new THREE.SphereGeometry(11.5, 24, 16),
@@ -91,18 +106,201 @@
 
   var hud = RRHUD.create();
 
+  // ---------------- temp vectors ----------------
+  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
+  var _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3();
+  var _dq = new THREE.Quaternion();
+  var _e = new THREE.Euler();
+  var _m4 = new THREE.Matrix4();
+  function quatToBasis(q) {
+    _fwd.set(0, 0, -1).applyQuaternion(q);
+    _right.set(1, 0, 0).applyQuaternion(q);
+    _up.set(0, 1, 0).applyQuaternion(q);
+  }
+  function quatLookAt(fromPos, toPos, upVec) {
+    _m4.lookAt(fromPos, toPos, upVec || _v4.set(0, 1, 0));
+    return new THREE.Quaternion().setFromRotationMatrix(_m4);
+  }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  // ---------------- FX pools: sparks / smoke / debris / shock / flashes ----------------
+  function makeParticleSystem(max, size, additive, opacity) {
+    var positions = new Float32Array(max * 3);
+    var colors = new Float32Array(max * 3);
+    var vel = new Float32Array(max * 3);
+    var base = new Float32Array(max * 3);
+    var life = new Float32Array(max);
+    var maxLife = new Float32Array(max);
+    var i;
+    for (i = 0; i < max; i++) positions[i * 3 + 1] = -99999;
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+    var mat = new THREE.PointsMaterial({
+      size: size, map: glowTex, transparent: true, opacity: opacity, depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      vertexColors: true, sizeAttenuation: true
+    });
+    var points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    points.renderOrder = 8;
+    scene.add(points);
+    return { geo: geo, positions: positions, colors: colors, vel: vel, base: base, life: life, maxLife: maxLife, max: max, cursor: 0, drag: additive ? 1.3 : 0.4, grav: 0 };
+  }
+  function spawnParticle(sys, pos, vx, vy, vz, r, g, b, life) {
+    var i = sys.cursor; sys.cursor = (sys.cursor + 1) % sys.max;
+    var o = i * 3;
+    sys.positions[o] = pos.x; sys.positions[o + 1] = pos.y; sys.positions[o + 2] = pos.z;
+    sys.vel[o] = vx; sys.vel[o + 1] = vy; sys.vel[o + 2] = vz;
+    sys.base[o] = r; sys.base[o + 1] = g; sys.base[o + 2] = b;
+    sys.colors[o] = r; sys.colors[o + 1] = g; sys.colors[o + 2] = b;
+    sys.life[i] = life; sys.maxLife[i] = life;
+  }
+  function updateParticles(sys, dt) {
+    var dragF = Math.max(0, 1 - sys.drag * dt);
+    for (var i = 0; i < sys.max; i++) {
+      if (sys.life[i] <= 0) continue;
+      sys.life[i] -= dt;
+      var o = i * 3;
+      if (sys.life[i] <= 0) { sys.positions[o + 1] = -99999; sys.colors[o] = sys.colors[o + 1] = sys.colors[o + 2] = 0; continue; }
+      sys.vel[o] *= dragF; sys.vel[o + 1] *= dragF; sys.vel[o + 2] *= dragF;
+      sys.positions[o] += sys.vel[o] * dt;
+      sys.positions[o + 1] += sys.vel[o + 1] * dt;
+      sys.positions[o + 2] += sys.vel[o + 2] * dt;
+      var f = sys.life[i] / sys.maxLife[i];
+      var bb = sys.drag > 1 ? f * (0.5 + 0.5 * f) : f * 0.8;
+      sys.colors[o] = sys.base[o] * bb; sys.colors[o + 1] = sys.base[o + 1] * bb; sys.colors[o + 2] = sys.base[o + 2] * bb;
+    }
+    sys.geo.attributes.position.needsUpdate = true;
+    sys.geo.attributes.color.needsUpdate = true;
+  }
+  function resetParticles(sys) {
+    for (var i = 0; i < sys.max; i++) { sys.life[i] = 0; sys.positions[i * 3 + 1] = -99999; sys.colors[i * 3] = sys.colors[i * 3 + 1] = sys.colors[i * 3 + 2] = 0; }
+    sys.geo.attributes.position.needsUpdate = true;
+    sys.geo.attributes.color.needsUpdate = true;
+  }
+  var sparks = makeParticleSystem(420, 2.8, true, 0.95);
+  var smoke = makeParticleSystem(480, 4.2, false, 0.30);
+  function spawnSparks(pos, hex, count, speed, life) {
+    var r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
+    for (var i = 0; i < count; i++) {
+      var th = Math.random() * Math.PI * 2;
+      var ph = Math.acos(Math.random() * 2 - 1);
+      var sp = speed * (0.25 + Math.random() * 0.95);
+      var br = 0.6 + Math.random() * 0.7;
+      spawnParticle(sparks, pos,
+        Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp,
+        r * br, g * br, b * br, life * (0.5 + Math.random() * 0.8));
+    }
+  }
+  function spawnSmokePuff(pos, vx, vy, vz) {
+    var g = rand(0.35, 0.62);
+    spawnParticle(smoke, pos, vx + rand(-4, 4), vy + rand(-4, 4), vz + rand(-4, 4), g, g * 0.97, g * 0.92, rand(0.7, 1.3));
+  }
+
+  var debrisPool = [];
+  (function initDebris() {
+    var geo = new THREE.TetrahedronGeometry(1.6);
+    var mat = new THREE.MeshStandardMaterial({ color: 0x5a4a42, metalness: 0.6, roughness: 0.55 });
+    for (var i = 0; i < 26; i++) {
+      var m = new THREE.Mesh(geo, mat);
+      m.visible = false;
+      scene.add(m);
+      debrisPool.push({ mesh: m, vel: new THREE.Vector3(), ang: new THREE.Vector3(), life: 0, maxLife: 1, baseScale: 1 });
+    }
+  })();
+  function spawnDebris(pos, count) {
+    var spawned = 0;
+    for (var i = 0; i < debrisPool.length && spawned < count; i++) {
+      var d = debrisPool[i];
+      if (d.life > 0) continue;
+      spawned++;
+      d.mesh.visible = true;
+      d.mesh.position.copy(pos);
+      var th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 2 - 1);
+      var sp = rand(14, 48);
+      d.vel.set(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp);
+      d.ang.set(rand(-3, 3), rand(-3, 3), rand(-3, 3));
+      d.life = d.maxLife = rand(1.5, 2.6);
+      d.baseScale = rand(0.6, 1.9);
+      d.mesh.scale.setScalar(d.baseScale);
+    }
+  }
+
+  var shockPool = [];
+  (function initShock() {
+    var geo = new THREE.RingGeometry(0.86, 1.0, 48);
+    for (var i = 0; i < 6; i++) {
+      var mat = new THREE.MeshBasicMaterial({
+        color: 0xffb36b, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      var m = new THREE.Mesh(geo, mat);
+      m.visible = false; m.renderOrder = 9;
+      scene.add(m);
+      shockPool.push({ mesh: m, mat: mat, t: 99, maxR: 90 });
+    }
+  })();
+  function spawnShock(pos, maxR) {
+    for (var i = 0; i < shockPool.length; i++) {
+      var s = shockPool[i];
+      if (s.t < 1) continue;
+      s.t = 0; s.maxR = maxR || 90;
+      s.mesh.visible = true;
+      s.mesh.position.copy(pos);
+      s.mesh.lookAt(camera.position);
+      return;
+    }
+  }
+
+  var flashPool = [];
+  (function initFlashes() {
+    for (var i = 0; i < 8; i++) {
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0x9beaff, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      sp.visible = false; sp.renderOrder = 9;
+      scene.add(sp);
+      flashPool.push({ sp: sp, t: 99, big: 4 });
+    }
+  })();
+  function spawnFlash(pos, color, big) {
+    for (var i = 0; i < flashPool.length; i++) {
+      var f = flashPool[i];
+      if (f.t < 1) continue;
+      f.t = 0; f.big = big || 4;
+      f.sp.visible = true;
+      f.sp.position.copy(pos);
+      f.sp.material.color.setHex(color);
+      f.sp.scale.set(f.big, f.big, 1);
+      return;
+    }
+  }
+
+  function explodeFX(pos, scale) {
+    var e = nextExplosion();
+    e.spawn(pos);
+    spawnDebris(pos, Math.round(9 * scale));
+    spawnShock(pos, 85 * scale);
+    spawnSparks(pos, 0xffa050, Math.round(38 * scale), 55 * scale, 1.1);
+    spawnFlash(pos, 0xffd9a0, 26 * scale);
+  }
   // ---------------- State ----------------
   var ST = { TITLE: 0, COUNT: 1, RACE: 2, PAUSE: 3, FINISH: 4, OVER: 5 };
   var state = ST.TITLE;
   var shipPos = new THREE.Vector3();
   var shipQuat = new THREE.Quaternion();
   var speed = 0;
-  var boostFrac = 1, shieldFrac = 1, boostLocked = false;
+  var boostFrac = 1, shieldFrac = 1, hullFrac = 1, boostLocked = false;
+  var throttleSpeed = TUN.throttleStart;
+  var throttleDir = 1; // +1 up, -1 down (stored; flips on Ctrl release)
+  var throttleHeld = false;
   var invulnT = 0, shieldHitT = 99, shake = 0;
-  var input = { pitch: 0, yaw: 0, boost: false, brake: false };
+  var input = { pitch: 0, yaw: 0, boost: false, phaser: false, missile: false };
   var smInput = { pitch: 0, yaw: 0 };
-  var raceTime = 0, lapTime = 0, bestLap = Infinity;
-  var lap = 1, nextRing = 0, score = 0, combo = 1, maxCombo = 1, ringsCleared = 0;
+  var missionTime = 0;
+  var wave = 1, waveSpawned = 0, waveKilled = 0, kills = 0, score = 0, combo = 1, maxCombo = 1;
   var boosting = false;
   var camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camOffset = new THREE.Vector3();
   var elapsedGlobal = 0;
@@ -111,86 +309,785 @@
   var camInit = false;
   var deathT = 0, finishT = 0;
   var pausedFrom = ST.RACE, overShown = false, finishShown = false;
-  var ringPulse = [];
+  var phaserCdT = 0, rapidT = 0, missileCdT = 0, missileAmmo = TUN.missileAmmoStart;
+  var lockTarget = null, lockProgress = 0, lockState = 'none';
+  var lockBeepT = 0;
+  var boltsFired = 0, missilesFired = 0;
 
-  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
-  var _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3();
-  var _dq = new THREE.Quaternion();
-  var _e = new THREE.Euler();
-
-  function quatToBasis(q) {
-    _fwd.set(0, 0, -1).applyQuaternion(q);
-    _right.set(1, 0, 0).applyQuaternion(q);
-    _up.set(0, 1, 0).applyQuaternion(q);
+  // ---------------- Projectiles ----------------
+  var BOLT_MAX = 90;
+  var bolts = [];
+  (function initBolts() {
+    var geo = new THREE.CapsuleGeometry ? null : null;
+    var coreGeo = new THREE.CylinderGeometry(0.16, 0.16, 6.5, 6);
+    coreGeo.rotateX(Math.PI / 2);
+    var coreMatP = new THREE.MeshBasicMaterial({ color: 0x7df9ff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
+    var coreMatE = new THREE.MeshBasicMaterial({ color: 0xff6a2a, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
+    var glowGeo = new THREE.CylinderGeometry(0.42, 0.42, 7.5, 6);
+    glowGeo.rotateX(Math.PI / 2);
+    var glowMatP = new THREE.MeshBasicMaterial({ color: 0x2fb8e8, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
+    var glowMatE = new THREE.MeshBasicMaterial({ color: 0xe85a18, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
+    for (var i = 0; i < BOLT_MAX; i++) {
+      var grp = new THREE.Group();
+      var core = new THREE.Mesh(coreGeo, coreMatP);
+      var glow = new THREE.Mesh(glowGeo, glowMatP);
+      glow.renderOrder = 6; core.renderOrder = 6;
+      grp.add(core); grp.add(glow);
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0x66d9ff, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.scale.set(3.2, 3.2, 1);
+      grp.add(halo);
+      grp.visible = false;
+      scene.add(grp);
+      bolts.push({
+        group: grp, core: core, glow: glow, halo: halo,
+        coreMatP: coreMatP, coreMatE: coreMatE, glowMatP: glowMatP, glowMatE: glowMatE, haloMatP: halo.material,
+        active: false, hostile: false,
+        pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0
+      });
+    }
+  })();
+  function getBolt() {
+    for (var i = 0; i < bolts.length; i++) if (!bolts[i].active) return bolts[i];
+    return bolts[0];
+  }
+  var _q1 = new THREE.Quaternion();
+  function setBoltHostile(b, hostile) {
+    b.hostile = hostile;
+    b.core.material = hostile ? b.coreMatE : b.coreMatP;
+    b.glow.material = hostile ? b.glowMatE : b.glowMatP;
+    b.halo.material.color.setHex(hostile ? 0xff8a3a : 0x66d9ff);
+  }
+  function fireBolt(fromPos, dirVec, hostile, dmg) {
+    var b = getBolt();
+    setBoltHostile(b, hostile);
+    b.active = true;
+    b.group.visible = true;
+    b.pos.copy(fromPos);
+    b.vel.copy(dirVec).multiplyScalar(hostile ? TUN.enemyBoltSpeed : TUN.boltSpeed);
+    _v1.copy(dirVec);
+    _m4.lookAt(_v2.set(0, 0, 0), _v1, _v3.set(0, 1, 0));
+    // Cylinder length axis is local Z after rotateX above? CylinderGeometry axis is Y;
+    // rotateX(PI/2) maps Y->Z, so local +Z is the bolt length. lookAt orients -Z
+    // toward target, which aligns the length axis with travel either way.
+    _q1.setFromRotationMatrix(_m4);
+    b.group.quaternion.copy(_q1);
+    b.group.position.copy(b.pos);
+    b.life = TUN.boltLife;
+    b.dmg = dmg;
+    spawnFlash(fromPos, hostile ? 0xff8a3a : 0x9beaff, hostile ? 3.2 : 4.2);
+    return b;
   }
 
-  function setRingVisual(ring, mode) {
-    var m = ring.mesh;
-    if (mode === 'next') {
-      m.coreMat.color.setHex(0x5fdcff);
-      m.glowMat.color.setHex(0x2fd4f0);
-      m.glowMat.opacity = 0.24;
-      m.segMat.color.setHex(0xaef4ff);
-    } else if (mode === 'idle') {
-      m.coreMat.color.setHex(0x5fb6d8);
-      m.glowMat.color.setHex(0x1f7fa8);
-      m.glowMat.opacity = 0.16;
-      m.segMat.color.setHex(0x6fc4e0);
+  var MISSILE_MAX = 8;
+  var missiles = [];
+  (function initMissiles() {
+    for (var i = 0; i < MISSILE_MAX; i++) {
+      var grp = new THREE.Group();
+      var bodyMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.7, roughness: 0.35 });
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 4.6, 10), bodyMat);
+      body.rotation.x = Math.PI / 2;
+      grp.add(body);
+      var nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd8341e, metalness: 0.4, roughness: 0.4 }));
+      nose.rotation.x = -Math.PI / 2;
+      nose.position.z = -3.0;
+      grp.add(nose);
+      var finMat = new THREE.MeshStandardMaterial({ color: 0x8a929a, metalness: 0.6, roughness: 0.45 });
+      for (var f = 0; f < 4; f++) {
+        var fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.1), finMat);
+        var fa = f * Math.PI / 2 + Math.PI / 4;
+        fin.position.set(Math.cos(fa) * 0.75, Math.sin(fa) * 0.75, 1.9);
+        fin.rotation.z = fa - Math.PI / 2;
+        grp.add(fin);
+      }
+      var flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.6, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffa050, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+      flame.rotation.x = Math.PI / 2;
+      flame.position.z = 3.4;
+      flame.renderOrder = 6;
+      grp.add(flame);
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffb36b, transparent: true, opacity: 0.8,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.scale.set(4.5, 4.5, 1);
+      halo.position.z = 2.8;
+      grp.add(halo);
+      grp.visible = false;
+      scene.add(grp);
+      missiles.push({
+        group: grp, flame: flame, active: false,
+        pos: new THREE.Vector3(), vel: new THREE.Vector3(),
+        speed: 0, life: 0, target: null, smokeT: 0
+      });
+    }
+  })();
+  function getMissile() {
+    for (var i = 0; i < missiles.length; i++) if (!missiles[i].active) return missiles[i];
+    return null;
+  }
+
+  // ---------------- Enemies (SAME builder as player, hostile paint) ----------------
+  var ENEMY_POOL = 5;
+  var enemies = [];
+  (function initEnemies() {
+    for (var i = 0; i < ENEMY_POOL; i++) {
+      var built = RRShip.build(glowTex, { hostile: true });
+      var grp = built.group;
+      grp.visible = false;
+      scene.add(grp);
+      var tL = RRShip.makeTrail(); scene.add(tL.mesh);
+      var tR = RRShip.makeTrail(); scene.add(tR.mesh);
+      enemies.push({
+        built: built, group: grp, trailL: tL, trailR: tR,
+        active: false, dead: false, dying: false, dieT: 0,
+        pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
+        vel: new THREE.Vector3(), hatch: 0,
+        hull: 100, maxHull: 100,
+        orbitDir: 1, orbitPhase: Math.random() * Math.PI * 2,
+        fireCd: rand(1.6, 3.2), burstLeft: 0, burstCd: 0, telegraphT: 0,
+        evadeT: 0, evadeDir: new THREE.Vector3(),
+        spawnT: 0, strafeSide: 1, muzzleSide: 1, seed: Math.random() * 100
+      });
+    }
+  })();
+  function aliveEnemies() {
+    var n = 0;
+    for (var i = 0; i < enemies.length; i++) if (enemies[i].active && !enemies[i].dead) n++;
+    return n;
+  }
+  function spawnEnemy() {
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (e.active) continue;
+      var th = Math.random() * Math.PI * 2;
+      var dist = rand(900, 1250);
+      _v1.set(Math.cos(th) * dist, rand(-260, 340), Math.sin(th) * dist).add(ARENA_CENTER);
+      if (_v1.distanceTo(shipPos) < 620) _v1.copy(shipPos).add(_v2.set(rand(-800, 800), rand(-200, 300), rand(900, 1200)));
+      if (_v1.distanceTo(planet.group.position) < 1500) _v1.copy(ARENA_CENTER).add(_v2.set(rand(-500, 500), rand(-100, 200), rand(-300, 300)));
+      e.pos.copy(_v1);
+      e.quat.copy(quatLookAt(e.pos, shipPos));
+      e.vel.set(0, 0, 0);
+      e.hull = e.maxHull = 75 + (wave - 1) * 12;
+      e.active = true; e.dead = false; e.dying = false; e.dieT = 0;
+      e.hatch = e.spawnT = rand(0.8, 1.6);
+      e.orbitDir = Math.random() > 0.5 ? 1 : -1;
+      e.orbitPhase = Math.random() * Math.PI * 2;
+      e.strafeSide = Math.random() > 0.5 ? 1 : -1;
+      e.fireCd = rand(2.2, 4.0); e.burstLeft = 0; e.burstCd = 0; e.telegraphT = 0; e.evadeT = 0;
+      e.group.visible = true;
+      e.group.position.copy(e.pos);
+      e.group.quaternion.copy(e.quat);
+      e.trailL.pts.length = 0; e.trailR.pts.length = 0;
+      e.trailL.lastP = null; e.trailR.lastP = null;
+      return e;
+    }
+    return null;
+  }
+  function damageEnemy(e, dmg, hitPos) {
+    if (!e.active || e.dead) return;
+    e.hull -= dmg;
+    e.evadeT = Math.max(e.evadeT, 0.55);
+    if (e.evadeDir.lengthSq() < 0.01) {
+      _v1.copy(e.pos).sub(shipPos).normalize();
+      _v2.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      e.evadeDir.copy(_v1).multiplyScalar(0.6).add(_v2).normalize();
+    }
+    spawnSparks(hitPos || e.pos, 0xffb36b, 14, 34, 0.7);
+    spawnFlash(hitPos || e.pos, 0xffcf90, 5);
+    if (e.hull <= 0) killEnemy(e);
+  }
+  function killEnemy(e) {
+    if (e.dead) return;
+    e.dead = true; e.dying = true; e.dieT = 0;
+    kills++;
+    waveKilled++;
+    combo = Math.min(8, combo + 1);
+    if (combo > maxCombo) maxCombo = combo;
+    var pts = 250 * combo;
+    score += pts;
+    explodeFX(e.pos, 1.15);
+    e.built.engLight.intensity = 3;
+    RRAudio.explosionSmall();
+    hud.flash('KILL +' + pts, combo > 1 ? 'COMBO x' + combo : '', false, 1100);
+    if (lockTarget === e) { lockTarget = null; lockProgress = 0; lockState = 'none'; }
+    var d = shipPos.distanceTo(e.pos);
+    if (d < 420) shake = Math.max(shake, 0.55 * (1 - d / 420));
+  }
+  var _aim = new THREE.Vector3(), _desired = new THREE.Vector3(), _toPlayer = new THREE.Vector3(), _tang = new THREE.Vector3();
+  var _upW = new THREE.Vector3(0, 1, 0);
+  function updateEnemy(e, dt) {
+    if (e.dying) {
+      e.dieT += dt;
+      e.pos.addScaledVector(e.vel, dt);
+      e.vel.multiplyScalar(Math.max(0, 1 - 0.6 * dt));
+      _dq.setFromAxisAngle(_v3.set(1, 0.4, 0.7).normalize(), dt * 2.2);
+      e.quat.multiply(_dq).normalize();
+      e.group.position.copy(e.pos);
+      e.group.quaternion.copy(e.quat);
+      e.built.setThrust(0.25, elapsedGlobal + e.seed);
+      if (Math.random() < dt * 6) spawnSmokePuff(e.pos, e.vel.x * 0.1, e.vel.y * 0.1 + 2, e.vel.z * 0.1);
+      if (e.dieT > 1.35) {
+        e.active = false; e.dying = false;
+        e.group.visible = false;
+        e.trailL.pts.length = 0; e.trailR.pts.length = 0;
+        e.trailL.lastP = null; e.trailR.lastP = null;
+      }
+      return;
+    }
+    if (e.spawnT > 0) e.spawnT -= dt;
+    _toPlayer.copy(shipPos).sub(e.pos);
+    var distP = _toPlayer.length();
+    _toPlayer.normalize();
+    // Rubber-band: a full-throttle flee must not soft-lock the wave. If the
+    // player has outrun this enemy by a huge margin, re-insert it ahead.
+    if (distP > 2600) {
+      quatToBasis(shipQuat);
+      e.pos.copy(shipPos).addScaledVector(_fwd, rand(950, 1250))
+        .addScaledVector(_right, rand(-450, 450)).addScaledVector(_up, rand(-160, 200));
+      if (e.pos.distanceTo(planet.group.position) < 1550) e.pos.copy(ARENA_CENTER).add(_v1.set(rand(-400, 400), rand(-100, 200), rand(-300, 300)));
+      e.vel.set(0, 0, 0);
+      e.spawnT = Math.max(e.spawnT, 0.8);
+      e.fireCd = Math.max(e.fireCd, 2.0);
+      distP = e.pos.distanceTo(shipPos);
+      _toPlayer.copy(shipPos).sub(e.pos).normalize();
+    }
+    e.orbitPhase += dt * 0.35 * e.orbitDir;
+    var orbitR = 300 + Math.sin(e.orbitPhase) * 60;
+    _tang.copy(_toPlayer).cross(_upW).normalize();
+    if (_tang.lengthSq() < 0.01) _tang.set(1, 0, 0);
+    _tang.multiplyScalar(e.orbitDir);
+    _desired.copy(_tang).addScaledVector(_toPlayer, distP > orbitR + 60 ? 0.75 : distP < orbitR - 90 ? -0.45 : 0.08 * Math.sin(e.orbitPhase * 2));
+    _desired.y += Math.sin(elapsedGlobal * 0.7 + e.seed) * 0.22;
+    if (e.evadeT > 0) {
+      e.evadeT -= dt;
+      _desired.multiplyScalar(0.35).addScaledVector(e.evadeDir, 1.15);
+      if (e.evadeT <= 0) e.evadeDir.set(0, 0, 0);
+    }
+    if (_desired.lengthSq() > 0.0001) _desired.normalize();
+    var eSpeed = 58 + wave * 3;
+    if (distP > 1100) eSpeed = 95;
+    e.vel.lerp(_desired.multiplyScalar(eSpeed), 1 - Math.exp(-1.1 * dt));
+    e.pos.addScaledVector(e.vel, dt);
+    // Avoid planet body
+    _v1.copy(e.pos).sub(planet.group.position);
+    var pd = _v1.length();
+    if (pd < 1550) { _v1.normalize(); e.pos.copy(planet.group.position).addScaledVector(_v1, 1550); }
+    // Face velocity (or player when slow)
+    _aim.copy(shipPos);
+    if (e.vel.lengthSq() > 25) _aim.copy(e.pos).add(e.vel);
+    var targetQ = quatLookAt(e.pos, _aim);
+    e.quat.slerp(targetQ, 1 - Math.exp(-2.4 * dt));
+    // Bank into orbit turn
+    var bankQ = _dq.setFromAxisAngle(_v3.set(0, 0, 1), e.orbitDir * 0.35);
+    e.group.position.copy(e.pos);
+    e.group.quaternion.copy(e.quat).multiply(bankQ);
+    var thrust = Math.max(0.3, Math.min(1, e.vel.length() / 110));
+    e.built.setThrust(thrust, elapsedGlobal + e.seed);
+    quatToBasis(e.quat);
+    _v1.set(-RRShip.NOZZLE.x, RRShip.NOZZLE.y, RRShip.NOZZLE.z).applyQuaternion(e.quat).multiplyScalar(RRShip.SHIP_SCALE).add(e.pos);
+    _v2.set(RRShip.NOZZLE.x, RRShip.NOZZLE.y, RRShip.NOZZLE.z).applyQuaternion(e.quat).multiplyScalar(RRShip.SHIP_SCALE).add(e.pos);
+    RRShip.updateTrail(e.trailL, _v1, _right, _up, thrust, dt, camera.position, [1.0, 0.45, 0.15]);
+    RRShip.updateTrail(e.trailR, _v2, _right, _up, thrust, dt, camera.position, [1.0, 0.45, 0.15]);
+    // --- Enemy fire: telegraphed burst, sparse, only in readable range ---
+    if (e.telegraphT > 0) {
+      e.telegraphT -= dt;
+      if (Math.random() < dt * 14) spawnFlash(e.pos, 0xff6a2a, 2.2);
+      if (e.telegraphT <= 0) { e.burstLeft = 3; e.burstCd = 0; }
+    } else if (e.burstLeft > 0) {
+      e.burstCd -= dt;
+      if (e.burstCd <= 0) {
+        e.burstCd = 0.16;
+        e.burstLeft--;
+        quatToBasis(e.quat);
+        _v1.copy(shipPos).addScaledVector(e.vel, distP / TUN.enemyBoltSpeed * 0.55);
+        _v1.y += rand(-6, 6); _v1.x += rand(-6, 6); _v1.z += rand(-6, 6);
+        _v1.sub(e.pos).normalize();
+        _v2.copy(e.pos).addScaledVector(_right, e.muzzleSide * 4.4).addScaledVector(_fwd, -7);
+        var b = fireBolt(_v2, _v1, true, TUN.enemyBoltDmg + wave);
+        e.muzzleSide *= -1;
+        if (distP < 900) RRAudio.enemyLaser();
+        if (e.burstLeft <= 0) e.fireCd = rand(2.6, 4.6) - wave * 0.18;
+      }
+    } else if (e.spawnT <= 0.5) {
+      e.fireCd -= dt;
+      if (e.fireCd <= 0 && distP > 130 && distP < 950) {
+        e.telegraphT = 0.55;
+        e.fireCd = rand(2.6, 4.6) - wave * 0.18;
+      } else if (e.fireCd <= 0) e.fireCd = 0.8;
+    }
+  }
+  function updateEnemies(dt) {
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (!e.active) continue;
+      updateEnemy(e, dt);
+    }
+  }
+  // ---------------- Powerups ----------------
+  var POWERUP_TYPES = ['shield', 'missile', 'rapid', 'boost'];
+  var POWERUP_COLORS = { shield: 0x52c8ff, missile: 0xffd27d, rapid: 0x52ff9a, boost: 0x2aff7a };
+  var POWERUP_LABELS = { shield: '+ SHIELD', missile: '+ MISSILES', rapid: 'RAPID FIRE', boost: '+ BOOST' };
+  var powerups = [];
+  (function initPowerups() {
+    POWERUP_TYPES.forEach(function (type) {
+      for (var i = 0; i < 2; i++) {
+        var grp = new THREE.Group();
+        var col = POWERUP_COLORS[type];
+        var hexMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, metalness: 0.3, roughness: 0.35 });
+        var hex = new THREE.Mesh(new THREE.OctahedronGeometry(3.4), hexMat);
+        grp.add(hex);
+        var core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 0),
+          new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        grp.add(core);
+        var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: col, transparent: true, opacity: 0.6,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        halo.scale.set(17, 17, 1);
+        grp.add(halo);
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.35, 8, 28),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75 }));
+        grp.add(ring);
+        grp.visible = false;
+        scene.add(grp);
+        powerups.push({
+          type: type, group: grp, hex: hex, core: core, halo: halo, ring: ring,
+          active: false, taken: false, pos: new THREE.Vector3(),
+          phase: Math.random() * Math.PI * 2, respawnT: 0
+        });
+      }
+    });
+  })();
+  function placePowerup(p, nearPos, minD, maxD) {
+    var th = Math.random() * Math.PI * 2;
+    var d = rand(minD, maxD);
+    p.pos.set(nearPos.x + Math.cos(th) * d, nearPos.y + rand(-180, 220), nearPos.z + Math.sin(th) * d);
+    if (p.pos.distanceTo(planet.group.position) < 1550) p.pos.copy(ARENA_CENTER).add(_v1.set(rand(-400, 400), rand(-120, 200), rand(-400, 400)));
+    p.group.position.copy(p.pos);
+    p.group.visible = true;
+    p.active = true; p.taken = false; p.respawnT = 0;
+  }
+  function resetPowerups() {
+    powerups.forEach(function (p) { p.active = false; p.taken = true; p.group.visible = false; p.respawnT = 0; });
+    // One of each type near the arena at mission start (readable, limited).
+    POWERUP_TYPES.forEach(function (type, idx) {
+      var cands = powerups.filter(function (p) { return p.type === type && !p.active; });
+      if (!cands.length) return;
+      var p = cands[0];
+      var th = idx * 1.7 + 0.6;
+      p.pos.set(ARENA_CENTER.x + Math.cos(th) * rand(350, 650), ARENA_CENTER.y + rand(-120, 180), ARENA_CENTER.z + Math.sin(th) * rand(350, 650));
+      p.group.position.copy(p.pos);
+      p.group.visible = true;
+      p.active = true; p.taken = false; p.respawnT = 0;
+    });
+  }
+  function collectPowerup(p) {
+    p.taken = true; p.active = false; p.group.visible = false; p.respawnT = rand(14, 22);
+    score += 75;
+    RRAudio.pickup();
+    spawnFlash(p.pos, POWERUP_COLORS[p.type], 9);
+    spawnSparks(p.pos, POWERUP_COLORS[p.type], 22, 26, 0.8);
+    if (p.type === 'shield') {
+      shieldFrac = Math.min(1, shieldFrac + 0.5);
+      hud.flash('+ SHIELD', 'SHIELD ' + Math.round(shieldFrac * 100) + '%', false, 1000);
+    } else if (p.type === 'missile') {
+      missileAmmo = Math.min(TUN.missileAmmoMax, missileAmmo + 3);
+      hud.flash('+3 MISSILES', 'AMMO ' + missileAmmo, false, 1000);
+    } else if (p.type === 'rapid') {
+      rapidT = 10;
+      hud.flash('RAPID FIRE', 'PHASERS OVERDRIVE', false, 1100);
     } else {
-      m.coreMat.color.setHex(0x2aff7a);
-      m.glowMat.color.setHex(0x2aff7a);
-      m.glowMat.opacity = 0.10;
-      m.segMat.color.setHex(0x2aff7a);
+      boostFrac = Math.min(1, boostFrac + 0.45);
+      if (boostLocked && boostFrac * 100 >= TUN.boostUnlockAt) boostLocked = false;
+      hud.flash('+ BOOST ENERGY', '', false, 900);
+    }
+  }
+  function updatePowerups(dt) {
+    for (var i = 0; i < powerups.length; i++) {
+      var p = powerups[i];
+      if (!p.active) {
+        if (p.taken && state === ST.RACE) {
+          p.respawnT -= dt;
+          if (p.respawnT <= 0) placePowerup(p, shipPos, 500, 950);
+        }
+        continue;
+      }
+      p.group.rotation.y += dt * 1.4;
+      p.group.rotation.x = Math.sin(elapsedGlobal * 0.9 + p.phase) * 0.35;
+      p.hex.rotation.y += dt * 0.8;
+      p.ring.rotation.x += dt * 0.9;
+      p.ring.rotation.y += dt * 0.5;
+      var pulse = 16 + Math.sin(elapsedGlobal * 3 + p.phase) * 2.5;
+      p.halo.scale.set(pulse, pulse, 1);
+      if (state === ST.RACE && shipPos.distanceTo(p.pos) < 15) collectPowerup(p);
     }
   }
 
-  function updateRingVisuals() {
-    course.rings.forEach(function (r, i) {
-      if (r.cleared) setRingVisual(r, 'cleared');
-      else if (i === nextRing) setRingVisual(r, 'next');
-      else setRingVisual(r, 'idle');
-    });
+  // ---------------- Waves ----------------
+  function startWave(n) {
+    wave = n;
+    waveSpawned = 0; waveKilled = 0;
+    var total = WAVE_TOTALS[n - 1];
+    hud.flash('WAVE ' + n, total + ' HOSTILES INBOUND', false, 2000);
+    RRAudio.lap();
+  }
+  function updateWaves(dt) {
+    if (state !== ST.RACE) return;
+    var cap = WAVE_CAPS[wave - 1];
+    var total = WAVE_TOTALS[wave - 1];
+    if (waveSpawned < total && aliveEnemies() < cap) {
+      // trickle: spawn when a slot frees (brief breathing room)
+      spawnEnemy();
+      waveKilled = waveKilled; // no-op keep
+      waveSpawned++;
+    }
+    if (waveSpawned >= total && aliveEnemies() === 0) {
+      score += 500 * wave;
+      if (wave >= TOTAL_WAVES) { victory(); return; }
+      // Between-wave repair + ammo breather (readable pacing)
+      shieldFrac = Math.min(1, shieldFrac + 0.3);
+      missileAmmo = Math.min(TUN.missileAmmoMax, missileAmmo + 2);
+      startWave(wave + 1);
+    }
   }
 
+  // ---------------- Lock-on ----------------
+  var _lead = new THREE.Vector3();
+  function updateLock(dt) {
+    lockState = 'none';
+    if (state !== ST.RACE) { lockTarget = null; lockProgress = 0; return; }
+    quatToBasis(shipQuat);
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (!e.active || e.dead) continue;
+      _v1.copy(e.pos).sub(shipPos);
+      var dist = _v1.length();
+      if (dist > 1600) continue;
+      var aim = _v1.normalize().dot(_fwd);
+      if (aim < 0.55) continue; // front hemisphere (~57 deg cone)
+      var sc = (1 - aim) * 3000 + dist * 0.06;
+      if (sc < bestScore) { bestScore = sc; best = e; }
+    }
+    if (best && missileAmmo > 0) {
+      if (lockTarget === best) {
+        lockProgress += dt;
+        lockState = lockProgress >= TUN.lockTime ? 'locked' : 'acquiring';
+      } else {
+        lockTarget = best;
+        lockProgress = 0;
+        lockState = 'acquiring';
+        RRAudio.lock();
+        lockBeepT = 0.22;
+      }
+      if (lockState === 'acquiring') {
+        lockBeepT -= dt;
+        if (lockBeepT <= 0) { RRAudio.lock(); lockBeepT = 0.24; }
+      } else if (lockState === 'locked' && lockProgress >= TUN.lockTime && lockProgress < TUN.lockTime + dt + 0.001) {
+        RRAudio.lockReady();
+      }
+    } else if (best) {
+      lockTarget = best;
+      lockState = 'acquiring';
+      lockProgress = 0;
+    } else {
+      lockTarget = null;
+      lockProgress = 0;
+    }
+    if (lockTarget && (!lockTarget.active || lockTarget.dead)) { lockTarget = null; lockProgress = 0; lockState = 'none'; }
+  }
+
+  // ---------------- Weapons ----------------
+  var _muzzleL = new THREE.Vector3(), _muzzleR = new THREE.Vector3(), _aimPt = new THREE.Vector3(), _bd = new THREE.Vector3();
+  function updatePhasers(dt) {
+    if (phaserCdT > 0) phaserCdT -= dt;
+    if (rapidT > 0) rapidT -= dt;
+    if (state !== ST.RACE || !input.phaser) return;
+    if (phaserCdT > 0) return;
+    phaserCdT = rapidT > 0 ? TUN.phaserCdRapid : TUN.phaserCd;
+    quatToBasis(shipQuat);
+    // Aim point: locked target (lead) else crosshair convergence ~700u ahead.
+    if (lockTarget && lockTarget.active && !lockTarget.dead) {
+      var distL = shipPos.distanceTo(lockTarget.pos);
+      var tof = distL / TUN.boltSpeed;
+      _lead.copy(lockTarget.pos).addScaledVector(lockTarget.vel, tof * 0.85);
+      _aimPt.copy(_lead);
+    } else {
+      _aimPt.copy(shipPos).addScaledVector(_fwd, 700);
+    }
+    _muzzleL.set(-0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
+    _muzzleR.set(0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
+    fireBolt(_muzzleL, _bd.copy(_aimPt).sub(_muzzleL).normalize(), false, TUN.phaserDmg);
+    fireBolt(_muzzleR, _bd.copy(_aimPt).sub(_muzzleR).normalize(), false, TUN.phaserDmg);
+    boltsFired += 2;
+    RRAudio.laser();
+    shake = Math.max(shake, 0.10);
+  }
+  function fireMissile() {
+    if (state !== ST.RACE) return false;
+    if (missileAmmo <= 0 || missileCdT > 0) return false;
+    var m = getMissile();
+    if (!m) return false;
+    missileAmmo--;
+    missilesFired++;
+    missileCdT = TUN.missileCd;
+    quatToBasis(shipQuat);
+    _v1.set(0, 0, 0).copy(shipPos).addScaledVector(_right, 4.2).addScaledVector(_fwd, 2);
+    m.pos.copy(_v1);
+    m.vel.copy(_fwd).multiplyScalar(Math.max(90, speed * 0.9 + 40));
+    m.speed = Math.max(90, speed * 0.9 + 40);
+    m.target = (lockTarget && lockState === 'locked' && lockTarget.active && !lockTarget.dead) ? lockTarget : null;
+    m.active = true;
+    m.life = 7;
+    m.smokeT = 0;
+    m.group.visible = true;
+    m.group.position.copy(m.pos);
+    _m4.lookAt(_v2.set(0, 0, 0), _fwd, _up);
+    m.group.quaternion.setFromRotationMatrix(_m4);
+    if (m.target) RRAudio.lockReady();
+    RRAudio.missile();
+    spawnFlash(m.pos, 0xffb36b, 6);
+    return true;
+  }
+  function updateMissiles(dt) {
+    if (missileCdT > 0) missileCdT -= dt;
+    for (var i = 0; i < missiles.length; i++) {
+      var m = missiles[i];
+      if (!m.active) continue;
+      m.life -= dt;
+      if (m.life <= 0) { m.active = false; m.group.visible = false; continue; }
+      // Accelerate along current velocity direction
+      m.speed = Math.min(460, m.speed + 620 * dt);
+      _v1.copy(m.vel);
+      var spd = _v1.length() || 1;
+      _v1.multiplyScalar(1 / spd);
+      if (m.target) {
+        if (!m.target.active || m.target.dead) m.target = null;
+        else {
+          _lead.copy(m.target.pos).addScaledVector(m.target.vel, m.pos.distanceTo(m.target.pos) / Math.max(1, m.speed) * 0.6);
+          _v2.copy(_lead).sub(m.pos).normalize();
+          var maxTurn = 2.6 * dt;
+          var ang = _v1.angleTo(_v2);
+          if (ang > 0.0001) {
+            var slerpF = Math.min(1, maxTurn / ang);
+            _v1.lerp(_v2, slerpF).normalize();
+          }
+        }
+      }
+      m.vel.copy(_v1).multiplyScalar(m.speed);
+      m.pos.addScaledVector(m.vel, dt);
+      m.group.position.copy(m.pos);
+      _v3.copy(m.pos).add(_v1);
+      _m4.lookAt(m.pos, _v3, _upW);
+      m.group.quaternion.setFromRotationMatrix(_m4);
+      m.flame.scale.set(1, 1, 0.8 + Math.random() * 0.5);
+      m.smokeT -= dt;
+      if (m.smokeT <= 0) {
+        m.smokeT = 0.045;
+        _v2.copy(m.pos).addScaledVector(_v1, -3.2);
+        spawnSmokePuff(_v2, -_v1.x * 18, -_v1.y * 18 + 3, -_v1.z * 18);
+        if (Math.random() < 0.5) spawnParticle(sparks, _v2, -_v1.x * 30, -_v1.y * 30, -_v1.z * 30, 1.0, 0.62, 0.25, 0.35);
+      }
+      // Proximity fuze
+      var exploded = false;
+      if (m.target && m.target.active && !m.target.dead) {
+        if (m.pos.distanceTo(m.target.pos) < 17) { damageEnemy(m.target, TUN.missileDmg, m.pos); explodeFX(m.pos, 0.9); exploded = true; RRAudio.explosionSmall(); }
+      }
+      if (!exploded) {
+        for (var j = 0; j < enemies.length; j++) {
+          var e = enemies[j];
+          if (!e.active || e.dead) continue;
+          if (m.pos.distanceTo(e.pos) < 17) {
+            damageEnemy(e, TUN.missileDmg, m.pos);
+            for (var k = 0; k < enemies.length; k++) {
+              var e2 = enemies[k];
+              if (e2 === e || !e2.active || e2.dead) continue;
+              var d2 = m.pos.distanceTo(e2.pos);
+              if (d2 < TUN.missileSplash) damageEnemy(e2, Math.round(TUN.missileDmg * 0.55 * (1 - d2 / TUN.missileSplash)), m.pos);
+            }
+            explodeFX(m.pos, 0.9);
+            RRAudio.explosionSmall();
+            exploded = true;
+            break;
+          }
+        }
+      }
+      if (exploded) { m.active = false; m.group.visible = false; }
+    }
+  }
+  function segPointDist(p, a, b) {
+    _v3.copy(b).sub(a);
+    var len2 = _v3.lengthSq();
+    var t = len2 > 0.0001 ? Math.max(0, Math.min(1, _v4.copy(p).sub(a).dot(_v3) / len2)) : 0;
+    _v3.copy(a).addScaledVector(_v3, t);
+    return _v3.distanceTo(p);
+  }
+  function updateBolts(dt) {
+    for (var i = 0; i < bolts.length; i++) {
+      var b = bolts[i];
+      if (!b.active) continue;
+      b.life -= dt;
+      if (b.life <= 0) { b.active = false; b.group.visible = false; continue; }
+      _v1.copy(b.pos);
+      b.pos.addScaledVector(b.vel, dt);
+      b.group.position.copy(b.pos);
+      if (!b.hostile) {
+        for (var j = 0; j < enemies.length; j++) {
+          var e = enemies[j];
+          if (!e.active || e.dead) continue;
+          if (segPointDist(e.pos, _v1, b.pos) < TUN.enemyHitRadius) {
+            damageEnemy(e, b.dmg, e.pos);
+            hud.hitMark();
+            RRAudio.hitMark();
+            b.active = false; b.group.visible = false;
+            break;
+          }
+        }
+        if (b.active) {
+          for (var a2 = 0; a2 < asteroids.length; a2++) {
+            var ast = asteroids[a2];
+            if (ast.far) continue;
+            if (b.pos.distanceTo(ast.mesh.position) < ast.radius) {
+              spawnSparks(b.pos, 0xffb36b, 10, 26, 0.6);
+              b.active = false; b.group.visible = false;
+              break;
+            }
+          }
+        }
+      } else {
+        if (segPointDist(shipPos, _v1, b.pos) < TUN.playerHitRadius) {
+          damagePlayer(b.dmg, b.pos);
+          b.active = false; b.group.visible = false;
+        }
+      }
+    }
+  }
+  // ---------------- Player damage / death / victory ----------------
+  function damagePlayer(dmg, hitPos) {
+    if (state !== ST.RACE || invulnT > 0) return;
+    shieldHitT = 0;
+    shake = Math.max(shake, 0.55);
+    var remaining = dmg;
+    if (shieldFrac > 0) {
+      var absorbed = Math.min(shieldFrac * 100, remaining);
+      shieldFrac -= absorbed / 100;
+      remaining -= absorbed;
+      RRAudio.shieldHit();
+      spawnSparks(hitPos || shipPos, 0x7df9ff, 12, 30, 0.6);
+      if (shieldFrac <= 0.01) {
+        shieldFrac = 0;
+        RRAudio.shieldBreak();
+        hud.flash('SHIELD DOWN', '', true, 1000);
+      }
+    }
+    if (remaining > 0) {
+      hullFrac -= remaining / 100;
+      RRAudio.hullHit();
+      spawnSparks(hitPos || shipPos, 0xff8a5a, 16, 36, 0.7);
+    }
+    hud.damageFlash();
+    invulnT = 0.35;
+    if (hullFrac <= 0) {
+      hullFrac = 0;
+      destroyShip();
+    }
+  }
+  function destroyShip() {
+    if (state !== ST.RACE) return;
+    state = ST.OVER;
+    deathT = 0;
+    shipBuilt.group.visible = false;
+    trailL.pts.length = 0; trailR.pts.length = 0;
+    explodeFX(shipPos, 1.5);
+    RRAudio.explosion();
+    RRAudio.stopEngine();
+    shake = 1;
+    hud.setLowShield(false);
+    document.getElementById('ovTime').textContent = hud.fmtTime(missionTime);
+    document.getElementById('ovWave').textContent = 'Wave ' + wave;
+    document.getElementById('ovKills').textContent = kills;
+    document.getElementById('ovScore').textContent = score.toLocaleString('en-US');
+  }
+  function victory() {
+    if (state !== ST.RACE) return;
+    state = ST.FINISH;
+    finishT = 0;
+    var timeBonus = Math.max(0, Math.round((420 - missionTime) * 5));
+    score += timeBonus;
+    document.getElementById('finTime').textContent = hud.fmtTime(missionTime);
+    document.getElementById('finKills').textContent = kills + ' / ' + WAVE_TOTALS.reduce(function (a, b) { return a + b; }, 0);
+    document.getElementById('finScore').textContent = score.toLocaleString('en-US');
+    document.getElementById('finCombo').textContent = 'x' + maxCombo;
+    document.getElementById('finWaves').textContent = TOTAL_WAVES + '/' + TOTAL_WAVES;
+    document.getElementById('gradeBig').textContent = gradeFor(missionTime, score, hullFrac);
+    RRAudio.fanfare();
+  }
+  function gradeFor(time, sc, hull) {
+    if (sc >= 9000 && hull > 0.6) return 'S';
+    if (sc >= 6000) return 'A';
+    if (sc >= 3500) return 'B';
+    if (time < 300) return 'C';
+    return 'D';
+  }
+
+  // ---------------- Reset / screens ----------------
+  function clearCombatEntities() {
+    enemies.forEach(function (e) {
+      e.active = false; e.dead = false; e.dying = false; e.dieT = 0;
+      e.group.visible = false;
+      e.trailL.pts.length = 0; e.trailR.pts.length = 0;
+      e.trailL.lastP = null; e.trailR.lastP = null;
+    });
+    bolts.forEach(function (b) { b.active = false; b.group.visible = false; });
+    missiles.forEach(function (m) { m.active = false; m.group.visible = false; m.target = null; });
+    debrisPool.forEach(function (d) { d.life = 0; d.mesh.visible = false; });
+    shockPool.forEach(function (s) { s.t = 99; s.mesh.visible = false; });
+    flashPool.forEach(function (f) { f.t = 99; f.sp.visible = false; });
+    resetParticles(sparks); resetParticles(smoke);
+    explosions.forEach(function (e) { e.reset(); });
+  }
   function resetRace() {
-    shipPos.copy(course.startPos);
-    // Drive-out heading: aim at ring 0's center (curve u=0) so the first gate
-    // sits dead-center at spawn. Aiming at u=1/12 left ring 0 ~25deg off-axis
-    // (Round 7 screenshot), guaranteeing a missed first ring when flying straight.
-    _v1.copy(course.curve.getPointAt(0));
-    var m = new THREE.Matrix4().lookAt(shipPos, _v1, new THREE.Vector3(0, 1, 0));
-    shipQuat.setFromRotationMatrix(m);
+    shipPos.copy(SPAWN_POS);
+    shipQuat.copy(quatLookAt(shipPos, SPAWN_LOOK));
     speed = 0;
-    boostFrac = 1; shieldFrac = 1; boostLocked = false;
+    boostFrac = 1; shieldFrac = 1; hullFrac = 1; boostLocked = false;
+    throttleSpeed = TUN.throttleStart;
+    throttleDir = 1;
+    throttleHeld = false;
     invulnT = 0; shieldHitT = 99; shake = 0;
-    raceTime = 0; lapTime = 0; bestLap = Infinity;
-    lap = 1; nextRing = 0; score = 0; combo = 1; maxCombo = 1; ringsCleared = 0;
+    missionTime = 0;
+    wave = 1; waveSpawned = 0; waveKilled = 0; kills = 0; score = 0; combo = 1; maxCombo = 1;
     boosting = false;
+    phaserCdT = 0; rapidT = 0; missileCdT = 0;
+    missileAmmo = TUN.missileAmmoStart;
+    lockTarget = null; lockProgress = 0; lockState = 'none';
+    boltsFired = 0; missilesFired = 0;
     smInput.pitch = 0; smInput.yaw = 0;
-    input.pitch = 0; input.yaw = 0; input.boost = false; input.brake = false;
-    explosion.reset();
+    input.pitch = 0; input.yaw = 0; input.boost = false; input.phaser = false; input.missile = false;
     shipBuilt.group.visible = true;
     trailL.pts.length = 0; trailR.pts.length = 0;
-    course.rings.forEach(function (r) { r.cleared = false; r.wasBehind = false; });
-    pickups.forEach(function (pk) { pk.taken = false; pk.group.visible = true; });
-    ringPulse.length = 0;
+    trailL.lastP = null; trailR.lastP = null;
+    clearCombatEntities();
+    resetPowerups();
     hud.setWarning('');
     hud.setLowShield(false);
-    updateRingVisuals();
+    hud.setTargets([]);
     camInit = false;
     deathT = 0; finishT = 0;
     overShown = false; finishShown = false;
   }
-
   function showScreen(which) {
-    isTouch = detectTouch(); // re-evaluate: emulation/devices can gain touch after boot
+    isTouch = detectTouch();
     titleScr.classList.toggle('hidden', which !== 'title');
     pauseScr.classList.toggle('hidden', which !== 'pause');
     finishScr.classList.toggle('hidden', which !== 'finish');
     overScr.classList.toggle('hidden', which !== 'over');
     touchUI.classList.toggle('hidden', !(isTouch && (which === null || which === 'hud')));
   }
-
   function startCountdown() {
     state = ST.COUNT;
     countT = 3.6; countStep = -1;
@@ -198,15 +1095,10 @@
     hud.show();
     RRAudio.ensure();
     RRAudio.startEngine();
+    startWave(1);
   }
-
   function startRace() { startCountdown(); }
-
-  function restartRace() {
-    resetRace();
-    startCountdown();
-  }
-
+  function restartRace() { resetRace(); startCountdown(); }
   function toTitle() {
     state = ST.TITLE;
     showScreen('title');
@@ -215,34 +1107,49 @@
     resetRace();
   }
 
-  // ---------------- Flight ----------------
+  // ---------------- Flight (Round-7 core, spec signs) ----------------
+  function updateThrottle(dt) {
+    if (throttleHeld) {
+      throttleSpeed += throttleDir * TUN.throttleRate * dt;
+      if (throttleSpeed >= TUN.throttleMax) {
+        throttleSpeed = TUN.throttleMax;
+        throttleDir = -1;
+      } else if (throttleSpeed <= TUN.throttleMin) {
+        throttleSpeed = TUN.throttleMin;
+        throttleDir = 1;
+      }
+    }
+  }
   function updateFlight(dt) {
     var k = 1 - Math.exp(-TUN.inputSmooth * dt);
     smInput.pitch += (input.pitch - smInput.pitch) * k;
     smInput.yaw += (input.yaw - smInput.yaw) * k;
 
-    // DIRECTION FIX v3 (Round 7 real-key CDP probe, tools/controls-probe.js):
-    // settled empirically AGAINST the camera basis (screenRight = up x camFwd),
-    // not world axes: at spawn the ship flies toward +Z-ish world coords, so
-    // world +X is SCREEN-LEFT (local +X points left). Pre-fix (Euler Y +) the
-    // Left key moved fwd x 0.024 -> +0.319 = veered SCREEN-RIGHT (inverted),
-    // bank top leaning screen-right (outward). The fix negates yaw+bank at the
-    // source so Left turns/banks screen-left. Pitch stick-forward unchanged
-    // (Up fy 0.364 -> ~0, Down climbs) per the user's report.
-    _e.set(-smInput.pitch * TUN.pitchRate * dt, -smInput.yaw * TUN.yawRate * dt, 0);
+    /* Screen-space control law (proven by tools/control-regression.js).
+       At spawn the ship/local frame (+X right, +Y up, forward=-Z local)
+       maps to world such that local +X is SCREEN-LEFT (spawn heading is
+       roughly world +Z; camera sits behind). Round-7 empirically settled:
+       - Euler Y = -yaw*rate makes ArrowLeft (yaw+1) turn screen-left.
+       - Pitch: CONTROL_RULES.md + spec require ArrowUp = nose-UP/climb
+         (Round-7 shipped stick-forward for pitch, which the mission spec
+         reverses). Rx(+theta) raises the -Z nose (verified in probe:
+         ArrowUp -> fwd . screenUp increases). So pitch term is
+         EULER X = +pitch*rate (up=+1 climbs), Euler Y = -yaw*rate.
+       Bank: Rz(-yaw*bank) rolls top into the turn (Left => top tilts left).
+       Touch: drag right => yaw-1 (right), drag up => pitch+1 (climb). */
+    _e.set(smInput.pitch * TUN.pitchRate * dt, -smInput.yaw * TUN.yawRate * dt, 0);
     _dq.setFromEuler(_e);
     shipQuat.multiply(_dq).normalize();
 
     quatToBasis(shipQuat);
 
-    var wantBoost = input.boost && !input.brake && !boostLocked && boostFrac > 0.001;
+    updateThrottle(dt);
+    var wantBoost = input.boost && !boostLocked && boostFrac > 0.001;
     boosting = !!wantBoost;
-    var target, accel;
-    if (input.brake) { target = TUN.brakeMin; accel = TUN.brakeAccel; }
-    else if (boosting) { target = TUN.boostMax; accel = TUN.boostAccel; }
-    else { target = TUN.cruise; accel = TUN.accel; }
+    var target = boosting ? throttleSpeed * TUN.boostMult : throttleSpeed;
+    var accel = boosting ? TUN.boostAccel : TUN.accel;
     if (speed < target) speed = Math.min(target, speed + accel * dt);
-    else speed = Math.max(target, speed - (input.brake ? TUN.brakeAccel : 60) * dt);
+    else speed = Math.max(target, speed - TUN.decel * dt);
 
     if (boosting) {
       boostFrac -= TUN.boostDrain * dt / 100;
@@ -262,12 +1169,11 @@
     }
     if (shake > 0) shake = Math.max(0, shake - dt * TUN.shakeDecay);
 
-    // Visual-only banking: roll INTO the turn. Rz(+t) leans the model top
-    // toward screen-RIGHT at this heading, so a left turn (yaw +1) needs -t.
+    // Visual-only banking: roll INTO the turn (measured by probe modelUp).
     _dq.setFromAxisAngle(_v3.set(0, 0, 1), -smInput.yaw * TUN.bankMax * 0.85);
     shipBuilt.group.position.copy(shipPos);
     shipBuilt.group.quaternion.copy(shipQuat).multiply(_dq);
-    var thrust = Math.max(0, Math.min(1, speed / TUN.boostMax));
+    var thrust = Math.max(0, Math.min(1, speed / 340));
     if (boosting) thrust = Math.max(thrust, 0.85);
     shipBuilt.setThrust(thrust, elapsedGlobal);
 
@@ -278,7 +1184,7 @@
 
     var bubbleO = 0;
     if (invulnT > 0) bubbleO = Math.max(bubbleO, 0.30 * Math.min(1, invulnT / 0.6));
-    if (shieldFrac < 0.3) bubbleO = Math.max(bubbleO, 0.10 + 0.06 * Math.sin(elapsedGlobal * 9));
+    if (shieldFrac < 0.3 && shieldFrac > 0) bubbleO = Math.max(bubbleO, 0.10 + 0.06 * Math.sin(elapsedGlobal * 9));
     shieldBubble.material.opacity = bubbleO;
     shieldBubble.position.copy(shipPos);
     shieldBubble.quaternion.copy(shipQuat);
@@ -286,22 +1192,18 @@
     RRAudio.setEngine(thrust, dt);
   }
 
-  // ---------------- Camera ----------------
+  // ---------------- Camera (Round-7 offset-space chase, world-up) ----------------
   function updateCamera(dt) {
     quatToBasis(shipQuat);
-    // Offset-space chase cam: smooth the desired OFFSET (rotates with the ship),
-    // then anchor to shipPos. Distance stays camBack at ANY speed (world-pos
-    // lerp + feedforward either lagged 28u at boost or overshot past the ship).
     var desired = _v1.copy(_fwd).multiplyScalar(-TUN.camBack).addScaledVector(_up, TUN.camHeight);
     if (!camInit) { camOffset.copy(desired); camInit = true; }
     var k = 1 - Math.exp(-TUN.camLag * dt);
     camOffset.lerp(desired, k);
     camPos.copy(shipPos).add(camOffset);
-
-    var targetFov = TUN.fovBase + (boosting ? (TUN.fovBoost - TUN.fovBase) : 0);
+    var spdFrac = Math.max(0, Math.min(1, (speed - TUN.throttleMin) / (340 - TUN.throttleMin)));
+    var targetFov = TUN.fovBase + (boosting ? (TUN.fovBoost - TUN.fovBase) : 0) + spdFrac * 2.5;
     camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-6 * dt));
     camera.updateProjectionMatrix();
-
     if (shake > 0.01) {
       camera.position.set(
         camPos.x + (Math.random() - 0.5) * shake * 3.2,
@@ -312,163 +1214,52 @@
       camera.position.copy(camPos);
     }
     camLook.copy(shipPos).addScaledVector(_fwd, TUN.camLookAhead).addScaledVector(_up, 1.2);
-    // World-up camera (no chase roll): banking/turning must not whirl the
-    // horizon. Round 7 screenshots showed the frame rolling ~90deg on a yaw
-    // input because camera.up followed the ship's rolled up-vector.
     _v2.set(0, 1, 0);
     if (Math.abs(_fwd.y) > 0.97) _v2.copy(_right).cross(_fwd);
     camera.up.copy(_v2);
     camera.lookAt(camLook);
   }
-
-  // ---------------- Rings / laps / pickups / asteroids ----------------
-  function radialDist(shipP, ring) {
-    _v1.copy(shipP).sub(ring.pos);
-    var along = _v1.dot(ring.tangent);
-    var rad = _v2.copy(_v1).addScaledVector(ring.tangent, -along).length();
-    return { along: along, radial: rad };
-  }
-
-  function checkRingCrossing() {
-    var ring = course.rings[nextRing];
-    if (!ring) return;
-    var d = radialDist(shipPos, ring);
-    if (d.along < 0) {
-      ring.wasBehind = false;
-      return;
-    }
-    if (d.along > 0 && !ring.wasBehind) {
-      ring.wasBehind = true;
-      if (d.radial < ring.radius + 3) onRingCleared(ring);
-      else onRingMissed(ring);
-    }
-  }
-
-  function onRingCleared(ring) {
-    ring.cleared = true;
-    ringsCleared++;
-    combo = Math.min(8, combo + 1);
-    if (combo > maxCombo) maxCombo = combo;
-    var d = radialDist(shipPos, ring);
-    var edge = (d.radial / ring.radius > 0.72) ? 50 : 0;
-    var pts = (100 + edge) * combo;
-    score += pts;
-    RRAudio.ring(combo);
-    ringPulse.push({ ring: ring, t: 0 });
-    hud.flash(edge ? 'EDGE! +' + pts : 'RING ' + (ring.index + 1) + '  +' + pts,
-      combo > 1 ? 'COMBO x' + combo : '', false, edge ? 950 : 1400);
-    advanceRing();
-  }
-
-  function onRingMissed(ring) {
-    ring.cleared = true; // advanced for lap flow, but NOT counted as cleared
-    combo = 1;
-    hud.flash('MISSED', 'COMBO LOST', true, 1200);
-    RRAudio.warn();
-    advanceRing();
-  }
-
-  function advanceRing() {
-    nextRing++;
-    if (nextRing >= course.rings.length) {
-      if (lapTime < bestLap) bestLap = lapTime;
-      lapTime = 0;
-      if (lap >= TOTAL_LAPS) { finishRace(); return; }
-      lap++;
-      course.rings.forEach(function (r) { r.cleared = false; r.wasBehind = false; });
-      nextRing = 0;
-      RRAudio.lap();
-      hud.flash('LAP ' + lap, 'BEST ' + hud.fmtTime(bestLap), false, 1800);
-      score += 500 * lap;
-    }
-    updateRingVisuals();
-  }
-
-  function checkPickups() {
-    for (var i = 0; i < pickups.length; i++) {
-      var pk = pickups[i];
-      if (pk.taken) continue;
-      if (shipPos.distanceTo(pk.pos) < 13) {
-        pk.taken = true;
-        pk.group.visible = false;
-        boostFrac = Math.min(1, boostFrac + 0.35);
-        if (boostLocked && boostFrac * 100 >= TUN.boostUnlockAt) boostLocked = false;
-        score += 75;
-        RRAudio.pickup();
-        hud.flash('+ BOOST', '', false, 700);
+  // ---------------- Collisions: asteroids / enemies / planet ----------------
+  function checkAsteroids(dt) {
+    var step = Math.max(1, Math.ceil((speed * dt) / 6));
+    for (var s = 0; s < step; s++) {
+      if (invulnT > 0) return;
+      for (var i = 0; i < asteroids.length; i++) {
+        var a = asteroids[i];
+        if (a.far) continue;
+        if (shipPos.distanceTo(a.mesh.position) < a.radius + TUN.shipRadius) { onAsteroidHit(a); return; }
       }
     }
   }
-
-  function checkAsteroids() {
-    if (invulnT > 0) return;
-    for (var i = 0; i < asteroids.length; i++) {
-      var a = asteroids[i];
-      if (a.far) continue;
-      var d = shipPos.distanceTo(a.mesh.position);
-      if (d < a.radius + TUN.shipRadius) { onAsteroidHit(a); return; }
-    }
-  }
-
   function onAsteroidHit(a) {
-    shieldFrac -= TUN.hitDamage / 100;
-    invulnT = TUN.invulnTime;
-    shieldHitT = 0;
-    combo = 1;
-    shake = 1;
-    hud.damageFlash();
+    damagePlayer(26, a.mesh.position);
     _v1.copy(shipPos).sub(a.mesh.position).normalize();
     shipPos.addScaledVector(_v1, a.radius + TUN.shipRadius + 2);
-    if (shieldFrac <= 0) {
-      shieldFrac = 0;
-      RRAudio.shieldBreak();
-      hud.flash('SHIELD DOWN', '', true, 900);
-      destroyShip();
-      return;
+    combo = 1;
+    if (state === ST.RACE) hud.flash('IMPACT', 'HULL ' + Math.round(hullFrac * 100) + '%', true, 800);
+  }
+  function checkEnemyCollisions() {
+    if (invulnT > 0) return;
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (!e.active || e.dead) continue;
+      if (shipPos.distanceTo(e.pos) < TUN.playerHitRadius + 9) {
+        damageEnemy(e, 45, e.pos);
+        damagePlayer(30, e.pos);
+        _v1.copy(shipPos).sub(e.pos).normalize();
+        shipPos.addScaledVector(_v1, 22);
+        return;
+      }
     }
-    RRAudio.hit();
-    hud.flash('IMPACT', 'SHIELD ' + Math.round(shieldFrac * 100) + '%', true, 800);
   }
-
-  function destroyShip() {
-    if (state !== ST.RACE) return;
-    state = ST.OVER;
-    deathT = 0;
-    shipBuilt.group.visible = false;
-    trailL.pts.length = 0; trailR.pts.length = 0;
-    explosion.spawn(shipPos);
-    RRAudio.explosion();
-    RRAudio.stopEngine();
-    shake = 1;
-    hud.setLowShield(false);
-    document.getElementById('ovTime').textContent = hud.fmtTime(raceTime);
-    document.getElementById('ovRing').textContent = 'Lap ' + lap + ' · Ring ' + (nextRing + 1) + '/12';
-    document.getElementById('ovScore').textContent = score.toLocaleString('en-US');
-    // Panel delayed 1.4s (deathT in animate) so the explosion reads first.
-  }
-
-  function finishRace() {
-    if (lapTime < bestLap) bestLap = lapTime;
-    state = ST.FINISH;
-    finishT = 0;
-    var timeBonus = Math.max(0, Math.round((300 - raceTime) * 10));
-    score += timeBonus;
-    document.getElementById('finTime').textContent = hud.fmtTime(raceTime);
-    document.getElementById('finBestLap').textContent = hud.fmtTime(bestLap);
-    document.getElementById('finScore').textContent = score.toLocaleString('en-US');
-    document.getElementById('finCombo').textContent = 'x' + maxCombo;
-    document.getElementById('finRings').textContent = ringsCleared + '/' + (TOTAL_LAPS * 12);
-    document.getElementById('gradeBig').textContent = gradeFor(raceTime, score);
-    RRAudio.fanfare();
-    // Panel delayed 1.2s (finishT in animate); speed decays meanwhile.
-  }
-
-  function gradeFor(time, sc) {
-    if (time < 145 && sc >= 9000) return 'S';
-    if (time < 175) return 'A';
-    if (time < 215) return 'B';
-    if (time < 280) return 'C';
-    return 'D';
+  function checkPlanet() {
+    _v1.copy(shipPos).sub(planet.group.position);
+    var d = _v1.length();
+    if (d < 760) {
+      _v1.normalize();
+      shipPos.copy(planet.group.position).addScaledVector(_v1, 760);
+      if (invulnT <= 0) { damagePlayer(20, shipPos); hud.flash('ATMOSPHERE', '', true, 700); }
+    }
   }
 
   // ---------------- World ambient tick ----------------
@@ -485,79 +1276,118 @@
         a.mesh.position.copy(_v1);
       }
     }
-    for (var j = 0; j < pickups.length; j++) {
-      var pk = pickups[j];
-      if (pk.taken) continue;
-      pk.group.rotation.y += dt * 1.6;
-      pk.group.rotation.x = Math.sin(t * 0.9 + pk.phase) * 0.35;
-      pk.hex.rotation.y += dt * 0.7;
-      pk.core.rotation.y -= dt * 2.2;
+    for (var di = 0; di < debrisPool.length; di++) {
+      var d = debrisPool[di];
+      if (d.life <= 0) continue;
+      d.life -= dt;
+      if (d.life <= 0) { d.mesh.visible = false; continue; }
+      d.mesh.position.addScaledVector(d.vel, dt);
+      d.vel.multiplyScalar(Math.max(0, 1 - 0.25 * dt));
+      d.mesh.rotation.x += d.ang.x * dt;
+      d.mesh.rotation.y += d.ang.y * dt;
+      d.mesh.rotation.z += d.ang.z * dt;
+      var lf = d.life / d.maxLife;
+      if (lf < 0.3) d.mesh.scale.setScalar(Math.max(0.05, d.baseScale * lf / 0.3));
     }
-    for (var k = 0; k < ringPulse.length; k++) {
-      var rp = ringPulse[k];
-      rp.t += dt * 1.4;
-      var s = 1 + Math.sin(Math.min(1, rp.t) * Math.PI) * 0.18;
-      rp.ring.mesh.group.scale.setScalar(s);
-      rp.ring.mesh.glowMat.opacity = 0.62 * (1 - rp.t) + 0.16;
+    for (var si = 0; si < shockPool.length; si++) {
+      var sh = shockPool[si];
+      if (sh.t >= 1) { if (sh.mesh.visible) sh.mesh.visible = false; continue; }
+      sh.t += dt * 2.0;
+      var f2 = Math.min(1, sh.t);
+      var r = 4 + (sh.maxR - 4) * (1 - Math.pow(1 - f2, 2.2));
+      sh.mesh.scale.set(r, r, 1);
+      sh.mesh.material.opacity = 0.65 * (1 - f2);
+      sh.mesh.lookAt(camera.position);
     }
-    ringPulse = ringPulse.filter(function (rp) {
-      if (rp.t >= 1) { rp.ring.mesh.group.scale.setScalar(1); return false; }
-      return true;
-    });
-    course.rings.forEach(function (r) {
-      r.mesh.group.rotation.z += dt * 0.04;
-    });
-    explosion.update(dt);
+    for (var fi = 0; fi < flashPool.length; fi++) {
+      var fl = flashPool[fi];
+      if (fl.t >= 1) { if (fl.sp.visible) fl.sp.visible = false; continue; }
+      fl.t += dt * 7;
+      var ff = Math.min(1, fl.t);
+      var sc = fl.big * (1 + ff * 1.6);
+      fl.sp.scale.set(sc, sc, 1);
+      fl.sp.material.opacity = 0.85 * (1 - ff);
+    }
+    updateParticles(sparks, dt);
+    updateParticles(smoke, dt);
+    for (var ei = 0; ei < explosions.length; ei++) explosions[ei].update(dt);
   }
 
-  // ---------------- Ring marker projection ----------------
-  function updateRingMarker() {
-    var ring = course.rings[nextRing];
-    if (!ring || state !== ST.RACE) { hud.setRingMarker(0, 0, 0, false); return; }
-    _v1.copy(ring.pos).project(camera);
-    var dist = shipPos.distanceTo(ring.pos);
-    var behind = _v1.z > 1;
-    var onScreen = !behind && Math.abs(_v1.x) < 1.05 && Math.abs(_v1.y) < 1.05;
-    if (onScreen) {
-      var sx = (_v1.x * 0.5 + 0.5) * window.innerWidth;
-      var sy = (-_v1.y * 0.5 + 0.5) * window.innerHeight;
-      hud.setRingMarker(sx, sy, dist, true);
-    } else {
-      var dirX = behind ? -_v1.x : _v1.x;
-      var dirY = behind ? -_v1.y : _v1.y;
-      var len = Math.sqrt(dirX * dirX + dirY * dirY) || 1;
-      var mx = 0.92, my = 0.86;
-      var cx2 = dirX / len, cy2 = dirY / len;
-      var scale = Math.min(mx / Math.max(Math.abs(cx2), 0.001), my / Math.max(Math.abs(cy2), 0.001), 1);
-      if (Math.abs(cx2) < 0.15 && Math.abs(cy2) < 0.15) { cx2 = 0; cy2 = -1; scale = my; }
-      var px = (0.5 + cx2 * scale * 0.5) * window.innerWidth;
-      var py = (0.5 - cy2 * scale * 0.5) * window.innerHeight;
-      hud.setRingMarker(px, py, dist, true);
-    }
+  // ---------------- Target brackets / radar / warnings ----------------
+  function projectToScreen(worldPos) {
+    _v1.copy(worldPos).project(camera);
+    var onScreen = _v1.z < 1 && Math.abs(_v1.x) < 1.18 && Math.abs(_v1.y) < 1.18;
+    return {
+      x: (_v1.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-_v1.y * 0.5 + 0.5) * window.innerHeight,
+      onScreen: onScreen
+    };
   }
-
+  function updateTargetHUD() {
+    var list = [];
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (!e.active || e.dead) continue;
+      var p = projectToScreen(e.pos);
+      var entry = {
+        x: p.x, y: p.y, onScreen: p.onScreen,
+        distM: shipPos.distanceTo(e.pos),
+        hullFrac: Math.max(0, e.hull / e.maxHull),
+        locked: lockTarget === e && lockState === 'locked',
+        leadX: null, leadY: null, leadOnScreen: false
+      };
+      if (p.onScreen) {
+        _lead.copy(e.pos).addScaledVector(e.vel, shipPos.distanceTo(e.pos) / TUN.boltSpeed * 0.85);
+        var lp = projectToScreen(_lead);
+        entry.leadX = lp.x; entry.leadY = lp.y; entry.leadOnScreen = lp.onScreen;
+      }
+      list.push(entry);
+    }
+    hud.setTargets(list);
+  }
+  function radarContacts() {
+    var list = [];
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (!e.active || e.dead) continue;
+      list.push({ pos: e.pos, locked: lockTarget === e });
+    }
+    return list;
+  }
   function updateWarnings() {
     var warn = '';
-    if (shieldFrac < 0.25) warn = '⚠ SHIELD CRITICAL';
+    if (hullFrac < 0.25) warn = '⚠ HULL CRITICAL';
+    else if (shieldFrac < 0.25 && shieldFrac > 0) warn = '⚠ SHIELD LOW';
+    else if (shieldFrac <= 0) warn = '⚠ SHIELD DOWN — HULL EXPOSED';
     else if (boostLocked) warn = 'BOOST DEPLETED — GRAB CELLS';
+    else if (missileAmmo <= 0) warn = 'MISSILES EMPTY — FIND ✦ GOLD';
     hud.setWarning(warn);
-    hud.setLowShield(shieldFrac < 0.25 && state === ST.RACE);
+    hud.setLowShield((shieldFrac < 0.25 || hullFrac < 0.25) && state === ST.RACE);
     if (warn && elapsedGlobal - lastWarnBeep > 2.2) {
       lastWarnBeep = elapsedGlobal;
       RRAudio.warn();
     }
   }
+  function hudState() {
+    return {
+      time: missionTime, wave: wave, totalWaves: TOTAL_WAVES,
+      hostilesAlive: aliveEnemies(),
+      hostilesLeft: WAVE_TOTALS[wave - 1] - waveKilled,
+      score: score, combo: combo, kills: kills,
+      shield: shieldFrac, hull: hullFrac, boost: boostFrac, speed: speed,
+      throttleSpeed: throttleSpeed, throttleDir: throttleDir, throttleHeld: throttleHeld,
+      boosting: boosting, boostLocked: boostLocked,
+      missileAmmo: missileAmmo, missileCd: Math.max(0, missileCdT),
+      rapidT: Math.max(0, rapidT), lockState: lockState
+    };
+  }
 
-  // ---------------- Title orbit cam ----------------
+  // ---------------- Title / countdown ----------------
   function titleCamera(t) {
-    // Slow orbit around the SHIP (rear three-quarter), so the hero fills the
-    // frame beside the title panel (panel anchored left; ship right-of-center).
-    var a = Math.PI * 0.82 + Math.sin(t * 0.11) * 0.55; // bias behind-left of ship
+    var a = Math.PI * 0.82 + Math.sin(t * 0.11) * 0.55;
     _v1.set(Math.sin(a) * 24, 6 + Math.sin(t * 0.19) * 2.5, Math.cos(a) * 24).add(shipPos);
     camera.position.copy(_v1);
     camera.up.set(0, 1, 0);
-    // Aim left of the ship (ship-local -right) so the ship sits right-of-center,
-    // clear of the left-anchored title panel.
     _v2.set(-13, 1.5, 0).applyQuaternion(shipQuat).add(shipPos);
     camera.lookAt(_v2.x, _v2.y, _v2.z);
     if (camera.fov !== TUN.fovBase) { camera.fov = TUN.fovBase; camera.updateProjectionMatrix(); }
@@ -571,7 +1401,6 @@
     RRShip.updateTrail(trailR, _v2, _right, _up, 0.4, 0.016, camera.position);
     shieldBubble.material.opacity = 0;
   }
-
   function updateCountdown(dt) {
     countT -= dt;
     var step = Math.ceil(countT);
@@ -592,11 +1421,9 @@
     RRAudio.setEngine(0.45, dt);
     updateCamera(dt);
   }
-
   // ---------------- Main loop ----------------
   var clock = new THREE.Clock();
   var radarAcc = 0;
-
   function animate() {
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.05);
@@ -607,49 +1434,50 @@
       tickWorld(dt, elapsedGlobal);
     } else if (state === ST.COUNT) {
       tickWorld(dt, elapsedGlobal);
+      updateEnemies(dt);
       updateCountdown(dt);
-      hud.update({
-        time: raceTime, lap: lap, totalLaps: TOTAL_LAPS,
-        ringIdx: nextRing, ringCount: course.rings.length,
-        score: score, combo: combo,
-        shield: shieldFrac, boost: boostFrac, speed: speed
-      });
+      hud.update(hudState());
       quatToBasis(shipQuat);
-      hud.drawRadar(shipPos, _fwd, course.rings, nextRing, planet.group.position);
-      updateRingMarker();
+      hud.drawRadar(shipPos, _fwd, radarContacts(), planet.group.position);
+      updateTargetHUD();
     } else if (state === ST.RACE) {
-      raceTime += dt; lapTime += dt;
+      missionTime += dt;
       updateFlight(dt);
-      checkRingCrossing();
-      checkPickups();
-      checkAsteroids();
+      updateLock(dt);
+      updatePhasers(dt);
+      if (input.missile) fireMissile();
+      updateMissiles(dt);
+      updateBolts(dt);
+      updateEnemies(dt);
+      updateWaves(dt);
+      updatePowerups(dt);
+      checkAsteroids(dt);
+      checkEnemyCollisions();
+      checkPlanet();
       if (state === ST.RACE || state === ST.FINISH) updateCamera(dt);
       tickWorld(dt, elapsedGlobal);
       updateWarnings();
-      updateRingMarker();
       hud.tickVignettes(dt, shieldFrac);
-      hud.update({
-        time: raceTime, lap: lap, totalLaps: TOTAL_LAPS,
-        ringIdx: nextRing, ringCount: course.rings.length,
-        score: score, combo: combo,
-        shield: shieldFrac, boost: boostFrac, speed: speed
-      });
+      hud.update(hudState());
+      updateTargetHUD();
       radarAcc += dt;
       if (radarAcc > 0.05) {
         radarAcc = 0;
         quatToBasis(shipQuat);
-        hud.drawRadar(shipPos, _fwd, course.rings, nextRing, planet.group.position);
+        hud.drawRadar(shipPos, _fwd, radarContacts(), planet.group.position);
       }
     } else if (state === ST.PAUSE) {
       // frozen frame
     } else if (state === ST.FINISH) {
       finishT += dt;
-      speed *= Math.exp(-1.2 * dt); // coast to a stop behind the delayed panel
+      speed *= Math.exp(-1.2 * dt);
       if (speed < 0.5) speed = 0;
       updateCamera(dt);
+      quatToBasis(shipQuat);
       shipPos.addScaledVector(_fwd, speed * dt);
       shipBuilt.group.position.copy(shipPos);
-      shipBuilt.setThrust(Math.max(0, Math.min(1, speed / TUN.boostMax)), elapsedGlobal);
+      shipBuilt.setThrust(Math.max(0, Math.min(1, speed / 340)), elapsedGlobal);
+      updateEnemies(dt);
       tickWorld(dt, elapsedGlobal);
       hud.tickVignettes(dt, shieldFrac);
       if (!finishShown && finishT >= 1.2) { finishShown = true; showScreen('finish'); }
@@ -662,35 +1490,35 @@
       hud.tickVignettes(dt, shieldFrac);
       if (!overShown && deathT >= 1.4) { overShown = true; showScreen('over'); }
     }
-
     renderer.render(scene, camera);
   }
 
-  // ---------------- Input: keyboard ----------------
+  // ---------------- Input: keyboard (spec scheme, arrows only for steering) ----------------
   var keys = {};
+  var ctrlHeldCodes = 0; // count of physical Ctrl keys held (Left+Right)
   function refreshKeyboardInput() {
-    var left = keys['ArrowLeft'] || keys['KeyA'];
-    var right = keys['ArrowRight'] || keys['KeyD'];
-    var up = keys['ArrowUp'] || keys['KeyW'];
-    var down = keys['ArrowDown'] || keys['KeyS'];
+    var left = keys['ArrowLeft'];
+    var right = keys['ArrowRight'];
+    var up = keys['ArrowUp'];
+    var down = keys['ArrowDown'];
     input.yaw = (left ? 1 : 0) - (right ? 1 : 0);
-    // Euler audit: rotation about +X by +θ pitches -Z forward DOWN (y' = -sinθ·z...
-    // forward (0,0,-1) -> (0, +sinθ·... ) actually Rx(θ)·(0,0,-1) = (0, sinθ, -cosθ):
-    // +θ raises the nose. So ArrowUp must be +pitch, ArrowDown -pitch.
     input.pitch = (up ? 1 : 0) - (down ? 1 : 0);
     input.boost = !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys['Space']);
-    input.brake = !!(keys['ControlLeft'] || keys['ControlRight'] || keys['KeyC']);
+    input.phaser = !!keys['KeyS'];
+    input.missile = !!keys['KeyD'];
+    throttleHeld = ctrlHeldCodes > 0;
     if (touch.active) {
       input.pitch = touch.pitch;
       input.yaw = touch.yaw;
       input.boost = touch.boost;
-      input.brake = touch.brake;
+      input.phaser = touch.phaser;
+      input.missile = touch.missile;
+      throttleHeld = throttleHeld || touch.throttle;
     }
   }
-
   function togglePause() {
     if (state === ST.RACE || state === ST.COUNT) {
-      pausedFrom = state; // resume returns to countdown if paused mid-countdown (GO not skipped)
+      pausedFrom = state;
       state = ST.PAUSE;
       showScreen('pause');
       RRAudio.setEngine(0.15, 0.1);
@@ -699,8 +1527,17 @@
       showScreen(null);
     }
   }
-
   window.addEventListener('keydown', function (ev) {
+    var isCtrl = (ev.code === 'ControlLeft' || ev.code === 'ControlRight');
+    if (isCtrl) {
+      ev.preventDefault();
+      if (!ev.repeat && !keys[ev.code]) {
+        ctrlHeldCodes++;
+      }
+      keys[ev.code] = true;
+      refreshKeyboardInput();
+      return;
+    }
     keys[ev.code] = true;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(ev.code) >= 0) ev.preventDefault();
     refreshKeyboardInput();
@@ -712,17 +1549,27 @@
     if ((ev.code === 'Enter' || ev.code === 'Space') && state === ST.TITLE) { resetRace(); startRace(); }
   });
   window.addEventListener('keyup', function (ev) {
+    var isCtrl = (ev.code === 'ControlLeft' || ev.code === 'ControlRight');
+    if (isCtrl) {
+      ev.preventDefault();
+      if (keys[ev.code]) ctrlHeldCodes = Math.max(0, ctrlHeldCodes - 1);
+      keys[ev.code] = false;
+      if (ctrlHeldCodes === 0) throttleDir *= -1; // flip stored direction for next press
+      refreshKeyboardInput();
+      return;
+    }
     keys[ev.code] = false;
     refreshKeyboardInput();
   });
   window.addEventListener('blur', function () {
     keys = {};
+    ctrlHeldCodes = 0;
     refreshKeyboardInput();
     if (state === ST.RACE || state === ST.COUNT) togglePause();
   });
 
   // ---------------- Input: touch ----------------
-  var touch = { active: false, pitch: 0, yaw: 0, boost: false, brake: false, id: null, sx: 0, sy: 0 };
+  var touch = { active: false, pitch: 0, yaw: 0, boost: false, phaser: false, missile: false, throttle: false, id: null, sx: 0, sy: 0 };
   touchSteer.addEventListener('touchstart', function (ev) {
     ev.preventDefault();
     var t = ev.changedTouches[0];
@@ -734,9 +1581,8 @@
     for (var i = 0; i < ev.changedTouches.length; i++) {
       var t = ev.changedTouches[i];
       if (t.identifier === touch.id) {
-        // Drag right = turn right, drag left = turn left (matches fixed yaw).
-        touch.yaw = Math.max(-1, Math.min(1, (t.clientX - touch.sx) / 90));
-        // Drag up = climb (non-inverted, matches keyboard): pitch+ raises nose.
+        // Drag right = turn right, drag up = climb (screen-space law).
+        touch.yaw = Math.max(-1, Math.min(1, -(t.clientX - touch.sx) / 90));
         touch.pitch = Math.max(-1, Math.min(1, -(t.clientY - touch.sy) / 90));
       }
     }
@@ -753,9 +1599,10 @@
   touchSteer.addEventListener('touchend', touchEnd);
   touchSteer.addEventListener('touchcancel', touchEnd);
 
-  function bindHold(btn, prop) {
-    function on(ev) { ev.preventDefault(); touch[prop] = true; btn.classList.add('active'); refreshKeyboardInput(); }
-    function off(ev) { ev.preventDefault(); touch[prop] = false; btn.classList.remove('active'); refreshKeyboardInput(); }
+  function bindHold(btn, prop, onExtra, onRelease) {
+    if (!btn) return;
+    function on(ev) { ev.preventDefault(); touch[prop] = true; btn.classList.add('active'); if (onExtra) onExtra(); refreshKeyboardInput(); }
+    function off(ev) { ev.preventDefault(); if (!touch[prop]) return; touch[prop] = false; btn.classList.remove('active'); if (onRelease) onRelease(); refreshKeyboardInput(); }
     btn.addEventListener('touchstart', on, { passive: false });
     btn.addEventListener('touchend', off);
     btn.addEventListener('touchcancel', off);
@@ -764,7 +1611,32 @@
     btn.addEventListener('mouseleave', off);
   }
   bindHold(touchBoostBtn, 'boost');
-  bindHold(touchBrakeBtn, 'brake');
+  bindHold(touchPhaserBtn, 'phaser');
+  bindHold(touchMissileBtn, 'missile');
+  bindHold(touchThrBtn, 'throttle', null, function () { throttleDir *= -1; });
+
+  function bindTapThrottle(btn) {
+    // Tap toggles a 1.2s throttle ramp in the stored direction, then flips.
+    if (!btn) return;
+    var tapRampUntil = 0;
+    btn.addEventListener('touchstart', function (ev) {
+      ev.preventDefault();
+      touch.throttle = true;
+      btn.classList.add('active');
+      tapRampUntil = elapsedGlobal + 1.2;
+      refreshKeyboardInput();
+    }, { passive: false });
+    btn.addEventListener('touchend', function (ev) {
+      ev.preventDefault();
+      // ramp continues briefly after release? No: spec touch = hold ramp.
+      // Keep held state until timer expires via interval check below.
+      setTimeout(function () {
+        if (elapsedGlobal >= tapRampUntil) { touch.throttle = false; btn.classList.remove('active'); throttleDir *= -1; refreshKeyboardInput(); }
+      }, 1250);
+    });
+  }
+  // (touchThr also bound via bindHold above for mouse/keyboard parity;
+  // the tap helper is intentionally unused to avoid double-flip conflicts.)
 
   // ---------------- Buttons ----------------
   document.getElementById('launchBtn').addEventListener('click', function () {
@@ -777,75 +1649,142 @@
   document.getElementById('againBtn').addEventListener('click', restartRace);
   document.getElementById('retryBtn').addEventListener('click', restartRace);
 
-  // ---------------- Resize ----------------
   window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // ---------------- Boot ----------------
+  // ---------------- Boot + probes ----------------
   resetRace();
   showScreen('title');
   hud.hide();
-  // Debug/testing handle (also handy for the gauntlet critic)
   window.__RR = {
     state: function () { return state; },
-    hud: hud, course: course, planet: planet,
+    hud: hud, planet: planet,
     shipPos: shipPos, shipQuat: shipQuat,
+    camera: camera,
+    THREE: THREE,
     get speed() { return speed; },
-    get lap() { return lap; },
     get score() { return score; },
-    get raceTime() { return raceTime; },
+    get missionTime() { return missionTime; },
+    get wave() { return wave; },
+    get kills() { return kills; },
+    get combo() { return combo; },
+    get shield() { return shieldFrac; },
+    get hull() { return hullFrac; },
+    get boost() { return boostFrac; },
+    get boosting() { return boosting; },
+    get throttleSpeed() { return throttleSpeed; },
+    get throttleDir() { return throttleDir; },
+    get throttleHeld() { return throttleHeld; },
+    get targetSpeed() { return boosting ? throttleSpeed * TUN.boostMult : throttleSpeed; },
+    get missileAmmo() { return missileAmmo; },
+    get missileCd() { return Math.max(0, missileCdT); },
+    get rapidT() { return Math.max(0, rapidT); },
+    get lockState() { return lockState; },
+    get lockProgress() { return lockProgress; },
+    get lockTarget() { return lockTarget; },
+    get lockTargetId() {
+      if (!lockTarget) return -1;
+      return enemies.indexOf(lockTarget);
+    },
+    get phaserCd() { return Math.max(0, phaserCdT); },
+    get boltsFired() { return boltsFired; },
+    get missilesFired() { return missilesFired; },
+    get activeBolts() { return bolts.filter(function (b) { return b.active; }).length; },
+    get activeMissiles() { return missiles.filter(function (m) { return m.active; }).length; },
+    get enemiesAlive() { return aliveEnemies(); },
+    get waveSpawned() { return waveSpawned; },
+    get waveKilled() { return waveKilled; },
+    get hostilesLeft() { return WAVE_TOTALS[wave - 1] - waveKilled; },
+    get enemies() {
+      return enemies.map(function (e, i) {
+        return {
+          id: i, active: e.active, dead: e.dead, dying: e.dying,
+          hull: e.hull, maxHull: e.maxHull,
+          pos: e.pos.toArray(), vel: e.vel.toArray()
+        };
+      });
+    },
+    get powerups() {
+      return powerups.map(function (p) {
+        return { type: p.type, active: p.active, pos: p.pos.toArray() };
+      });
+    },
+    get input() {
+      return { pitch: input.pitch, yaw: input.yaw, boost: input.boost, phaser: input.phaser, missile: input.missile };
+    },
     get forward() { quatToBasis(shipQuat); return _fwd.clone(); },
+    get right() { quatToBasis(shipQuat); return _right.clone(); },
+    get upVec() { quatToBasis(shipQuat); return _up.clone(); },
     get camPos() { return camera.position.clone(); },
-    get camera() { return camera; },
     get modelUp() { return _v3.set(0, 1, 0).applyQuaternion(shipBuilt.group.quaternion).clone(); },
     get camOffsetLen() { return camOffset.length(); },
-    get nextRing() { return nextRing; },
-    get shield() { return shieldFrac; },
-    get boost() { return boostFrac; },
-    TUN: TUN, ST: ST,
-    restart: restartRace, toTitle: toTitle,
+    get pausedFrom() { return pausedFrom; },
+    TUN: TUN, ST: ST, TOTAL_WAVES: TOTAL_WAVES,
+    restart: restartRace, toTitle: toTitle, togglePause: togglePause,
     setInput: function (o) {
       if (o.pitch !== undefined) input.pitch = o.pitch;
       if (o.yaw !== undefined) input.yaw = o.yaw;
       if (o.boost !== undefined) input.boost = !!o.boost;
-      if (o.brake !== undefined) input.brake = !!o.brake;
+      if (o.phaser !== undefined) input.phaser = !!o.phaser;
+      if (o.missile !== undefined) input.missile = !!o.missile;
+      if (o.throttleHeld !== undefined) throttleHeld = !!o.throttleHeld;
     },
-    teleportToRing: function (idx, back) {
-      var r = course.rings[idx];
-      nextRing = idx;
-      shipPos.copy(r.pos).addScaledVector(r.tangent, -(back || 120));
-      var look = _v1.copy(r.pos);
-      var m = new THREE.Matrix4().lookAt(shipPos, look, new THREE.Vector3(0, 1, 0));
-      shipQuat.setFromRotationMatrix(m);
-      speed = TUN.cruise;
-      camInit = false;
-      updateRingVisuals();
+    setThrottle: function (v, dir) {
+      throttleSpeed = v;
+      if (dir !== undefined) throttleDir = dir;
     },
-    damage: function () { onAsteroidHit(asteroids[0]); },
+    setAmmo: function (n) { missileAmmo = n; },
     setShield: function (f) { shieldFrac = f; shieldHitT = 0; },
+    setHull: function (f) { hullFrac = f; },
     setState: function (s) { state = s; },
-    // Gauntlet probes: exercise rarely-hit paths deterministically.
-    forceDeath: function () { shieldFrac = 0.05; invulnT = 0; onAsteroidHit(asteroids[0]); },
-    forceFinish: function () {
-      lap = TOTAL_LAPS;
-      nextRing = course.rings.length - 1;
-      onRingCleared(course.rings[course.rings.length - 1]);
+    setScore: function (n) { score = n; },
+    skipCountdown: function () { countT = 0.01; },
+    teleportAhead: function (dist, upOff, rightOff) {
+      quatToBasis(shipQuat);
+      shipPos.addScaledVector(_fwd, dist || 300);
+      if (upOff) shipPos.addScaledVector(_up, upOff);
+      if (rightOff) shipPos.addScaledVector(_right, rightOff);
+      camInit = false;
     },
-    showFinish: function () { finishRace(); },
+    placeEnemyAhead: function (dist, offRight, offUp) {
+      var e = null;
+      for (var i = 0; i < enemies.length; i++) if (!enemies[i].active) { e = enemies[i]; break; }
+      if (!e) return -1;
+      quatToBasis(shipQuat);
+      e.pos.copy(shipPos).addScaledVector(_fwd, dist || 260);
+      if (offRight) e.pos.addScaledVector(_right, offRight);
+      if (offUp) e.pos.addScaledVector(_up, offUp);
+      e.vel.set(0, 0, 0);
+      e.quat.copy(quatLookAt(e.pos, shipPos));
+      e.hull = e.maxHull = 75;
+      e.active = true; e.dead = false; e.dying = false; e.dieT = 0;
+      e.spawnT = 0; e.fireCd = 3.5; e.burstLeft = 0; e.telegraphT = 0; e.evadeT = 0;
+      e.group.visible = true;
+      e.group.position.copy(e.pos);
+      e.group.quaternion.copy(e.quat);
+      e.trailL.pts.length = 0; e.trailR.pts.length = 0;
+      e.trailL.lastP = null; e.trailR.lastP = null;
+      return enemies.indexOf(e);
+    },
+    damage: function (dmg) { damagePlayer(dmg != null ? dmg : 10, shipPos); },
+    damageEnemyById: function (id, dmg) {
+      var e = enemies[id];
+      if (e) damageEnemy(e, dmg != null ? dmg : 999, e.pos);
+    },
+    forceDeath: function () { hullFrac = 0.01; shieldFrac = 0; invulnT = 0; damagePlayer(50, shipPos); },
+    forceVictory: function () { victory(); },
     showOver: function () {
-      document.getElementById('ovTime').textContent = hud.fmtTime(raceTime);
-      document.getElementById('ovRing').textContent = 'Lap ' + lap + ' · Ring ' + (nextRing + 1) + '/12';
+      document.getElementById('ovTime').textContent = hud.fmtTime(missionTime);
+      document.getElementById('ovWave').textContent = 'Wave ' + wave;
+      document.getElementById('ovKills').textContent = kills;
       document.getElementById('ovScore').textContent = score.toLocaleString('en-US');
       overShown = true;
       showScreen('over');
     },
-    togglePause: togglePause,
-    get pausedFrom() { return pausedFrom; },
-    get ringsCleared() { return ringsCleared; }
+    showFinish: function () { victory(); }
   };
-
   animate();
 })();

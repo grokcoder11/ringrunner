@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RINGRUNNER — Kepler Drift</title>
+<title>RINGRUNNER — Kepler Combat</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -16,15 +16,17 @@
 
   <div id="topCenter">
     <div id="raceTime">00:00.00</div>
-    <div id="lapInfo">LAP 1/3 &nbsp;·&nbsp; RING 1/12</div>
+    <div id="lapInfo">WAVE 1/5 &nbsp;·&nbsp; HOSTILES 0</div>
   </div>
 
   <div id="topRight">
     <div id="scoreVal">0</div>
     <div id="comboVal"></div>
+    <div id="killVal">KILLS 0</div>
   </div>
 
   <div id="bars">
+    <div class="barRow"><span class="barLbl">HULL</span><div class="barTrack"><div id="hullFill" class="barFill hull"></div></div></div>
     <div class="barRow"><span class="barLbl">SHIELD</span><div class="barTrack"><div id="shieldFill" class="barFill shield"></div></div></div>
     <div class="barRow"><span class="barLbl">BOOST</span><div class="barTrack"><div id="boostFill" class="barFill boost"></div></div></div>
   </div>
@@ -34,6 +36,21 @@
     <div id="speedVal">0</div>
     <div class="speedLbl">VEL</div>
   </div>
+
+  <div id="throttleBox">
+    <canvas id="throttleArc" width="150" height="150"></canvas>
+    <div id="throttleVal">THR 62 · 19%</div>
+    <div id="throttleDir">▲ RAMPING UP — HOLD CTRL</div>
+  </div>
+
+  <div id="weaponBox">
+    <div id="missileVal">MISSILES ▮▮▮▮▮▮ 6</div>
+    <div id="phaserVal">PHASER READY</div>
+    <div id="lockVal"></div>
+  </div>
+
+  <div id="targetLayer"></div>
+  <div id="hitMarker">✕</div>
 
   <div id="crosshair">
     <svg width="54" height="54" viewBox="0 0 54 54">
@@ -45,8 +62,6 @@
     </svg>
   </div>
 
-  <div id="ringMarker" class="hidden"><div class="diamond"></div><div id="ringDist">0 m</div></div>
-
   <div id="flashWrap"><div id="flash"></div><div id="subflash"></div></div>
   <div id="warnTxt"></div>
   <div id="countdown"></div>
@@ -57,24 +72,26 @@
 <!-- ============ TITLE ============ -->
 <div id="titleScr" class="screen">
   <div class="panel">
-    <div class="kicker">KEPLER DRIFT CHAMPIONSHIP</div>
+    <div class="kicker">KEPLER COMBAT PATROL</div>
     <h1>RING<span>RUNNER</span></h1>
-    <p class="tag">Thread the cyan gates around a ringed giant. Three laps. One fighter. Don't kiss the rocks.</p>
+    <p class="tag">Hostile fighters are swarming the ringed giant. Clear five waves. Twin phasers on S, homing missiles on D. Watch your shield.</p>
     <div class="controlsGrid kbdHelp">
-      <div><span class="key">←</span><span class="key">→</span> / <span class="key">A</span><span class="key">D</span> Yaw</div>
-      <div><span class="key">↑</span><span class="key">↓</span> / <span class="key">W</span><span class="key">S</span> Pitch</div>
-      <div><span class="key">SHIFT</span> / <span class="key">SPACE</span> Boost</div>
-      <div><span class="key">CTRL</span> / <span class="key">C</span> Brake</div>
-      <div><span class="key">P</span> Pause</div>
+      <div><span class="key">←</span><span class="key">→</span> Yaw — turn left / right</div>
+      <div><span class="key">↑</span><span class="key">↓</span> Pitch — nose up / nose down</div>
+      <div><span class="key">S</span> Twin phasers (hold)</div>
+      <div><span class="key">D</span> Homing missile (hold to reload-fire)</div>
+      <div><span class="key">SPACE</span> / <span class="key">SHIFT</span> Boost ×1.6</div>
+      <div><span class="key">CTRL</span> Throttle up/down (hold; flips on release)</div>
+      <div><span class="key">P</span> / <span class="key">ESC</span> Pause</div>
       <div><span class="key">R</span> Restart &nbsp;·&nbsp; <span class="key">M</span> Mute</div>
     </div>
     <div class="controlsGrid touchHelp">
       <div>Drag anywhere to steer</div>
-      <div>Hold BOOST / BRAKE buttons</div>
-      <div>Thread the cyan rings in order</div>
+      <div>Hold PHASER / MISSILE / BOOST buttons</div>
+      <div>Tap THROTTLE to ramp speed up/down</div>
     </div>
     <button id="launchBtn" class="bigBtn">LAUNCH</button>
-    <div class="foot">Green cells = boost. Rocks = bad day. Sound on recommended.</div>
+    <div class="foot">Powerups: shield, missiles, rapid-fire, boost. Sound on recommended.</div>
   </div>
 </div>
 
@@ -83,21 +100,21 @@
   <div class="panel small">
     <h2>PAUSED</h2>
     <button id="resumeBtn" class="bigBtn">RESUME</button><br>
-    <button id="restartBtn1" class="ghostBtn">RESTART RACE</button>
+    <button id="restartBtn1" class="ghostBtn">RESTART MISSION</button>
   </div>
 </div>
 
 <!-- ============ FINISH ============ -->
 <div id="finishScr" class="screen hidden">
   <div class="panel">
-    <div class="kicker">RACE COMPLETE</div>
+    <div class="kicker">SECTOR CLEAR</div>
     <div id="gradeBig">S</div>
     <div class="statGrid">
       <div class="statRow"><span>TIME</span><b id="finTime">0:00.00</b></div>
-      <div class="statRow"><span>BEST LAP</span><b id="finBestLap">0:00.00</b></div>
+      <div class="statRow"><span>KILLS</span><b id="finKills">0</b></div>
       <div class="statRow"><span>SCORE</span><b id="finScore">0</b></div>
       <div class="statRow"><span>MAX COMBO</span><b id="finCombo">x1</b></div>
-      <div class="statRow"><span>RINGS</span><b id="finRings">0/36</b></div>
+      <div class="statRow"><span>WAVES</span><b id="finWaves">5/5</b></div>
     </div>
     <button id="againBtn" class="bigBtn">FLY AGAIN</button>
   </div>
@@ -110,7 +127,8 @@
     <h2 class="red">SHIP DESTROYED</h2>
     <div class="statGrid">
       <div class="statRow"><span>SURVIVED</span><b id="ovTime">0:00.00</b></div>
-      <div class="statRow"><span>REACHED</span><b id="ovRing">Ring 1</b></div>
+      <div class="statRow"><span>WAVE</span><b id="ovWave">Wave 1</b></div>
+      <div class="statRow"><span>KILLS</span><b id="ovKills">0</b></div>
       <div class="statRow"><span>SCORE</span><b id="ovScore">0</b></div>
     </div>
     <button id="retryBtn" class="bigBtn">RETRY</button>
@@ -120,7 +138,9 @@
 <!-- ============ TOUCH ============ -->
 <div id="touchUI" class="hidden">
   <div id="touchSteer"></div>
-  <button id="touchBrake" class="touchBtn left">BRAKE</button>
+  <button id="touchThr" class="touchBtn left">THROTTLE</button>
+  <button id="touchPhaser" class="touchBtn right2">PHASER</button>
+  <button id="touchMissile" class="touchBtn left2">MISSILE</button>
   <button id="touchBoost" class="touchBtn right">BOOST</button>
 </div>
 

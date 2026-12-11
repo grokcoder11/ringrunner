@@ -1,4 +1,7 @@
-/* World: nebula sky, starfield, the ringed giant, 12-ring course, asteroids, pickups. */
+/* World: nebula sky, starfield, the ringed giant, combat arena dressing,
+   asteroids. The old cyan checkpoint-ring course was REMOVED in the combat
+   transformation — the banded planet scenery remains. Kept exports:
+   makeSky/makeStars/makePlanet/makeSun/buildAsteroids. */
 window.RRWorld = (function () {
   'use strict';
 
@@ -237,12 +240,17 @@ window.RRWorld = (function () {
     return pickups;
   }
 
+  /* Combat arena spawn (fixed, deterministic): open space near the planet
+     with a clear spawn corridor ahead of the player. */
+  var ARENA_CENTER = new THREE.Vector3(-400, 200, 1200);
+  var SPAWN_POS = new THREE.Vector3(0, 0, -1150);
+
   function buildAsteroids(scene, course, glowTex) {
+    // `course` arg ignored in combat build (kept for call-shape compatibility).
     var rockTex = RRTex.rock();
     var rockMat = new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.95, metalness: 0.05 });
     var geos = [];
     for (var g = 0; g < 5; g++) geos.push(RRTex.asteroidGeometry(1.7 + g * 3.1));
-    var curve = course.curve;
     var asteroids = [];
     var placed = 0, guard = 0;
     function randVec() {
@@ -251,25 +259,18 @@ window.RRWorld = (function () {
       return v.normalize();
     }
     while (placed < 150 && guard++ < 4000) {
-      var u = Math.random();
-      var center = curve.getPointAt(u);
-      var tan = curve.getTangentAt(u).normalize();
-      var side = new THREE.Vector3(0, 1, 0).cross(tan).normalize();
-      var up = tan.clone().cross(side).normalize();
       var R = 4 + Math.random() * 9;
-      var offDist = 55 + Math.random() * 190;
-      var a = Math.random() * Math.PI * 2;
-      var p = center.clone()
-        .addScaledVector(side, Math.cos(a) * offDist)
-        .addScaledVector(up, Math.sin(a) * offDist);
-      // Keep out of the planet body
+      var p = new THREE.Vector3(
+        ARENA_CENTER.x + (Math.random() * 2 - 1) * 1600,
+        ARENA_CENTER.y + (Math.random() * 2 - 1) * 800,
+        ARENA_CENTER.z + (Math.random() * 2 - 1) * 1600
+      );
+      // Keep out of the planet body, the spawn corridor, and the player spawn
       if (p.distanceTo(PLANET_POS) < 1450) continue;
-      // Keep off ring centers
-      var bad = false;
-      for (var ri = 0; ri < course.rings.length; ri++) {
-        if (p.distanceTo(course.rings[ri].pos) < 70) { bad = true; break; }
-      }
-      if (bad) continue;
+      if (p.distanceTo(SPAWN_POS) < 400) continue;
+      var spawnDir = new THREE.Vector3(0.35, 0.12, 0.93).normalize();
+      var toP = p.clone().sub(SPAWN_POS);
+      if (toP.dot(spawnDir) > 0 && toP.distanceTo(spawnDir.clone().multiplyScalar(toP.dot(spawnDir)).add(SPAWN_POS)) < 220) continue;
       var mesh = new THREE.Mesh(geos[(Math.random() * geos.length) | 0], rockMat);
       mesh.scale.setScalar(R);
       mesh.position.copy(p);
@@ -326,9 +327,9 @@ window.RRWorld = (function () {
     makeStars: makeStars,
     makePlanet: planetGroup,
     PLANET_POS: PLANET_POS,
-    buildCourse: buildCourse,
+    ARENA_CENTER: ARENA_CENTER,
+    SPAWN_POS: SPAWN_POS,
     buildAsteroids: buildAsteroids,
-    buildPickups: buildPickups,
     makeSun: makeSun
   };
 })();

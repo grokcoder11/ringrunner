@@ -275,6 +275,48 @@
     return tex(c, true);
   }
 
+  /* Hostile hull: same paneling language, rust-red/dark charcoal with
+     warning stripes — differentiated paint for enemies built by the SAME
+     RRShip.build() model (opts.hostile). */
+  function hullHostileTexture() {
+    var W = 512, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, '#4a3430'); g.addColorStop(0.28, '#6e4a3e');
+    g.addColorStop(0.5, '#593a34'); g.addColorStop(0.72, '#7a5244'); g.addColorStop(1, '#44302c');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var i;
+    x.strokeStyle = 'rgba(12,8,8,0.9)'; x.lineWidth = 3;
+    for (i = 1; i < 8; i++) {
+      x.beginPath(); x.moveTo(0, (H / 8) * i); x.lineTo(W, (H / 8) * i); x.stroke();
+      x.beginPath(); x.moveTo((W / 8) * i, 0); x.lineTo((W / 8) * i, H); x.stroke();
+    }
+    x.fillStyle = 'rgba(20,12,10,0.65)';
+    for (i = 0; i < 320; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    for (i = 0; i < 60; i++) {
+      x.fillStyle = 'rgba(30,16,12,' + rnd(0.05, 0.22).toFixed(2) + ')';
+      x.fillRect(Math.random() * W, Math.random() * H, rnd(14, 90), rnd(2, 7));
+    }
+    // Hazard chevrons
+    x.fillStyle = '#c8341e';
+    for (i = 0; i < 6; i++) {
+      var y = H * 0.30 + i * 26;
+      x.beginPath();
+      x.moveTo(0, y); x.lineTo(70, y + 13); x.lineTo(0, y + 26); x.lineTo(24, y + 13);
+      x.closePath(); x.fill();
+      x.beginPath();
+      x.moveTo(W, y); x.lineTo(W - 70, y + 13); x.lineTo(W, y + 26); x.lineTo(W - 24, y + 13);
+      x.closePath(); x.fill();
+    }
+    x.fillStyle = '#1a1214';
+    x.fillRect(W * 0.30, H * 0.40, W * 0.14, H * 0.20);
+    x.fillRect(W * 0.56, H * 0.40, W * 0.14, H * 0.20);
+    x.fillStyle = '#2b1a1a';
+    x.fillRect(W * 0.08, H * 0.12, 64, 22);
+    x.fillStyle = '#ffd9c9'; x.font = 'bold 17px monospace';
+    x.fillText('HX-09', W * 0.09, H * 0.12 + 16);
+    return tex(c, true);
+  }
+
   window.RRTex = {
     glow: glowTexture,
     planet: planetTexture,
@@ -282,6 +324,7 @@
     nebula: nebulaTexture,
     rock: rockTexture,
     hull: hullTexture,
+    hullHostile: hullHostileTexture,
     asteroidGeometry: asteroidGeometry
   };
 })();

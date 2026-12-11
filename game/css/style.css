@@ -40,6 +40,7 @@ body {
   background: rgba(6,24,36,.65); box-shadow: inset 0 0 10px rgba(80,200,255,.25);
 }
 .barFill { height: 100%; width: 100%; transform-origin: left center; }
+.barFill.hull { background: linear-gradient(90deg, #37c978, #8fffb8); box-shadow: 0 0 8px rgba(110,255,170,.7); }
 .barFill.shield { background: linear-gradient(90deg, #2ea8d8, #8ff4ff); box-shadow: 0 0 8px rgba(110,230,255,.7); }
 .barFill.boost { background: linear-gradient(90deg, #3f7fe8, #9fd0ff); box-shadow: 0 0 8px rgba(120,180,255,.7); }
 .barFill.low { background: linear-gradient(90deg, #d83a2e, #ff9a7d) !important; animation: blink .45s infinite alternate; }
@@ -56,14 +57,39 @@ body {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
   opacity: .85; filter: drop-shadow(0 0 4px rgba(125,249,255,.8));
 }
-#ringMarker { position: absolute; width: 60px; margin-left: -30px; text-align: center; pointer-events: none; }
-.diamond {
-  width: 18px; height: 18px; margin: 0 auto; border: 2px solid #7df9ff; transform: rotate(45deg);
-  box-shadow: 0 0 12px #46e0ff, inset 0 0 8px rgba(125,249,255,.6);
-  animation: diamondPulse 1s ease-in-out infinite;
+/* Combat HUD: throttle arc (bottom-left), weapons (bottom-right), targets */
+#throttleBox { position: absolute; left: 22px; bottom: 22px; width: 150px; text-align: center; }
+#throttleArc { width: 124px; height: 124px; display: block; margin: 0 auto; }
+#throttleVal { font-family: Consolas, monospace; font-size: 15px; font-weight: 700; letter-spacing: 1px; color: #cffcff; text-shadow: 0 0 8px rgba(125,249,255,.8), 0 1px 2px #000; margin-top: 2px; }
+#throttleDir { font-size: 10px; letter-spacing: 2px; color: #ffd27d; text-shadow: 0 1px 2px #000; margin-top: 2px; white-space: nowrap; }
+#throttleDir.boosting { color: #7df9ff; }
+#weaponBox { position: absolute; right: 22px; bottom: 150px; text-align: right; font-family: Consolas, monospace; }
+#missileVal { font-size: 16px; font-weight: 700; letter-spacing: 2px; color: #ffd27d; text-shadow: 0 0 8px rgba(255,190,80,.6), 0 1px 2px #000; }
+#missileVal.empty { color: #ff8a76; }
+#phaserVal { font-size: 12px; letter-spacing: 3px; color: #8fd8ef; text-shadow: 0 1px 2px #000; margin-top: 3px; }
+#phaserVal.rapid { color: #52ff9a; }
+#lockVal { font-size: 12px; letter-spacing: 2px; color: #ff5a4a; min-height: 15px; margin-top: 2px; text-shadow: 0 0 8px rgba(255,60,40,.7), 0 1px 2px #000; }
+#killVal { color: #ffd27d; font-size: 14px; font-weight: 700; letter-spacing: 3px; margin-top: 2px; text-shadow: 0 0 8px rgba(255,190,80,.6); }
+#targetLayer { position: absolute; inset: 0; overflow: hidden; }
+.targetBox { position: absolute; width: 54px; height: 54px; margin-left: -27px; margin-top: -27px; pointer-events: none; }
+.targetBox .corner { position: absolute; width: 14px; height: 14px; border: 2px solid #ff5a3a; filter: drop-shadow(0 0 4px rgba(255,60,30,.8)); }
+.targetBox.locked .corner { border-color: #ffd27d; animation: diamondPulse .5s ease-in-out infinite; }
+.corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
+.corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
+.corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
+.corner.br { bottom: 0; right: 0; border-left: none; border-top: none; }
+.targetBox .tDist { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; font-family: Consolas, monospace; color: #ffb199; text-shadow: 0 1px 3px #000; letter-spacing: 1px; }
+.targetBox .tBar { position: absolute; bottom: -9px; left: 4px; right: 4px; height: 4px; border: 1px solid rgba(255,120,90,.7); background: rgba(30,8,4,.6); }
+.targetBox .tFill { height: 100%; background: #ff5a3a; transform-origin: left center; }
+.targetBox .tLead { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 1.5px solid #ffd27d; border-radius: 50%; transform: rotate(45deg); }
+#hitMarker {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(1.4);
+  font-size: 30px; font-weight: 900; color: #ffe27d; opacity: 0; pointer-events: none;
+  text-shadow: 0 0 12px rgba(255,190,80,.95), 0 1px 3px #000;
 }
-@keyframes diamondPulse { 0%,100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.28); } }
-#ringDist { margin-top: 9px; font-family: Consolas, monospace; font-size: 12px; letter-spacing: 2px; color: #aef3ff; text-shadow: 0 0 8px #000, 0 1px 2px #000; }
+#hitMarker.show { animation: hitA .3s ease-out forwards; }
+@keyframes hitA { 0% { opacity: 1; transform: translate(-50%,-50%) scale(1.5); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1); } }
+@keyframes diamondPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
 #flashWrap { position: absolute; left: 0; right: 0; top: 28%; text-align: center; }
 #flash { font-size: 46px; font-weight: 800; letter-spacing: 7px; opacity: 0; text-shadow: 0 0 24px rgba(125,249,255,.95), 0 2px 4px #000; }
@@ -165,11 +191,15 @@ h2.red { color: #ff8a76; text-shadow: 0 0 18px rgba(255,80,50,.8); }
 }
 .touchBtn.right { right: 22px; }
 .touchBtn.left { left: 22px; }
+.touchBtn.right2 { right: 128px; border-color: rgba(255,140,90,.7); color: #ffc9a8; }
+.touchBtn.left2 { left: 128px; border-color: rgba(255,210,125,.7); color: #ffe2a8; }
 .touchBtn.active { background: rgba(30,110,160,.7); }
 
 /* Coarse pointers (real touch devices / touch emulation): touch layout wins */
 @media (pointer: coarse) {
   #speedBox { display: none; }
+  #throttleBox { display: none; }
+  #weaponBox { bottom: 270px; }
   .touchBtn { bottom: 150px; width: 104px; height: 104px; }
   #bars { bottom: 34px; }
   .controlsGrid { grid-template-columns: 1fr; }

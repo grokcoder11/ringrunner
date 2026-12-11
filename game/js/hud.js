@@ -1,4 +1,5 @@
-/* HUD: radar (heading-up), bars, timer, flashes, warnings, ring marker. */
+/* HUD: radar (heading-up, enemy contacts), hull/shield/boost bars, throttle
+   arc, weapon readouts, target brackets + lead pips, hit markers, flashes. */
 window.RRHUD = (function () {
   'use strict';
   var RADAR_RANGE = 3000; // world units mapped to edge of scope (covers the course loop)
@@ -24,11 +25,19 @@ window.RRHUD = (function () {
       scoreVal: document.getElementById('scoreVal'),
       comboVal: document.getElementById('comboVal'),
       shieldFill: document.getElementById('shieldFill'),
+      hullFill: document.getElementById('hullFill'),
       boostFill: document.getElementById('boostFill'),
       speedFill: document.getElementById('speedFill'),
       speedVal: document.getElementById('speedVal'),
-      ringMarker: document.getElementById('ringMarker'),
-      ringDist: document.getElementById('ringDist'),
+      killVal: document.getElementById('killVal'),
+      throttleArc: document.getElementById('throttleArc'),
+      throttleVal: document.getElementById('throttleVal'),
+      throttleDir: document.getElementById('throttleDir'),
+      missileVal: document.getElementById('missileVal'),
+      phaserVal: document.getElementById('phaserVal'),
+      lockVal: document.getElementById('lockVal'),
+      targetLayer: document.getElementById('targetLayer'),
+      hitMarker: document.getElementById('hitMarker'),
       flash: document.getElementById('flash'),
       subflash: document.getElementById('subflash'),
       warnTxt: document.getElementById('warnTxt'),
@@ -37,7 +46,9 @@ window.RRHUD = (function () {
       lowVin: document.getElementById('lowVin')
     };
     var rctx = el.radar.getContext('2d');
+    var tctx = el.throttleArc ? el.throttleArc.getContext('2d') : null;
     var dmgOpacity = 0;
+    var targetEls = []; // pooled DOM brackets, grown on demand
 
     function show() { el.hud.classList.remove('hidden'); }
     function hide() { el.hud.classList.add('hidden'); }
@@ -74,17 +85,95 @@ window.RRHUD = (function () {
 
     function update(state) {
       el.raceTime.textContent = fmtClock(state.time);
-      el.lapInfo.textContent = 'LAP ' + state.lap + '/' + state.totalLaps + '  ·  RING ' +
-        Math.min(state.ringIdx + 1, state.ringCount) + '/' + state.ringCount;
+      var alive = state.hostilesAlive != null ? state.hostilesAlive : 0;
+      var left = state.hostilesLeft != null ? state.hostilesLeft : alive;
+      el.lapInfo.textContent = 'WAVE ' + state.wave + '/' + state.totalWaves +
+        '  ·  HOSTILES ' + alive + (left > alive ? ' (+' + (left - alive) + ' inbound)' : '');
       el.scoreVal.textContent = state.score.toLocaleString('en-US');
       el.comboVal.textContent = state.combo > 1 ? 'COMBO x' + state.combo : '';
+      if (el.killVal) el.killVal.textContent = 'KILLS ' + (state.kills || 0);
+      if (el.hullFill) {
+        el.hullFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, state.hull != null ? state.hull : 1)) + ')';
+        el.hullFill.classList.toggle('low', (state.hull != null ? state.hull : 1) < 0.25);
+      }
       el.shieldFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, state.shield)) + ')';
       el.boostFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, state.boost)) + ')';
       el.shieldFill.classList.toggle('low', state.shield < 0.25);
       el.boostFill.classList.toggle('low', state.boost < 0.15);
-      var spdFrac = Math.max(0, Math.min(1, state.speed / 240));
+      var spdFrac = Math.max(0, Math.min(1, state.speed / 340));
       el.speedFill.style.height = (spdFrac * 100).toFixed(1) + '%';
       el.speedVal.textContent = Math.round(state.speed);
+      updateThrottle(state);
+      updateWeapons(state);
+    }
+
+    function updateThrottle(state) {
+      if (!el.throttleVal) return;
+      var thr = state.throttleSpeed != null ? state.throttleSpeed : 62;
+      var pct = Math.round((thr - 28) / (212 - 28) * 100);
+      el.throttleVal.textContent = 'THR ' + Math.round(thr) + ' · ' + pct + '%';
+      var dirTxt;
+      if (state.boosting) dirTxt = '⚡ BOOST ×1.6 — ' + Math.round(state.speed) + ' u/s';
+      else if (state.throttleHeld) dirTxt = (state.throttleDir === 1 ? '▲ RAMPING UP' : '▼ RAMPING DOWN') + ' — HOLD CTRL';
+      else dirTxt = (state.throttleDir === 1 ? '▲ NEXT: UP' : '▼ NEXT: DOWN') + ' — HOLD CTRL';
+      el.throttleDir.textContent = dirTxt;
+      el.throttleDir.classList.toggle('boosting', !!state.boosting);
+      if (tctx) {
+        var W = el.throttleArc.width, H = el.throttleArc.height;
+        var cx = W / 2, cy = H / 2, R = W / 2 - 10;
+        tctx.clearRect(0, 0, W, H);
+        tctx.strokeStyle = 'rgba(125,249,255,0.22)'; tctx.lineWidth = 7;
+        tctx.beginPath(); tctx.arc(cx, cy, R, Math.PI * 0.75, Math.PI * 2.25); tctx.stroke();
+        tctx.fillStyle = 'rgba(160,230,255,0.8)'; tctx.font = '10px Consolas, monospace'; tctx.textAlign = 'center';
+        tctx.fillText('28', cx - R - 2, cy + R * 0.72 + 12);
+        tctx.fillText('212', cx + R + 2, cy + R * 0.72 + 12);
+        var frac = Math.max(0, Math.min(1, (thr - 28) / (212 - 28)));
+        tctx.strokeStyle = state.boosting ? '#ff9a3a' : '#7df9ff';
+        tctx.lineWidth = 9; tctx.lineCap = 'round';
+        tctx.shadowColor = state.boosting ? 'rgba(255,150,50,.9)' : 'rgba(80,220,255,.9)'; tctx.shadowBlur = 8;
+        tctx.beginPath();
+        tctx.arc(cx, cy, R, Math.PI * 0.75, Math.PI * 0.75 + frac * Math.PI * 1.5);
+        tctx.stroke();
+        tctx.shadowBlur = 0;
+        var a = Math.PI * 0.75 + frac * Math.PI * 1.5;
+        var tx = cx + Math.cos(a) * R, ty = cy + Math.sin(a) * R;
+        tctx.fillStyle = '#ffffff';
+        tctx.save(); tctx.translate(tx, ty); tctx.rotate(a + Math.PI / 2);
+        tctx.beginPath(); tctx.moveTo(0, -5); tctx.lineTo(4, 4); tctx.lineTo(-4, 4); tctx.closePath(); tctx.fill();
+        tctx.restore();
+        tctx.fillStyle = 'rgba(191,234,255,0.9)'; tctx.font = '11px Consolas, monospace';
+        tctx.fillText(state.throttleDir === 1 ? 'NEXT ▲' : 'NEXT ▼', cx, cy + 4);
+      }
+    }
+
+    function updateWeapons(state) {
+      if (!el.missileVal) return;
+      var ammo = state.missileAmmo != null ? state.missileAmmo : 0;
+      var pips = '';
+      for (var i = 0; i < Math.min(ammo, 12); i++) pips += '▮';
+      el.missileVal.textContent = 'MISSILES ' + pips + ' ' + ammo;
+      el.missileVal.classList.toggle('empty', ammo <= 0);
+      if (el.phaserVal) {
+        if (state.rapidT > 0) {
+          el.phaserVal.textContent = 'PHASER RAPID ' + state.rapidT.toFixed(0) + 's';
+          el.phaserVal.classList.add('rapid');
+        } else {
+          el.phaserVal.textContent = 'PHASER READY';
+          el.phaserVal.classList.remove('rapid');
+        }
+      }
+      if (el.lockVal) {
+        if (state.lockState === 'locked') el.lockVal.textContent = '⬢ LOCKED — PRESS D';
+        else if (state.lockState === 'acquiring') el.lockVal.textContent = 'ACQUIRING…';
+        else el.lockVal.textContent = state.missileCd > 0 ? 'RELOADING ' + state.missileCd.toFixed(1) + 's' : '';
+      }
+    }
+
+    function hitMark() {
+      if (!el.hitMarker) return;
+      el.hitMarker.classList.remove('show');
+      void el.hitMarker.offsetWidth;
+      el.hitMarker.classList.add('show');
     }
 
     function setWarning(txt) {
@@ -103,15 +192,42 @@ window.RRHUD = (function () {
       }
     }
 
-    function setRingMarker(screenX, screenY, distM, visible) {
-      if (!visible) { el.ringMarker.classList.add('hidden'); return; }
-      el.ringMarker.classList.remove('hidden');
-      el.ringMarker.style.left = screenX + 'px';
-      el.ringMarker.style.top = (screenY - 14) + 'px';
-      el.ringDist.textContent = Math.round(distM) + ' m';
+    /* targets: [{x,y,distM,hullFrac,locked,leadX,leadY,onScreen,leadOnScreen}] */
+    function setTargets(targets) {
+      if (!el.targetLayer) return;
+      while (targetEls.length < targets.length) {
+        var d = document.createElement('div');
+        d.className = 'targetBox hidden';
+        d.innerHTML = '<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>' +
+          '<div class="tDist"></div><div class="tBar"><div class="tFill"></div></div><div class="tLead"></div>';
+        el.targetLayer.appendChild(d);
+        targetEls.push({
+          root: d,
+          dist: d.querySelector('.tDist'),
+          fill: d.querySelector('.tFill'),
+          lead: d.querySelector('.tLead')
+        });
+      }
+      for (var i = 0; i < targetEls.length; i++) {
+        var t = targets[i], e = targetEls[i];
+        if (!t || !t.onScreen) { e.root.classList.add('hidden'); continue; }
+        e.root.classList.remove('hidden');
+        e.root.classList.toggle('locked', !!t.locked);
+        e.root.style.left = t.x + 'px';
+        e.root.style.top = t.y + 'px';
+        e.dist.textContent = Math.round(t.distM) + 'm';
+        e.fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, t.hullFrac)) + ')';
+        if (t.leadX != null && t.leadOnScreen) {
+          e.lead.style.display = 'block';
+          e.lead.style.left = (t.leadX - t.x + 27) + 'px';
+          e.lead.style.top = (t.leadY - t.y + 27) + 'px';
+        } else e.lead.style.display = 'none';
+      }
     }
 
-    function drawRadar(shipPos, headingVec, rings, nextIdx, planetPos) {
+    function drawRadar(shipPos, headingVec, contacts, planetPos) {
+      // contacts: [{pos:Vector3, locked:bool}] — enemy blips. The legacy
+      // signature (rings, nextIdx) was replaced by the combat transformation.
       var W = el.radar.width, H = el.radar.height;
       var cx = W / 2, cy = H / 2, R = W / 2 - 6;
       var x = rctx;
@@ -182,13 +298,14 @@ window.RRHUD = (function () {
       }
 
       if (planetPos) blip(planetPos, 'rgba(255,205,130,0.9)', 8, true);
-      for (var i = 0; i < rings.length; i++) {
-        var isNext = (i === nextIdx);
-        blip(rings[i].pos, isNext ? 'rgba(125,249,255,1)' : 'rgba(125,249,255,0.45)', isNext ? 6 : 3.5, true);
-        if (isNext) {
-          var p2 = project(rings[i].pos);
-          x.fillStyle = '#d9fdff';
-          x.beginPath(); x.arc(p2.px, p2.py, 1.8, 0, Math.PI * 2); x.fill();
+      var clist = contacts || [];
+      for (var i = 0; i < clist.length; i++) {
+        var c = clist[i];
+        blip(c.pos, c.locked ? 'rgba(255,210,125,1)' : 'rgba(255,90,58,0.95)', c.locked ? 5 : 4, !c.locked);
+        if (c.locked) {
+          var p2 = project(c.pos);
+          x.fillStyle = '#ffe27d';
+          x.beginPath(); x.arc(p2.px, p2.py, 2, 0, Math.PI * 2); x.fill();
         }
       }
       // Ship chevron, scope-up = heading
@@ -209,7 +326,8 @@ window.RRHUD = (function () {
       damageFlash: damageFlash,
       update: update, setWarning: setWarning,
       drawRadar: drawRadar,
-      setRingMarker: setRingMarker,
+      setTargets: setTargets,
+      hitMark: hitMark,
       tickVignettes: tickVignettes,
       setLowShield: setLowShield,
       fmtTime: fmtTime
