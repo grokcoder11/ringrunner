@@ -1,0 +1,287 @@
+/* Procedural canvas textures — every visual asset is generated at runtime. */
+(function () {
+  'use strict';
+
+  function cnv(w, h) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+  function tex(c, srgb) {
+    var t = new THREE.CanvasTexture(c);
+    if (srgb && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* Soft radial glow — tinted per-sprite/material. The fake-bloom workhorse. */
+  function glowTexture(size) {
+    size = size || 128;
+    var c = cnv(size, size), x = c.getContext('2d');
+    var g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.16)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, size, size);
+    return tex(c, false);
+  }
+
+  /* Banded gas-giant surface (Saturn/Jupiter hybrid, tan + blue-grey like the concept). */
+  function planetTexture() {
+    var W = 1024, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    var stops = [
+      [0.00, '#576575'], [0.05, '#7e8fa3'], [0.11, '#a9b6bd'], [0.17, '#c9b596'],
+      [0.25, '#e9ddc1'], [0.33, '#b3946f'], [0.41, '#86664a'], [0.48, '#dcc9a2'],
+      [0.55, '#f0e4cb'], [0.62, '#bda27e'], [0.69, '#93775a'], [0.75, '#cfc0a4'],
+      [0.81, '#a3b0b8'], [0.89, '#7c8a97'], [1.00, '#576575']
+    ];
+    var g = x.createLinearGradient(0, 0, 0, H);
+    stops.forEach(function (s) { g.addColorStop(s[0], s[1]); });
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+
+    // Horizontal turbulence streaks
+    var i, sx, sy, w, h;
+    for (i = 0; i < 950; i++) {
+      sy = Math.random() * H; w = rnd(50, 320); h = rnd(1, 3.4); sx = Math.random() * W;
+      var light = Math.random() > 0.5;
+      x.fillStyle = light
+        ? 'rgba(255,244,220,' + rnd(0.03, 0.12).toFixed(3) + ')'
+        : 'rgba(38,24,14,' + rnd(0.03, 0.12).toFixed(3) + ')';
+      x.save(); x.translate(sx, sy); x.rotate(rnd(-0.012, 0.012));
+      x.fillRect(-w / 2, -h / 2, w, h); x.restore();
+    }
+    // Storm ovals
+    for (i = 0; i < 8; i++) {
+      sx = Math.random() * W; sy = H * rnd(0.24, 0.74); var r = rnd(14, 52);
+      var rg = x.createRadialGradient(sx, sy, 2, sx, sy, r);
+      rg.addColorStop(0, 'rgba(246,234,210,0.5)');
+      rg.addColorStop(0.6, 'rgba(214,178,132,0.26)');
+      rg.addColorStop(1, 'rgba(214,178,132,0)');
+      x.fillStyle = rg;
+      x.beginPath(); x.ellipse(sx, sy, r * 1.8, r, 0, 0, Math.PI * 2); x.fill();
+    }
+    // Polar darkening
+    var pg = x.createLinearGradient(0, 0, 0, H);
+    pg.addColorStop(0, 'rgba(8,12,18,0.55)');
+    pg.addColorStop(0.14, 'rgba(8,12,18,0)');
+    pg.addColorStop(0.86, 'rgba(8,12,18,0)');
+    pg.addColorStop(1, 'rgba(8,12,18,0.55)');
+    x.fillStyle = pg; x.fillRect(0, 0, W, H);
+    // Grain
+    for (i = 0; i < 2400; i++) {
+      x.fillStyle = 'rgba(' + (Math.random() > 0.5 ? '255,240,210' : '28,18,10') + ',' + rnd(0, 0.07).toFixed(3) + ')';
+      x.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
+    }
+    var t = tex(c, true);
+    t.anisotropy = 4;
+    return t;
+  }
+
+  /* Concentric ring bands drawn on a square canvas (RingGeometry UVs are planar). */
+  function planetRingTexture() {
+    var S = 1024, c = cnv(S, S), x = c.getContext('2d');
+    var shades = ['#d8c6a4', '#b49b78', '#efe3cb', '#9b8465', '#c9b28a', '#8f7a5e', '#e2d2b2'];
+    var r = 246; // inner edge fraction for RingGeometry(520,1080): 520/1080*512 ≈ 246
+    while (r < 508) {
+      var bw = rnd(2.5, 15);
+      if (Math.random() < 0.16) { r += rnd(3, 11); continue; } // Cassini-style gap
+      x.globalAlpha = rnd(0.35, 0.97);
+      x.strokeStyle = shades[(Math.random() * shades.length) | 0];
+      x.lineWidth = bw;
+      x.beginPath(); x.arc(S / 2, S / 2, r + bw / 2, 0, Math.PI * 2); x.stroke();
+      r += bw + rnd(0, 2.5);
+    }
+    x.globalAlpha = 1;
+    // Fine speckle along the bands
+    for (var i = 0; i < 2600; i++) {
+      var a = Math.random() * Math.PI * 2, rr = rnd(248, 508);
+      x.fillStyle = 'rgba(240,226,196,' + rnd(0.05, 0.3).toFixed(3) + ')';
+      x.fillRect(S / 2 + Math.cos(a) * rr, S / 2 + Math.sin(a) * rr, 1.6, 1.6);
+    }
+    var t = tex(c, true);
+    t.anisotropy = 4;
+    return t;
+  }
+
+  /* Nebula sky dome — equirect canvas, BackSide sphere. Amber upper-left, teal right. */
+  function nebulaTexture() {
+    var W = 2048, H = 1024, c = cnv(W, H), x = c.getContext('2d');
+    var base = x.createLinearGradient(0, 0, 0, H);
+    base.addColorStop(0, '#060a14'); base.addColorStop(0.5, '#081423'); base.addColorStop(1, '#04060e');
+    x.fillStyle = base; x.fillRect(0, 0, W, H);
+
+    function cloud(cx, cy, r, color, alpha) {
+      var g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, color.replace('A', String(alpha)));
+      g.addColorStop(0.55, color.replace('A', String(alpha * 0.45)));
+      g.addColorStop(1, color.replace('A', '0'));
+      x.fillStyle = g;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+    var i;
+    // Amber nebula, upper-left region of the sky
+    for (i = 0; i < 46; i++) {
+      cloud(W * 0.16 + rnd(-260, 260), H * 0.16 + rnd(-150, 190), rnd(70, 300),
+        'rgba(255,150,70,A)', rnd(0.05, 0.24));
+    }
+    for (i = 0; i < 16; i++) {
+      cloud(W * 0.16 + rnd(-160, 200), H * 0.16 + rnd(-90, 120), rnd(40, 140),
+        'rgba(255,214,150,A)', rnd(0.1, 0.3));
+    }
+    // Teal nebula, right / lower region
+    for (i = 0; i < 52; i++) {
+      cloud(W * 0.78 + rnd(-380, 380), H * 0.55 + rnd(-260, 300), rnd(80, 340),
+        'rgba(30,190,190,A)', rnd(0.04, 0.2));
+    }
+    for (i = 0; i < 20; i++) {
+      cloud(W * 0.62 + rnd(-300, 300), H * 0.72 + rnd(-200, 200), rnd(50, 180),
+        'rgba(90,220,240,A)', rnd(0.05, 0.18));
+    }
+    // Wrapping puffs so the seam at u=0/1 has no hard edge. Partners SHARE
+    // radius/alpha/offset so tones match across the wrap (independent rnd
+    // left a visible brightness step at the seam).
+    for (i = 0; i < 22; i++) {
+      var cy2 = rnd(60, H - 60), col = Math.random() > 0.5 ? 'rgba(40,180,190,A)' : 'rgba(255,160,80,A)';
+      var pairR = rnd(60, 200), pairA = rnd(0.05, 0.16), pairOff = rnd(0, 90);
+      cloud(-20 + pairOff, cy2, pairR, col, pairA);
+      cloud(W + 20 - pairOff, cy2, pairR, col, pairA);
+    }
+    // Dark dust lanes (subtractive feel via near-black translucent blobs)
+    for (i = 0; i < 26; i++) {
+      cloud(Math.random() * W, Math.random() * H, rnd(90, 280), 'rgba(2,4,8,A)', rnd(0.12, 0.3));
+    }
+    // Bright star cores baked into the sky (plus 3D points layer on top).
+    // Keep sky stars subtle — the 3D points layer carries the sparkle.
+    for (i = 0; i < 900; i++) {
+      var sx = Math.random() * W, sy = Math.random() * H, sr = rnd(0.4, 1.4);
+      x.fillStyle = 'rgba(220,238,255,' + rnd(0.2, 0.65).toFixed(2) + ')';
+      x.beginPath(); x.arc(sx, sy, sr, 0, Math.PI * 2); x.fill();
+      // (Cross arms deleted: at sky distance they read as plus-signs. The 3D
+      // points layer + glow sprites carry the sparkle now.)
+    }
+    // Seam post-pass: blend left/right edges so the equirect wrap is invisible.
+    var blend = 90;
+    var leftData = x.getImageData(0, 0, blend, H);
+    var rightData = x.getImageData(W - blend, 0, blend, H);
+    var ld = leftData.data, rd = rightData.data;
+    for (var yy = 0; yy < H; yy++) {
+      for (var xx = 0; xx < blend; xx++) {
+        var f = xx / blend; // 0 at edge -> 1 inward
+        var li = ((yy * blend) + xx) * 4;
+        var ri = ((yy * blend) + xx) * 4;
+        for (var ch = 0; ch < 3; ch++) {
+          var lv = ld[li + ch], rv = rd[ri + ch];
+          var mid = (lv + rv) * 0.5;
+          ld[li + ch] = Math.round(mid + (lv - mid) * f);
+          rd[ri + ch] = Math.round(mid + (rv - mid) * f);
+        }
+      }
+    }
+    x.putImageData(leftData, 0, 0);
+    x.putImageData(rightData, W - blend, 0);
+    var t = tex(c, true);
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }
+
+  /* Icosahedron vertex-noise displacement — deterministic per-vertex noise. */
+  function asteroidGeometry(seed) {
+    var geo = new THREE.IcosahedronGeometry(1, 1);
+    var pos = geo.attributes.position;
+    var v = new THREE.Vector3();
+    function n3(p) {
+      return Math.sin(p.x * 5.1 + seed) * 0.35 +
+        Math.sin(p.y * 6.7 + seed * 1.7) * 0.3 +
+        Math.sin(p.z * 4.3 + seed * 2.9) * 0.35 +
+        Math.sin((p.x + p.y) * 9.1 + seed * 0.6) * 0.18 +
+        Math.cos((p.y - p.z) * 7.3 + seed) * 0.16;
+    }
+    for (var i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      var n = v.clone().normalize();
+      var d = 1 + n3(n) * 0.42;
+      v.multiplyScalar(d);
+      pos.setXYZ(i, v.x, v.y * 0.82, v.z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function rockTexture() {
+    var W = 512, H = 256, c = cnv(W, H), x = c.getContext('2d');
+    x.fillStyle = '#6f6259'; x.fillRect(0, 0, W, H);
+    var i;
+    for (i = 0; i < 2600; i++) {
+      var shades = ['#57493f', '#857768', '#94826d', '#463a33'];
+      x.fillStyle = shades[(Math.random() * 4) | 0];
+      x.globalAlpha = rnd(0.15, 0.6);
+      var rx = Math.random() * W, ry = Math.random() * H, rr = rnd(2, 16);
+      x.beginPath(); x.ellipse(rx, ry, rr, rr * rnd(0.4, 0.9), Math.random() * 3, 0, Math.PI * 2); x.fill();
+    }
+    x.globalAlpha = 1;
+    x.strokeStyle = 'rgba(22,16,12,0.55)'; x.lineWidth = 1.4;
+    for (i = 0; i < 40; i++) {
+      var px = Math.random() * W, py = Math.random() * H;
+      x.beginPath(); x.moveTo(px, py);
+      for (var s = 0; s < 5; s++) { px += rnd(-26, 26); py += rnd(-14, 14); x.lineTo(px, py); }
+      x.stroke();
+    }
+    for (i = 0; i < 26; i++) {
+      var cx = Math.random() * W, cy = Math.random() * H, cr = rnd(5, 20);
+      x.fillStyle = 'rgba(30,24,19,0.45)';
+      x.beginPath(); x.arc(cx, cy, cr, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(190,170,145,0.5)'; x.lineWidth = 2;
+      x.beginPath(); x.arc(cx - 1, cy - 1, cr, Math.PI * 0.9, Math.PI * 1.9); x.stroke();
+    }
+    return tex(c, true);
+  }
+
+  /* Fighter hull: light grey paneling, dark intakes, orange accents, decals. */
+  function hullTexture() {
+    var W = 512, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, '#8d9399'); g.addColorStop(0.28, '#c3c9cd');
+    g.addColorStop(0.5, '#aab1b6'); g.addColorStop(0.72, '#c9ced1'); g.addColorStop(1, '#878e94');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var i;
+    x.strokeStyle = 'rgba(18,24,32,0.85)'; x.lineWidth = 3;
+    for (i = 1; i < 8; i++) {
+      x.beginPath(); x.moveTo(0, (H / 8) * i); x.lineTo(W, (H / 8) * i); x.stroke();
+      x.beginPath(); x.moveTo((W / 8) * i, 0); x.lineTo((W / 8) * i, H); x.stroke();
+    }
+    x.fillStyle = 'rgba(40,46,54,0.65)';
+    for (i = 0; i < 320; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    for (i = 0; i < 60; i++) {
+      x.fillStyle = 'rgba(52,48,44,' + rnd(0.05, 0.2).toFixed(2) + ')';
+      x.fillRect(Math.random() * W, Math.random() * H, rnd(14, 90), rnd(2, 7));
+    }
+    // (Orange accent bands removed in the R2 art pass — they smeared salmon
+    // across the extruded wings. Accent color now lives on tip caps/fins.)
+    x.fillStyle = '#15181c';
+    x.fillRect(W * 0.30, H * 0.40, W * 0.14, H * 0.20);
+    x.fillRect(W * 0.56, H * 0.40, W * 0.14, H * 0.20);
+    x.fillStyle = 'rgba(120,140,160,0.5)';
+    for (i = 0; i < 6; i++) {
+      x.fillRect(W * 0.302, H * (0.42 + i * 0.032), W * 0.136, 3);
+      x.fillRect(W * 0.562, H * (0.42 + i * 0.032), W * 0.136, 3);
+    }
+    x.fillStyle = '#2b3a4a';
+    x.fillRect(W * 0.08, H * 0.12, 64, 22);
+    x.fillStyle = '#e8eef2'; x.font = 'bold 17px monospace';
+    x.fillText('RR-07', W * 0.09, H * 0.12 + 16);
+    return tex(c, true);
+  }
+
+  window.RRTex = {
+    glow: glowTexture,
+    planet: planetTexture,
+    planetRing: planetRingTexture,
+    nebula: nebulaTexture,
+    rock: rockTexture,
+    hull: hullTexture,
+    asteroidGeometry: asteroidGeometry
+  };
+})();
