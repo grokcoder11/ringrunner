@@ -133,12 +133,23 @@ async function main() {
   const hullMBefore = await evl('window.__RR.enemies[' + eid2 + '].hull');
   const ammoBefore = lk.missileAmmo;
   await key('KeyD', true);
-  await sleep(500);
-  const mid = await snap();
+  // Poll instead of fixed sleep (roundG harness fix): a locked missile
+  // triggers the target's 0.9s break-turn evasion; at ~9fps headless sim
+  // the flight takes far longer than 3.5s wall. Wait for impact
+  // (hull drop or missile gone) up to 40s wall.
+  let mid = await snap();
+  const mT0 = Date.now();
+  while (mid.activeMissiles < 1 && Date.now() - mT0 < 15000) { await sleep(250); mid = await snap(); }
   await key('KeyD', false);
-  await sleep(3500); // missile flight + proximity fuze
+  let hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
+  const fT0 = Date.now();
+  while (hullMAfter >= hullMBefore && Date.now() - fT0 < 40000) {
+    await sleep(400);
+    const sNow = await snap();
+    if (sNow.activeMissiles === 0 && hullMAfter >= hullMBefore) break; // missile expended without hit
+    hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
+  }
   const aft = await snap();
-  const hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
   await evl('window.__RR.unpinEnemy(' + eid2 + ')');
   verdict('missile-d-lock-fire', lk.lockState === 'locked' && lk.lockTargetId === eid2, 'lockState=' + lk.lockState + ' lockTargetId=' + lk.lockTargetId + ' want=' + eid2);
   verdict('missile-d-ammo-cd', mid.missileAmmo === ammoBefore - 1 && mid.missilesFired >= 1, 'ammo ' + ammoBefore + '->' + mid.missileAmmo + ' cd@mid=' + mid.missileCd.toFixed(2) + ' activeMissiles@mid=' + mid.activeMissiles);

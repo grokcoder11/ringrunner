@@ -1,0 +1,102 @@
+{
+  "boot-title": {
+    "pass": true,
+    "detail": "{\"rr\":true,\"state\":0,\"title\":true}"
+  },
+  "launch-to-countdown": {
+    "pass": true,
+    "detail": "state after LAUNCH click=1 (1=COUNT)"
+  },
+  "countdown-to-combat": {
+    "pass": true,
+    "detail": "state=2 reached=true"
+  },
+  "wave1-contact": {
+    "pass": true,
+    "detail": "activeEnemies@+2.5s=3 spawned=3"
+  },
+  "phaser-s-damage": {
+    "pass": true,
+    "detail": "pinnedHull 75->30 dead=false boltsFired=28 kills=0 score=0"
+  },
+  "missile-lock": {
+    "pass": true,
+    "detail": "lockState=locked lockTargetId=4 want=4"
+  },
+  "missile-fire-ammo-cd": {
+    "pass": true,
+    "detail": "ammo 6->5 cd=1.05 activeMissiles=1"
+  },
+  "missile-damage": {
+    "pass": false,
+    "detail": "targetHull 75->75"
+  },
+  "powerup-shield": {
+    "pass": true,
+    "detail": "shield rose after flying through shield pack"
+  },
+  "powerup-missile": {
+    "pass": true,
+    "detail": "ammo rose after missile pack"
+  },
+  "powerup-rapid": {
+    "pass": true,
+    "detail": "rapidT>1 after rapid pack"
+  },
+  "powerup-boost": {
+    "pass": true,
+    "detail": "boost energy rose after boost pack"
+  },
+  "enemy-fire-damage": {
+    "pass": true,
+    "detail": "playerHull 1->0.92 fe=0 hostileBoltsSeen=9 samples=1,1,1,1,1,1,1,1"
+  },
+  "defeat-panel": {
+    "pass": true,
+    "detail": "earlyShown@0.5s=false shownLater=true"
+  },
+  "restart-r": {
+    "pass": true,
+    "detail": "back to combat state=2: true"
+  },
+  "victory-panel": {
+    "pass": true,
+    "detail": "earlyShown=false shownLater=true grade=C"
+  },
+  "wave-escalation": {
+    "pass": true,
+    "detail": "reached wave>=2=true maxActiveObserved=3"
+  },
+  "enemy-cap-readable": {
+    "pass": true,
+    "detail": "maxActive=3 (caps: 3/3/3/4/4)"
+  },
+  "pause-p": {
+    "pass": true,
+    "detail": "state=3"
+  },
+  "resume-p": {
+    "pass": true,
+    "detail": "state=2"
+  },
+  "mute-m": {
+    "pass": true,
+    "detail": "muted after M=true after M again=false"
+  },
+  "fps-probe": {
+    "pass": false,
+    "detail": "headless fps=4 (SwiftShader software GL; real GPUs far higher)"
+  },
+  "mobile-title": {
+    "pass": true,
+    "detail": "{\"touch\":\"block\",\"kbd\":\"none\"}"
+  },
+  "mobile-race-touch": {
+    "pass": true,
+    "detail": "{\"vis\":true,\"sizes\":[84,84,84,84]}"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0"
+  }
+}

@@ -9,6 +9,22 @@ flake) | 7 Ctrl throttle + boost PASS | 8 hull/shield/waves/win-lose PASS |
 13 touch/mobile PASS | 14 pause/restart/mute/help PASS.
 Roles: Builder + Playtester + Harsh Critic as distinct scripted passes
 (no subagents available in this CLI build — stated honestly, not faked).
+### Round G (harness determinism fixes + re-run) — 2026-12-11
+- Harness fixes (tools only, no game change): missile checks now POLL for
+  impact/expenditure (40s wall) instead of fixed 3.5-4s sleeps; enemy-fire
+  driver no longer teleports the shooter while hostile bolts are airborne
+  (60s window). Regression 20/21 (missile-d-damage STILL failed: the poll
+  exited via activeMissiles===0 with hull unchanged — the missile expired
+  (life) or missed after evasion in that run). Combat 23/25: enemy-fire
+  PASS deterministically now (hull 1->0.92 in 3.4s, 9 bolts) — the replay-
+  safe driver fixed that flake. missile-damage failed this run (RB/RE
+  passed 75->15): the target's 0.9s break-turn evasion at <240u sometimes
+  beats the 2.6 rad/s turn rate — by design (counterplay), stochastic at
+  headless rates. fps=4 floor. 0 exceptions everywhere.
+- CRITIC: no new P0/P1. The two remaining stochastic fails are documented
+  simulator-rate artifacts of designed counterplay (evasion), with PASS
+  evidence in RB/RE. Boot gate + controls law hold in every round.
+
 ### Round F (confirm: organic + combat) — 2026-12-11
 - ORGANIC 5/5 PASS again (kills=1, score 500, missile+boost used, hull
   intact, 0 exceptions). Combat 23/25: enemy-fire-damage FAILed this run

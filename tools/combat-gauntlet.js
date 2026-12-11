@@ -132,13 +132,22 @@ async function main() {
   const hullMBefore = await evl('window.__RR.enemies[' + mid2 + '].hull');
   const ammoBefore = lk.missileAmmo;
   await key('KeyD', true);
-  await sleep(500);
-  const midSnap = await snap();
+  // Poll for airborne missile instead of fixed sleeps (roundG harness fix:
+  // target break-turn evasion + ~9fps sim makes fixed 4s waits flaky).
+  let midSnap = await snap();
+  const mT0 = Date.now();
+  while (midSnap.activeMissiles < 1 && Date.now() - mT0 < 15000) { await sleep(250); midSnap = await snap(); }
   await shot('06-missile.png');
   await key('KeyD', false);
   verdict('missile-fire-ammo-cd', midSnap.missileAmmo === ammoBefore - 1 && midSnap.missileCd > 0.2 && midSnap.activeMissiles >= 1, 'ammo ' + ammoBefore + '->' + midSnap.missileAmmo + ' cd=' + midSnap.missileCd.toFixed(2) + ' activeMissiles=' + midSnap.activeMissiles);
-  await sleep(4000);
-  const hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+  let hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+  const fT0 = Date.now();
+  while (hullMAfter >= hullMBefore && Date.now() - fT0 < 40000) {
+    await sleep(400);
+    const sNow = await snap();
+    if (sNow.activeMissiles === 0 && hullMAfter >= hullMBefore) break;
+    hullMAfter = await evl('window.__RR.enemies[' + mid2 + '].hull');
+  }
   await evl('window.__RR.unpinEnemy(' + mid2 + ')');
   verdict('missile-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter);
   await shot('07-explosion2.png');
@@ -190,10 +199,14 @@ async function main() {
   const hurtT0 = Date.now();
   const hullLog = [];
   let hostileBoltsSeen = 0;
-  while (Date.now() - hurtT0 < 40000) {
+  while (Date.now() - hurtT0 < 60000) {
     await sleep(300);
-    // Reposition only (pos/vel/quat) — preserves telegraph/burst/fireCd.
-    await evl('window.__RR.repinEnemy(' + fe + ',300,0,0)').catch(()=>{});
+    // Do NOT teleport while hostile bolts are in flight (roundG fix): a
+    // repin re-aims the shooter mid-flight and the in-flight bolts were
+    // aimed at the old geometry. Only reposition when no hostile bolt is
+    // airborne, so each burst gets a clean, fair shot at the player.
+    const hb0 = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : 0').catch(()=>0);
+    if (hb0 === 0) await evl('window.__RR.repinEnemy(' + fe + ',300,0,0)').catch(()=>{});
     const hb = await evl('window.__RR.bolts ? window.__RR.bolts.filter(function(b){return b.hostile}).length : -1').catch(()=>-1);
     if (hb > hostileBoltsSeen) hostileBoltsSeen = hb;
     const hNow = await evl('window.__RR.hull');

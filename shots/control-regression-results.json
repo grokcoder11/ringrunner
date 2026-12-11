@@ -1,23 +1,23 @@
 {
   "ctl-left": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-428 climb B=73 A=66 (Up must rise) modelTopVsScreenRight B=0 A=-353 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=66 (Up must rise) modelTopVsScreenRight B=0 A=-339 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=478 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-153 A=324 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=479 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-147 A=323 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=17 climb B=81 A=700 (Up must rise) modelTopVsScreenRight B=52 A=-14 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=28 climb B=85 A=686 (Up must rise) modelTopVsScreenRight B=86 A=-22 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=37 A=-742 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=38 A=-568 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
-    "detail": "enemyHull 75->57 boltsFired=12 activeBolts@after=19"
+    "detail": "enemyHull 75->57 boltsFired=14 activeBolts@after=16"
   },
   "missile-d-lock-fire": {
     "pass": true,
@@ -25,7 +25,7 @@
   },
   "missile-d-ammo-cd": {
     "pass": true,
-    "detail": "ammo 6->5 cd@mid=1.00 activeMissiles@mid=1"
+    "detail": "ammo 6->5 cd@mid=1.05 activeMissiles@mid=1"
   },
   "missile-d-damage": {
     "pass": false,
@@ -57,11 +57,11 @@
   },
   "throttle-endpoint-loop": {
     "pass": true,
-    "detail": "reversedWhileHolding=true thr=206.6 dir=-1 dirAfterRelease=1"
+    "detail": "reversedWhileHolding=true thr=207.8 dir=-1 dirAfterRelease=1"
   },
   "boost-space-1p6": {
     "pass": true,
-    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.8"
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.6"
   },
   "boost-release-returns": {
     "pass": true,
