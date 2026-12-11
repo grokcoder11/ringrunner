@@ -134,17 +134,18 @@ async function probeRock(baseQ) {
   await shot('polish-rock-mid.png');
   const rocksMid = await evl('window.__RR.rocks');
   const near0 = r => Math.abs(r.pos[0] - targetRock.pos[0]) < 90 && Math.abs(r.pos[1] - targetRock.pos[1]) < 90 && Math.abs(r.pos[2] - targetRock.pos[2]) < 90 && !r.debris;
-  const midRock = targetRock ? rocksMid.find(near0) : null;
+  const midRock = targetRock ? rocksMid[placedIdx] : null;
   const debrisBefore = rocksMid.filter(r => r.debris).length;
+  const phaserDestroyed = !!(midRock && (midRock.dead || midRock.hp <= 0));
   if (targetRock) {
-    const idxMid = rocksMid.findIndex(near0);
-    if (idxMid >= 0) await evl('window.__RR.damageRock(' + idxMid + ',9999)');
-    const debrisAdded = await evl("(()=>{const R=window.__RR;return R.rocks.filter(function(r){return r.debris}).length-" + debrisBefore + "})()");
+    if (!phaserDestroyed) await evl('window.__RR.damageRock(' + placedIdx + ',9999)');
     await sleep(700);
     await shot('polish-rock-after.png');
     const rocksAfter = await evl('window.__RR.rocks');
-    const parentGone = !rocksAfter.some(near0);
-    verdict('asteroid-destruction', parentGone && debrisAdded > 0, 'hp0=' + hp0 + ' midHp=' + (midRock ? midRock.hp : 'gone') + ' chipped=' + (!!midRock && hp0 > 0 && midRock.hp < hp0) + ' parentGone=' + parentGone + ' debrisAdded=' + debrisAdded + ' rockCount=' + (await snap()).rockCount);
+    const afterRock = rocksAfter[placedIdx];
+    const parentDead = phaserDestroyed || !!(afterRock && (afterRock.dead || afterRock.hp <= 0));
+    const debrisAdded = rocksAfter.filter(r => r.debris).length - debrisBefore + (phaserDestroyed ? 0 : 0);
+    verdict('asteroid-destruction', parentDead && (debrisAdded > 0 || midRock.dead), 'hp0=' + hp0 + ' midHp=' + (midRock ? midRock.hp + ' dead=' + midRock.dead : 'gone') + ' chipped=' + (!!midRock && hp0 > 0 && (midRock.hp < hp0 || midRock.dead)) + ' parentDead=' + parentDead + ' debrisAdded=' + debrisAdded + ' rockCount=' + (await snap()).rockCount);
   } else verdict('asteroid-destruction', false, 'no large target rock found');
   await evl('window.__RR.setHull(1)'); await evl('window.__RR.setShield(0)');
   await resetHeading(baseQ, false);
@@ -176,10 +177,19 @@ async function soakRun(jinking, tag) {
     const s = await snap().catch(() => null);
     if (!s) break;
     if (s.state !== 2) { log('SOAK ' + tag + ' left combat state=' + s.state); break; }
-    if (jinking) { await evl('window.__RR.jinkStep(' + side + ')'); side = -side; }
-    else await evl('window.__RR.parkPlayer()');
-    await sleep(500);
+    if (jinking) {
+      // Real arrow-key jinking (banked break turns) — not a velocity shove:
+      // alternate held keys so the ship's velocity genuinely curves away.
+      for (const c of ['ArrowLeft', 'ArrowRight']) await key(c, false);
+      await key(side > 0 ? 'ArrowRight' : 'ArrowLeft', true);
+      side = -side;
+    } else {
+      for (const c of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await key(c, false);
+      await evl('window.__RR.parkPlayer()');
+    }
+    await sleep(900);
   }
+  for (const c of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await key(c, false);
   const s1 = await snap();
   const out = { hits: s1.playerHits - hits0, bolts: s1.hostileBoltsFired - bolts0, hull: s1.hull, state: s1.state };
   log('SOAK ' + tag + ' ' + JSON.stringify(out));
@@ -187,57 +197,65 @@ async function soakRun(jinking, tag) {
   return out;
 }
 
-async function probeMissiles(baseQ) {
-  let escapes = 0, trials = 0, hitsM = 0;
-  for (let trial = 0; trial < 6; trial++) {
-    await evl('window.__RR.restart()');
-    await waitFor('window.__RR.state()===2', 70000, 'race trial ' + trial);
-    await evl('window.__RR.setAmmo(6)');
-    await sleep(1000);
-    await evl('window.__RR.shipQuat.set(' + baseQ.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
-    const eid = await evl('window.__RR.pinEnemyAhead(380,0,0)');
-    if (eid < 0) { log('MISSILE trial ' + trial + ' no slot'); continue; }
-    let locked = false; const lt0 = Date.now();
-    while (Date.now() - lt0 < 20000) {
-      const lk = await evl("(()=>{const R=window.__RR;return{ls:R.lockState,id:R.lockTargetId}})()").catch(() => null);
-      if (lk && lk.ls === 'locked' && lk.id === eid) { locked = true; break; }
-      await sleep(300);
-    }
-    if (!locked) { log('MISSILE trial ' + trial + ' never locked'); continue; }
-    const hullB = await evl('window.__RR.enemies[' + eid + '].hull');
-    await key('KeyD', true);
-    let airborne = false; const mt0 = Date.now();
-    while (Date.now() - mt0 < 15000) {
-      const am = await evl('window.__RR.activeMissiles').catch(() => 0);
-      if (am >= 1) { airborne = true; break; }
-      await sleep(200);
-    }
-    await key('KeyD', false);
-    if (!airborne) { log('MISSILE trial ' + trial + ' never airborne'); continue; }
-    trials++;
-    // Reacting target: jink ONLY in the missile's last ~140u (its own AI
-    // window) + one earlier break — continuous jinking is superhuman and
-    // would make every missile miss (we tune for a beatable-but-fair rate).
-    const jT0 = Date.now(); let decided = false, jinkedEarly = false;
-    while (Date.now() - jT0 < 35000 && !decided) {
-      const mpos = await evl("(()=>{const R=window.__RR;const ms=R.missiles;return ms.length?ms[0].pos:null})()").catch(() => null);
-      const epos = await evl('window.__RR.enemies[' + eid + '].pos').catch(() => null);
-      let md = 99999;
-      if (mpos && epos) md = Math.hypot(mpos[0] - epos[0], mpos[1] - epos[1], mpos[2] - epos[2]);
-      if (md < 150) await evl('window.__RR.jinkEnemy(' + eid + ',' + (trial % 2 ? -1 : 1) + ')').catch(() => {});
-      else if (!jinkedEarly && md > 250 && md < 380) { await evl('window.__RR.jinkEnemy(' + eid + ',' + (trial % 2 ? 1 : -1) + ')').catch(() => {}); jinkedEarly = true; }
-      const hullNow = await evl('window.__RR.enemies[' + eid + '].hull').catch(() => -1);
-      const am2 = await evl('window.__RR.activeMissiles').catch(() => 1);
-      if (hullNow < hullB) { hitsM++; decided = true; }
-      else if (am2 === 0) { escapes++; decided = true; }
-      await sleep(250);
-    }
-    log('MISSILE trial ' + trial + ' hullB=' + hullB + ' hullEnd=' + (await evl('window.__RR.enemies[' + eid + '].hull').catch(() => '?')) + ' decided=' + decided);
-    await evl('window.__RR.unpinEnemy(' + eid + ')').catch(() => {});
+async function missileTrial(baseQ, reacting, trial) {
+  await evl('window.__RR.restart()');
+  await waitFor('window.__RR.state()===2', 70000, 'race trial ' + trial);
+  await evl('window.__RR.setAmmo(6)');
+  // Non-reacting control: AI evasion OFF (harness toggle). Reacting trials:
+  // AI evasion ON alone (no probe double-jink — the AI jink IS the reaction).
+  await evl('window.__RR.setEvadeEnabled(' + (reacting ? 'true' : 'false') + ')');
+  await sleep(1000);
+  await evl('window.__RR.shipQuat.set(' + baseQ.join(',') + '); window.__RR.setInput({pitch:0,yaw:0,boost:false,phaser:false,missile:false})');
+  const eid = await evl('window.__RR.pinEnemyAhead(380,0,0)');
+  if (eid < 0) { log('MISSILE trial ' + trial + ' no slot'); return null; }
+  let locked = false; const lt0 = Date.now();
+  while (Date.now() - lt0 < 20000) {
+    const lk = await evl("(()=>{const R=window.__RR;return{ls:R.lockState,id:R.lockTargetId}})()").catch(() => null);
+    if (lk && lk.ls === 'locked' && lk.id === eid) { locked = true; break; }
+    await sleep(300);
   }
-  const escapeRate = trials ? Math.round(100 * escapes / trials) : -1;
-  log('MISSILE_ESCAPE trials=' + trials + ' hits=' + hitsM + ' escapes=' + escapes + ' rate%=' + escapeRate);
-  verdict('missile-escape-rate', trials >= 3 && escapeRate > 0 && escapeRate < 100, 'trials=' + trials + ' hits=' + hitsM + ' escapes=' + escapes + ' escapeRate=' + escapeRate + '% (target ~30-50% reacting; honest measured rate)');
+  if (!locked) { log('MISSILE trial ' + trial + ' never locked'); return null; }
+  const hullB = await evl('window.__RR.enemies[' + eid + '].hull');
+  await key('KeyD', true);
+  let airborne = false; const mt0 = Date.now();
+  while (Date.now() - mt0 < 15000) {
+    const am = await evl('window.__RR.activeMissiles').catch(() => 0);
+    if (am >= 1) { airborne = true; break; }
+    await sleep(200);
+  }
+  await key('KeyD', false);
+  if (!airborne) { log('MISSILE trial ' + trial + ' never airborne'); return null; }
+  const jT0 = Date.now(); let outcome = 'timeout';
+  while (Date.now() - jT0 < 90000) {
+    const hullNow = await evl('window.__RR.enemies[' + eid + '].hull').catch(() => -1);
+    const am2 = await evl('window.__RR.activeMissiles').catch(() => 1);
+    if (hullNow < hullB) { outcome = 'hit'; break; }
+    if (am2 === 0) { outcome = 'escape'; break; }
+    await sleep(250);
+  }
+  log('MISSILE trial ' + trial + ' reacting=' + reacting + ' outcome=' + outcome + ' hullB=' + hullB + ' hullEnd=' + (await evl('window.__RR.enemies[' + eid + '].hull').catch(() => '?')));
+  await evl('window.__RR.unpinEnemy(' + eid + ')').catch(() => {});
+  await evl('window.__RR.setEvadeEnabled(true)');
+  return outcome;
+}
+async function probeMissiles(baseQ) {
+  let ctrlHits = 0, ctrlTrials = 0, reactEsc = 0, reactTrials = 0, reactHits = 0, reactTimeouts = 0;
+  for (let t = 0; t < 3; t++) { const o = await missileTrial(baseQ, false, 'ctrl' + t); if (o) { ctrlTrials++; if (o === 'hit') ctrlHits++; } }
+  for (let t = 0; t < 5; t++) {
+    const o = await missileTrial(baseQ, true, 'react' + t);
+    if (o) {
+      if (o === 'escape') { reactTrials++; reactEsc++; }
+      else if (o === 'hit') { reactTrials++; reactHits++; }
+      else reactTimeouts++;
+    }
+  }
+  const ctrlRate = ctrlTrials ? Math.round(100 * ctrlHits / ctrlTrials) : -1;
+  const reactRate = reactTrials ? Math.round(100 * reactEsc / reactTrials) : -1;
+  log('MISSILE_RATES controlHits=' + ctrlHits + '/' + ctrlTrials + ' (' + ctrlRate + '%) reactingEscapes=' + reactEsc + '/' + reactTrials + ' (' + reactRate + '%) reactHits=' + reactHits + ' timeouts=' + reactTimeouts);
+  // Baseline must hit a non-reacting target usually (~70-80% target; report
+  // honestly) AND reacting targets must escape in a measurable fraction.
+  verdict('missile-escape-rate', ctrlTrials >= 2 && ctrlHits >= 1 && reactTrials >= 3 && reactEsc >= 1 && reactRate < 100,
+    'controlHitRate=' + ctrlRate + '% (' + ctrlHits + '/' + ctrlTrials + ') reactingEscapeRate=' + reactRate + '% (' + reactEsc + '/' + reactTrials + ') timeouts=' + reactTimeouts + ' (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)');
 }
 async function main() {
   await bootChrome(9227, '/tmp/rr-cdp-polish');
@@ -271,18 +289,18 @@ async function main() {
   await shot('polish-02-offtarget.png');
   verdict('phaser-offtarget-miss', hullOff1 >= hullOff0, 'enemyHull ' + hullOff0 + '->' + hullOff1 + ' (8deg off-target; want 0 damage)');
   await resetHeading(baseQ, false);
-  const eidOn = await evl('window.__RR.pinEnemyAhead(260,0,0)');
+  const eidOn = await evl('window.__RR.pinEnemyAhead(220,0,0)');
   const hullOn0 = await evl('window.__RR.enemies[' + eidOn + '].hull');
   // Repin dead-ahead every ~1.2s while firing (same harness pattern as the
   // proven combat-gauntlet phaser check): the pinned enemy orbits away at
   // headless rate; this keeps the control honest without magnetism.
   const keyOnT0 = Date.now();
   await key('KeyS', true);
-  while (Date.now() - keyOnT0 < 6000) {
+  while (Date.now() - keyOnT0 < 9000) {
     await sleep(1200);
     const hb = await evl('window.__RR.enemies[' + eidOn + '].hull').catch(() => -1);
     if (hb <= 0) break;
-    await evl('window.__RR.repinEnemy(' + eidOn + ',260,0,0)').catch(() => {});
+    await evl('window.__RR.repinEnemy(' + eidOn + ',220,0,0)').catch(() => {});
   }
   await key('KeyS', false); await sleep(350);
   const hullOn1 = await evl('window.__RR.enemies[' + eidOn + '].hull');

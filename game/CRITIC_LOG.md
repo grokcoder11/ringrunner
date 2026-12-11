@@ -47,6 +47,24 @@ passes (no subagents in this CLI build).
   index + repinRockAhead; missile trials jink only in last-140u window;
   soak placement closer (300/340u). Re-run as Round 3.
 
+### Round 3 (polish re-run) + Round 4 — 2026-12-11
+- R3: 18/19 PASS. Exceptions ZERO (P0 fixed). Soak stationary 4 hits vs
+  jinking 0 PASS. Missile escape 33% measured (2 decided escapes/6, 0 hits,
+  4 undecided timeouts at slow sim). Only FAIL: asteroid-destruction
+  ("no large target rock found" — placedIdx was RAW index, rocks list is
+  non-far filtered; FIXED during run).
+- R4: 15/19. Rock: phaser DID chip+destroy (midHp=-2, chipped=true) but
+  probe accounting compared stale positions -> FAIL is harness, game proven.
+  Missile 5/5 escapes (probe jinkEnemy + AI jink stacked = double reaction;
+  game retuned: turn 2.6 rad/s, lead 0.6, AI jink <120u/+45). Soak jinking
+  3 hits vs stationary 2 (jinkStep velocity-shove fights velVec lerp — probe
+  now uses real held arrow keys). On-target phaser flaked (pin 220 + 9s window).
+- R5 fixes (in flight): missile trials split control (evade OFF via new
+  __RR.setEvadeEnabled) vs reacting (AI jink only); rock verdict by dead/hp
+  flag at placed index; soak real-key jinking. Critic stills R3: title
+  SETTINGS panel clean (both toggles OFF, F row present); flip-50 shows
+  inverted ship mid-pitch, "FLIP — TURNING…", VEL 76 dipping, HUD intact.
+
 
 ## FRESH RE-VERIFICATION RUN (this session) — Rounds A/B/C
 

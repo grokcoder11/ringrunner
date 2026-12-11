@@ -29,7 +29,7 @@
     enemyAttackRange: 520, enemyBreakoffHp: 0.35, enemyBurstInterval: 4.2,
     enemyAimErrNear: 0.010, enemyAimErrFar: 0.055, enemyBoltDmgBase: 7,
     phaserHitRadius: 13, boltConvergeDist: 700,
-    missileTurnRate: 2.2, missileSpeedMax: 460, missileFuze: 19, missileWarnRange: 700,
+    missileTurnRate: 2.6, missileSpeedMax: 460, missileFuze: 19, missileWarnRange: 700,
     flipBrakeTime: 0.55, flipTime: 1.5, flipCooldown: 2.5, flipBrakeMin: 26, flipBrakeAccel: 320,
     rockLiveCap: 240, rockDebrisLife: 25, rockScoreSmall: 25, rockSplashRadius: 130,
     nearMissDist: 85, nearMissScore: 50,
@@ -344,6 +344,7 @@
   // Juice state
   var hitstopT = 0, edgeFlashT = 0, streakCount = 0, streakT = 0, lastKillT = -99;
   var nearMissCount = 0, playerHitsTaken = 0, hostileBoltsFired = 0, hostileHits = 0;
+  var evadeEnabled = true; // harness toggle for non-reacting missile trials (default on)
   var lowHullT = 0, missileWarnT = 0, crosshairTickT = 0, flipsStarted = 0;
   var touchFlipBtn = document.getElementById('touchFlip');
 
@@ -724,7 +725,7 @@
       if (!mm.active || !mm.target || mm.target.dead) continue;
       var te = mm.target;
       var md = mm.pos.distanceTo(te.pos);
-      if (te.evadeT <= 0 && md < 140) {
+      if (evadeEnabled && te.evadeT <= 0 && md < 120) {
         _v1.copy(te.pos).sub(mm.pos).normalize();
         _v2.copy(_v1).cross(_upW);
         if (_v2.lengthSq() < 0.01) _v2.set(1, 0, 0);
@@ -732,8 +733,8 @@
         if (Math.random() < 0.5) _v2.multiplyScalar(-1);
         _v2.addScaledVector(_v1, 0.25).normalize();
         te.evadeDir.copy(_v2);
-        te.evadeT = 0.75;
-        te.vel.addScaledVector(_v2, 55); // speed burst out of the jink
+        te.evadeT = 0.6;
+        te.vel.addScaledVector(_v2, 45); // speed burst out of the jink
       }
     }
     for (var i = 0; i < enemies.length; i++) {
@@ -986,9 +987,10 @@
       if (m.target) {
         if (!m.target.active || m.target.dead) m.target = null;
         else {
-          // Reduced lead (0.55) + capped turn rate (2.2 rad/s): a hard
-          // last-moment break turn defeats the missile (polish (c)).
-          _lead.copy(m.target.pos).addScaledVector(m.target.vel, m.pos.distanceTo(m.target.pos) / Math.max(1, m.speed) * 0.55);
+          // Lead 0.60 of intercept + capped turn rate (2.6 rad/s): a hard
+          // last-moment break turn still defeats it (polish (c) baseline,
+          // tuned against measured escape rates in tools/polish-probe.js).
+          _lead.copy(m.target.pos).addScaledVector(m.target.vel, m.pos.distanceTo(m.target.pos) / Math.max(1, m.speed) * 0.6);
           _v2.copy(_lead).sub(m.pos).normalize();
           var maxTurn = TUN.missileTurnRate * dt;
           var ang = _v1.angleTo(_v2);
@@ -2167,6 +2169,8 @@
     TUN: TUN, ST: ST, TOTAL_WAVES: TOTAL_WAVES,
     restart: restartRace, toTitle: toTitle, togglePause: togglePause,
     startFlip: function () { return startFlip(); },
+    setEvadeEnabled: function (on) { evadeEnabled = !!on; return evadeEnabled; },
+    get evadeEnabled() { return evadeEnabled; },
     fireHostileMissileAtPlayer: function () {
       var m = getMissile();
       if (!m) return -1;
@@ -2298,7 +2302,9 @@
       var rock = RRWorld.makeRock(p, R, new THREE.Vector3(0.1, 0.15, 0.08), new THREE.Vector3(0, 0, 0), false, 0);
       if (!rock) return -1;
       asteroids.push(rock);
-      return asteroids.length - 1;
+      // __RR.rocks / damageRock / repinRockAhead index the NON-FAR filtered
+      // list; the placed rock is its last entry (far rocks trail the array).
+      return asteroids.filter(function (a) { return !a.far; }).length - 1;
     },
     repinRockAhead: function (idx, dist) {
       var cand = asteroids.filter(function (a) { return !a.far; });
