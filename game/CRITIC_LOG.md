@@ -9,6 +9,18 @@ flake) | 7 Ctrl throttle + boost PASS | 8 hull/shield/waves/win-lose PASS |
 13 touch/mobile PASS | 14 pause/restart/mute/help PASS.
 Roles: Builder + Playtester + Harsh Critic as distinct scripted passes
 (no subagents available in this CLI build — stated honestly, not faked).
+### Round F (confirm: organic + combat) — 2026-12-11
+- ORGANIC 5/5 PASS again (kills=1, score 500, missile+boost used, hull
+  intact, 0 exceptions). Combat 23/25: enemy-fire-damage FAILed this run
+  despite 11 hostile bolts seen (hull stayed 1.00 — bolts fired but missed
+  under the 300ms reposition cadence at ~9fps; RD/RE PASSed the same check
+  with hull ->0.92/0.95). fps=4 floor again. All else PASS, 0 exceptions.
+- Pattern across rounds: enemy-fire hit is stochastic under headless sim
+  rate because the driver teleports the shooter every poll (breaking bolt
+  travel geometry); the SYSTEM is proven by RD/RE passes + roundD-09 still.
+  No game change warranted — chasing a stochastic headless probe would be
+  overfitting the harness, not the game.
+
 ### Round E (confirm run: combat + pixel + regression) — 2026-12-11
 - Combat 24/25 (only fps-probe=4 headless floor): enemy-fire PASS again
   (hull 1->0.95, 12 hostile bolts), missile-damage PASS (75->15), powerups
