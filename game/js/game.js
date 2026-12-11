@@ -11,7 +11,7 @@
     accel: 90, brakeAccel: 150, boostAccel: 130,
     pitchRate: 1.05, yawRate: 0.85,
     inputSmooth: 10, bankMax: 0.9,
-    camBack: 14.5, camHeight: 3.8, camLag: 7.5, camLookAhead: 30,
+    camBack: 19, camHeight: 4.8, camLag: 7.5, camLookAhead: 30,
     fovBase: 68, fovBoost: 78,
     boostDrain: 27, boostRegen: 3.2,
     boostUnlockAt: 25,
@@ -127,9 +127,9 @@
   function setRingVisual(ring, mode) {
     var m = ring.mesh;
     if (mode === 'next') {
-      m.coreMat.color.setHex(0x7feaff);
+      m.coreMat.color.setHex(0x5fdcff);
       m.glowMat.color.setHex(0x2fd4f0);
-      m.glowMat.opacity = 0.34;
+      m.glowMat.opacity = 0.24;
       m.segMat.color.setHex(0xaef4ff);
     } else if (mode === 'idle') {
       m.coreMat.color.setHex(0x5fb6d8);
@@ -154,9 +154,10 @@
 
   function resetRace() {
     shipPos.copy(course.startPos);
-    // Drive-out heading: aim at ring 1's center (curve u=1/12) so the opening
-    // straight threads ring 0 -> ring 1 wings-level instead of drifting.
-    _v1.copy(course.curve.getPointAt(1 / 12));
+    // Drive-out heading: aim at ring 0's center (curve u=0) so the first gate
+    // sits dead-center at spawn. Aiming at u=1/12 left ring 0 ~25deg off-axis
+    // (Round 7 screenshot), guaranteeing a missed first ring when flying straight.
+    _v1.copy(course.curve.getPointAt(0));
     var m = new THREE.Matrix4().lookAt(shipPos, _v1, new THREE.Vector3(0, 1, 0));
     shipQuat.setFromRotationMatrix(m);
     speed = 0;
@@ -220,12 +221,15 @@
     smInput.pitch += (input.pitch - smInput.pitch) * k;
     smInput.yaw += (input.yaw - smInput.yaw) * k;
 
-    // DIRECTION FIX v2 (user re-report + re-probe): the v1 fix negated yaw the
-    // wrong way (probe veer sign was misread: veer = left-dot of new forward,
-    // positive = turned LEFT) and left pitch untouched, so both axes still felt
-    // inverted. Flip BOTH commanded rotations at the source now: yaw back to +,
-    // pitch negated. Keys, touch drag, and banking share this path.
-    _e.set(-smInput.pitch * TUN.pitchRate * dt, smInput.yaw * TUN.yawRate * dt, 0);
+    // DIRECTION FIX v3 (Round 7 real-key CDP probe, tools/controls-probe.js):
+    // settled empirically AGAINST the camera basis (screenRight = up x camFwd),
+    // not world axes: at spawn the ship flies toward +Z-ish world coords, so
+    // world +X is SCREEN-LEFT (local +X points left). Pre-fix (Euler Y +) the
+    // Left key moved fwd x 0.024 -> +0.319 = veered SCREEN-RIGHT (inverted),
+    // bank top leaning screen-right (outward). The fix negates yaw+bank at the
+    // source so Left turns/banks screen-left. Pitch stick-forward unchanged
+    // (Up fy 0.364 -> ~0, Down climbs) per the user's report.
+    _e.set(-smInput.pitch * TUN.pitchRate * dt, -smInput.yaw * TUN.yawRate * dt, 0);
     _dq.setFromEuler(_e);
     shipQuat.multiply(_dq).normalize();
 
@@ -258,11 +262,9 @@
     }
     if (shake > 0) shake = Math.max(0, shake - dt * TUN.shakeDecay);
 
-    // Visual-only banking: roll INTO the turn. Measured (controls-probe):
-    // +yaw roll tilts the model up-vector toward the turn side (Left key:
-    // ux +0.659 in ctl3) — left wing drops, top leans left. The negated
-    // variant measured ux -0.551 (banking outward) and reads inverted.
-    _dq.setFromAxisAngle(_v3.set(0, 0, 1), smInput.yaw * TUN.bankMax * 0.85);
+    // Visual-only banking: roll INTO the turn. Rz(+t) leans the model top
+    // toward screen-RIGHT at this heading, so a left turn (yaw +1) needs -t.
+    _dq.setFromAxisAngle(_v3.set(0, 0, 1), -smInput.yaw * TUN.bankMax * 0.85);
     shipBuilt.group.position.copy(shipPos);
     shipBuilt.group.quaternion.copy(shipQuat).multiply(_dq);
     var thrust = Math.max(0, Math.min(1, speed / TUN.boostMax));
@@ -310,7 +312,11 @@
       camera.position.copy(camPos);
     }
     camLook.copy(shipPos).addScaledVector(_fwd, TUN.camLookAhead).addScaledVector(_up, 1.2);
-    _v2.set(0, 1, 0).lerp(_up, 0.45).normalize();
+    // World-up camera (no chase roll): banking/turning must not whirl the
+    // horizon. Round 7 screenshots showed the frame rolling ~90deg on a yaw
+    // input because camera.up followed the ship's rolled up-vector.
+    _v2.set(0, 1, 0);
+    if (Math.abs(_fwd.y) > 0.97) _v2.copy(_right).cross(_fwd);
     camera.up.copy(_v2);
     camera.lookAt(camLook);
   }
@@ -547,12 +553,12 @@
     // Slow orbit around the SHIP (rear three-quarter), so the hero fills the
     // frame beside the title panel (panel anchored left; ship right-of-center).
     var a = Math.PI * 0.82 + Math.sin(t * 0.11) * 0.55; // bias behind-left of ship
-    _v1.set(Math.sin(a) * 30, 7 + Math.sin(t * 0.19) * 2.5, Math.cos(a) * 30).add(shipPos);
+    _v1.set(Math.sin(a) * 24, 6 + Math.sin(t * 0.19) * 2.5, Math.cos(a) * 24).add(shipPos);
     camera.position.copy(_v1);
     camera.up.set(0, 1, 0);
     // Aim left of the ship (ship-local -right) so the ship sits right-of-center,
     // clear of the left-anchored title panel.
-    _v2.set(-16, 1.5, 0).applyQuaternion(shipQuat).add(shipPos);
+    _v2.set(-13, 1.5, 0).applyQuaternion(shipQuat).add(shipPos);
     camera.lookAt(_v2.x, _v2.y, _v2.z);
     if (camera.fov !== TUN.fovBase) { camera.fov = TUN.fovBase; camera.updateProjectionMatrix(); }
     shipBuilt.group.position.copy(shipPos);
@@ -728,7 +734,8 @@
     for (var i = 0; i < ev.changedTouches.length; i++) {
       var t = ev.changedTouches[i];
       if (t.identifier === touch.id) {
-        touch.yaw = Math.max(-1, Math.min(1, -(t.clientX - touch.sx) / 90));
+        // Drag right = turn right, drag left = turn left (matches fixed yaw).
+        touch.yaw = Math.max(-1, Math.min(1, (t.clientX - touch.sx) / 90));
         // Drag up = climb (non-inverted, matches keyboard): pitch+ raises nose.
         touch.pitch = Math.max(-1, Math.min(1, -(t.clientY - touch.sy) / 90));
       }

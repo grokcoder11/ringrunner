@@ -1,0 +1,69 @@
+[serve] Ringrunner serving at http://127.0.0.1:8093/
+2026-12-11T02:23:32.905Z server up
+[chrome] [12344:12366:1211/022333.004041:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12371:1211/022333.007031:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[12344:12371:1211/022333.007060:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[12344:12371:1211/022333.007069:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12366:1211/022333.008679:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[12344:12366:1211/022333.008695:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12366:1211/022333.019065:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12366:1211/022333.069758:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12344:1211/022333.374003:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[12344:12344:1211/022333.374132:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[12344:12344:1211/022333.374290:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[chrome] [12344:12366:1211/022333.377087:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[12344:12366:1211/022333.377148:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12344:1211/022333.380798:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[chrome] [12344:12344:1211/022333.511832:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[chrome] [12344:12344:1211/022333.517005:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[12344:12366:1211/022333.517120:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12344:1211/022333.564035:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+[chrome] [12344:12344:1211/022333.586238:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[12344:12366:1211/022333.586846:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12344:1211/022333.632929:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[12344:12366:1211/022333.633019:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[chrome] [12344:12344:1211/022333.670169:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+2026-12-11T02:23:44.934Z BOOT {"rr":true,"state":0,"titleVisible":true,"forward":[0.023775787007346446,0.36388265725488744,0.9311413016837472],"camOffsetLen":0,"titleBtn":true,"bootMs":11062}
+2026-12-11T02:23:44.934Z PASS boot-title {"rr":true,"state":0,"titleVisible":true,"forward":[0.023775787007346446,0.36388265725488744,0.9311413016837472],"camOffsetLen":0,"titleBtn":true,"bootMs":11062}
+2026-12-11T02:23:48.230Z SHOT 01-title.png
+2026-12-11T02:23:48.239Z click #launchBtn {"x":278.796875,"y":401.5,"w":214.4375,"h":53}
+2026-12-11T02:23:50.021Z COUNT {"state":1,"speed":0,"nextRing":0,"shield":1,"boost":1,"score":0,"lap":1,"pos":[-3.3286101810285023,-50.943572015684246,-1280.3597822357247],"fwd":[0.023775787007346446,0.36388265725488744,0.9311413016837472],"up":[-0.009288362094025605,0.9314447980149557,-0.3637640919338908],"right":[-0.9996741660570166,1.734723475976808e-18,0.025525707007024036],"modelUp":[-0.009288362094025605,0.9314447980149557,-0.3637640919338908],"quat":[-0.002363134135783004,0.982631704372971,-0.18512702825243624,-0.01254322799553632],"camOffsetLen":19.5969385364143}
+2026-12-11T02:23:53.485Z SHOT 02-countdown.png
+2026-12-11T02:24:20.914Z RACE0 {"state":2,"speed":0,"nextRing":0,"shield":1,"boost":1,"score":0,"lap":1,"pos":[-3.3286101810285023,-50.943572015684246,-1280.3597822357247],"fwd":[0.023775787007346446,0.36388265725488744,0.9311413016837472],"up":[-0.009288362094025605,0.9314447980149557,-0.3637640919338908],"right":[-0.9996741660570166,1.734723475976808e-18,0.025525707007024036],"modelUp":[-0.009288362094025605,0.9314447980149557,-0.3637640919338908],"quat":[-0.002363134135783004,0.982631704372971,-0.18512702825243624,-0.01254322799553632],"camOffsetLen":19.5969385364143}
+2026-12-11T02:24:22.522Z RACE {"state":2,"speed":13.5,"nextRing":0,"shield":1,"boost":1,"score":0,"lap":1,"pos":[-3.2965128685685845,-50.45233042839015,-1279.1027414784517],"fwd":[0.023775787007346456,0.3638826572548876,0.9311413016837476],"up":[-0.009288362094025608,0.9314447980149562,-0.3637640919338909],"right":[-0.9996741660570168,0,0.02552570700702404],"modelUp":[-0.009288362094025608,0.9314447980149562,-0.3637640919338909],"quat":[-0.0023631341357830044,0.9826317043729712,-0.18512702825243627,-0.012543227995536324],"camOffsetLen":19.596938536414306}
+2026-12-11T02:24:22.522Z PASS race-state state=2 speed@probe=13.5 (headless fps low; speed verified under boost)
+2026-12-11T02:24:22.524Z PASS spawn-heading-ring0 angleToRing0=0deg (want <8)
+2026-12-11T02:24:25.851Z SHOT 03-race-cruise.png
+2026-12-11T02:24:29.946Z SHOT 04-left.png
+2026-12-11T02:24:30.675Z PASS ctl-left fwdB=[0.024,0.364,0.931] fwdA=[-0.274,0.348,0.897] veerVsLeft(plus=left)=296/1000 fyB=364 fyA=348/1000 modelUpRightLean B=0 A=420/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)
+2026-12-11T02:24:35.356Z SHOT 05-right.png
+2026-12-11T02:24:36.087Z PASS ctl-right fwdB=[0.008,0.364,0.931] fwdA=[0.282,0.351,0.893] veerVsLeft(plus=left)=-274/1000 fyB=364 fyA=351/1000 modelUpRightLean B=273 A=-420/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)
+2026-12-11T02:24:40.207Z SHOT 06-up.png
+2026-12-11T02:24:40.954Z PASS ctl-up fwdB=[0.039,0.364,0.931] fwdA=[0.062,0,0.998] veerVsLeft(plus=left)=-22/1000 fyB=364 fyA=0/1000 modelUpRightLean B=-271 A=-10/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)
+2026-12-11T02:24:46.229Z SHOT 07-down.png
+2026-12-11T02:24:46.958Z PASS ctl-down fwdB=[0.024,0.364,0.931] fwdA=[0.02,0.642,0.767] veerVsLeft(plus=left)=0/1000 fyB=364 fyA=642/1000 modelUpRightLean B=-15 A=0/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)
+2026-12-11T02:25:01.550Z SHOT 08-boost.png
+2026-12-11T02:25:01.962Z PASS boost speed@boost=172.5 camOff=19.6
+2026-12-11T02:25:20.460Z PASS ring-pass nr 3->4 score +300
+2026-12-11T02:25:23.729Z SHOT 09-ring.png
+2026-12-11T02:25:24.479Z PAUSE_RACE {"state":3,"speed":62,"nextRing":4,"shield":1,"boost":0.7631000000000031,"score":500,"lap":1,"pos":[470.6249669193182,213.80932399689422,262.0524223774205],"fwd":[-0.3314029409698086,0.1551404299805798,0.930646838334501],"up":[0.052044122785224106,0.9878924268286713,-0.14615047826837826],"right":[-0.9420528116831233,1.6767212618340454e-12,-0.33546460319968463],"modelUp":[0.052044122785224106,0.9878924268286713,-0.14615047826837826],"quat":[0.013243864831561042,0.982419472125616,-0.07667063733912682,0.1697003070202341],"camOffsetLen":19.596938536414306}
+2026-12-11T02:25:24.479Z PASS pause-race state=3
+2026-12-11T02:25:25.431Z PASS resume-race state=2
+2026-12-11T02:25:29.329Z SHOT 10-death-early.png
+2026-12-11T02:25:38.079Z PASS death-panel-delay earlyShown=false lateShown=true
+2026-12-11T02:25:40.809Z SHOT 11-death-panel.png
+2026-12-11T02:26:14.393Z PASS finish-speed-decay finishT probe; panel delayed below
+2026-12-11T02:26:24.745Z PASS finish-panel-delay earlyShown=false lateShown=true grade=A
+2026-12-11T02:26:28.141Z SHOT 12-finish.png
+2026-12-11T02:26:29.193Z PRE_PAUSE_COUNT state=1
+2026-12-11T02:26:29.848Z PAUSE_COUNT from=1
+2026-12-11T02:26:30.601Z PASS pause-count-resume pausedFrom=1 resumedState=1 (COUNT=1)
+[chrome] [12344:12344:1211/022633.049175:ERROR:services/on_device_model/public/cpp/service_client.cc:37] Unexpected on_device_model service disconnect; reason: 1, description: Error loading backend.
+2026-12-11T02:27:13.691Z MOBILE_TITLE {"touchHelpVisible":true,"touchHelpDisplay":"block","kbdHelpDisplay":"none","speedBoxDisplay":"none","coarse":true,"launch":{"x":78,"y":502,"w":214}}
+2026-12-11T02:27:13.691Z PASS mobile-title {"touchHelpVisible":true,"touchHelpDisplay":"block","kbdHelpDisplay":"none","speedBoxDisplay":"none","coarse":true,"launch":{"x":78,"y":502,"w":214}}
+2026-12-11T02:27:16.750Z SHOT 13-mobile-title.png
+2026-12-11T02:27:16.755Z click #launchBtn {"x":184.84375,"y":528.25,"w":214.4375,"h":53}
+2026-12-11T02:27:18.678Z MOBILE_RACE {"touchVisible":true,"boost":{"x":264,"y":590,"w":104,"h":104},"brake":{"x":22,"y":590,"w":104},"barsY":788}
+2026-12-11T02:27:18.678Z PASS mobile-race-touch {"touchVisible":true,"boost":{"x":264,"y":590,"w":104,"h":104},"brake":{"x":22,"y":590,"w":104},"barsY":788}
+2026-12-11T02:27:22.408Z SHOT 14-mobile-race.png
+2026-12-11T02:27:22.408Z PASS console-zero-exceptions exceptions=0 consoleErrors=0 logErrors=0

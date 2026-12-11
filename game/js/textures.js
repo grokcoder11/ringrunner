@@ -84,7 +84,7 @@
   function planetRingTexture() {
     var S = 1024, c = cnv(S, S), x = c.getContext('2d');
     var shades = ['#d8c6a4', '#b49b78', '#efe3cb', '#9b8465', '#c9b28a', '#8f7a5e', '#e2d2b2'];
-    var r = 246; // inner edge fraction for RingGeometry(520,1080): 520/1080*512 ≈ 246
+    var r = 326; // inner edge fraction for RingGeometry(755,1180): 755/1180*512 ≈ 328
     while (r < 508) {
       var bw = rnd(2.5, 15);
       if (Math.random() < 0.16) { r += rnd(3, 11); continue; } // Cassini-style gap
@@ -97,7 +97,7 @@
     x.globalAlpha = 1;
     // Fine speckle along the bands
     for (var i = 0; i < 2600; i++) {
-      var a = Math.random() * Math.PI * 2, rr = rnd(248, 508);
+      var a = Math.random() * Math.PI * 2, rr = rnd(328, 508);
       x.fillStyle = 'rgba(240,226,196,' + rnd(0.05, 0.3).toFixed(3) + ')';
       x.fillRect(S / 2 + Math.cos(a) * rr, S / 2 + Math.sin(a) * rr, 1.6, 1.6);
     }

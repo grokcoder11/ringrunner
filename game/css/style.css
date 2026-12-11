@@ -138,6 +138,12 @@ h2.red { color: #ff8a76; text-shadow: 0 0 18px rgba(255,80,50,.8); }
 }
 .ghostBtn:hover { color: #eafcff; border-color: #7df9ff; }
 .foot { margin-top: 16px; font-size: 12px; letter-spacing: 2px; color: #6fa8bf; }
+/* Narrow desktop windows: keep the title hero ship visible right of the panel */
+@media (max-width: 1100px) {
+  #titleScr .panel { max-width: 500px; padding: 26px 28px 22px; }
+  #titleScr h1 { font-size: 50px; }
+  #titleScr { padding-left: 3vw; }
+}
 /* Touch instructions hidden by default; shown only on coarse pointers / small screens */
 .touchHelp { display: none; }
 .statGrid { margin: 14px auto 24px; max-width: 380px; }

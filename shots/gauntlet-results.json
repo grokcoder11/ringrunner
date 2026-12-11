@@ -1,0 +1,74 @@
+{
+  "boot-title": {
+    "pass": true,
+    "detail": "{\"rr\":true,\"state\":0,\"titleVisible\":true,\"forward\":[0.023775787007346446,0.36388265725488744,0.9311413016837472],\"camOffsetLen\":0,\"titleBtn\":true,\"bootMs\":11062}"
+  },
+  "race-state": {
+    "pass": true,
+    "detail": "state=2 speed@probe=13.5 (headless fps low; speed verified under boost)"
+  },
+  "spawn-heading-ring0": {
+    "pass": true,
+    "detail": "angleToRing0=0deg (want <8)"
+  },
+  "ctl-left": {
+    "pass": true,
+    "detail": "fwdB=[0.024,0.364,0.931] fwdA=[-0.274,0.348,0.897] veerVsLeft(plus=left)=296/1000 fyB=364 fyA=348/1000 modelUpRightLean B=0 A=420/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)"
+  },
+  "ctl-right": {
+    "pass": true,
+    "detail": "fwdB=[0.008,0.364,0.931] fwdA=[0.282,0.351,0.893] veerVsLeft(plus=left)=-274/1000 fyB=364 fyA=351/1000 modelUpRightLean B=273 A=-420/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)"
+  },
+  "ctl-up": {
+    "pass": true,
+    "detail": "fwdB=[0.039,0.364,0.931] fwdA=[0.062,0,0.998] veerVsLeft(plus=left)=-22/1000 fyB=364 fyA=0/1000 modelUpRightLean B=-271 A=-10/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)"
+  },
+  "ctl-down": {
+    "pass": true,
+    "detail": "fwdB=[0.024,0.364,0.931] fwdA=[0.02,0.642,0.767] veerVsLeft(plus=left)=0/1000 fyB=364 fyA=642/1000 modelUpRightLean B=-15 A=0/1000 (bank-into-turn: Left leanA>leanB, Right leanA<leanB)"
+  },
+  "boost": {
+    "pass": true,
+    "detail": "speed@boost=172.5 camOff=19.6"
+  },
+  "ring-pass": {
+    "pass": true,
+    "detail": "nr 3->4 score +300"
+  },
+  "pause-race": {
+    "pass": true,
+    "detail": "state=3"
+  },
+  "resume-race": {
+    "pass": true,
+    "detail": "state=2"
+  },
+  "death-panel-delay": {
+    "pass": true,
+    "detail": "earlyShown=false lateShown=true"
+  },
+  "finish-speed-decay": {
+    "pass": true,
+    "detail": "finishT probe; panel delayed below"
+  },
+  "finish-panel-delay": {
+    "pass": true,
+    "detail": "earlyShown=false lateShown=true grade=A"
+  },
+  "pause-count-resume": {
+    "pass": true,
+    "detail": "pausedFrom=1 resumedState=1 (COUNT=1)"
+  },
+  "mobile-title": {
+    "pass": true,
+    "detail": "{\"touchHelpVisible\":true,\"touchHelpDisplay\":\"block\",\"kbdHelpDisplay\":\"none\",\"speedBoxDisplay\":\"none\",\"coarse\":true,\"launch\":{\"x\":78,\"y\":502,\"w\":214}}"
+  },
+  "mobile-race-touch": {
+    "pass": true,
+    "detail": "{\"touchVisible\":true,\"boost\":{\"x\":264,\"y\":590,\"w\":104,\"h\":104},\"brake\":{\"x\":22,\"y\":590,\"w\":104},\"barsY\":788}"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0 logErrors=0"
+  }
+}

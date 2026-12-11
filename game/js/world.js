@@ -47,22 +47,27 @@ window.RRWorld = (function () {
   // Drive-out heading ≈ (0.65, 0.15, 0.75). Critic R2 measured 33° off-axis =
   // disc half-clipped at the edge. This placement targets ≤22° (fully in frame),
   // radius 680 keeps the ringed giant heroic; clear of the course loop.
-  var PLANET_POS = new THREE.Vector3(1210, 760, 1650);
+  var PLANET_POS = new THREE.Vector3(-1650, 980, 2250);
 
   function planetGroup(scene) {
     var grp = new THREE.Group();
     grp.position.copy(PLANET_POS);
+    grp.rotation.z = -0.28; // diagonal ring plane like the concept vista
 
+    var pTex = RRTex.planet();
     var sphere = new THREE.Mesh(
       new THREE.SphereGeometry(680, 64, 48),
-      new THREE.MeshStandardMaterial({ map: RRTex.planet(), roughness: 0.95, metalness: 0.0, fog: false })
+      new THREE.MeshStandardMaterial({
+        map: pTex, emissiveMap: pTex, emissive: 0x6b5b43, emissiveIntensity: 0.5,
+        roughness: 0.95, metalness: 0.0, fog: false
+      })
     );
     grp.add(sphere);
 
     var ringMat = new THREE.MeshBasicMaterial({
       map: RRTex.planetRing(), transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false
     });
-    var rings = new THREE.Mesh(new THREE.RingGeometry(730, 1520, 128, 1), ringMat);
+    var rings = new THREE.Mesh(new THREE.RingGeometry(755, 1180, 128, 1), ringMat);
     rings.rotation.x = -Math.PI / 2 + 0.32; // tilted, catching light like the concept
     rings.renderOrder = 1;
     grp.add(rings);
@@ -71,7 +76,7 @@ window.RRWorld = (function () {
     var ring2Mat = new THREE.MeshBasicMaterial({
       color: 0xbfae90, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false, fog: false
     });
-    var rings2 = new THREE.Mesh(new THREE.RingGeometry(1540, 1960, 96, 1), ring2Mat);
+    var rings2 = new THREE.Mesh(new THREE.RingGeometry(1210, 1500, 96, 1), ring2Mat);
     rings2.rotation.copy(rings.rotation);
     rings2.renderOrder = 1;
     grp.add(rings2);

@@ -41,7 +41,7 @@ window.RRShip = (function () {
   // Emit a new ribbon point only once the nozzle has travelled EMIT_DIST.
   // Width tapers 0.5 -> 0.06 world units over ~70 units — a short core plume
   // behind each engine, matching the concept art (jets, not searchlights).
-  var EMIT_DIST = 2.6;
+  var EMIT_DIST = 1.1;
   // rightVec/upVec: ship right/up at emission. camPos (optional): fade points
   // closer than 20u to the camera so the plume never floods the lens.
   function updateTrail(tr, headPos, rightVec, upVec, thrust, dt, camPos) {
@@ -53,23 +53,32 @@ window.RRShip = (function () {
     }
     for (var i = 0; i < tr.pts.length; i++) tr.pts[i].a += dt;
     // Prune aged points from the tail
-    while (tr.pts.length && tr.pts[tr.pts.length - 1].a > 0.85) tr.pts.pop();
+    while (tr.pts.length && tr.pts[tr.pts.length - 1].a > 0.50) tr.pts.pop();
     var pos = tr.positions, col = tr.colors;
     for (var j = 0; j < tr.MAX; j++) {
       var o = j * 12;
       if (j >= tr.pts.length) {
-        for (var k2 = 0; k2 < 12; k2++) { pos[o + k2] = 0; col[o + k2] = 0; }
+        // Collapse unused verts onto the newest point (colour 0): zero-filled
+        // verts at world origin drew long streaks from ship to (0,0,0) while
+        // the trail was still filling (title screen / after teleports).
+        var hp = tr.pts.length ? tr.pts[0].p : headPos;
+        for (var vtx = 0; vtx < 4; vtx++) {
+          var vo = o + vtx * 3;
+          pos[vo] = hp.x; pos[vo + 1] = hp.y; pos[vo + 2] = hp.z;
+          col[vo] = col[vo + 1] = col[vo + 2] = 0;
+        }
         continue;
       }
       var pt = tr.pts[j];
       var frac = tr.pts.length > 1 ? j / (tr.pts.length - 1) : 0;
       var w = 0.50 * (1 - frac * 0.88) * (0.45 + pt.th * 0.55);
-      var fade = Math.max(0, 1 - pt.a / 0.85);
+      var fade = Math.max(0, 1 - pt.a / 0.50);
       if (camPos) {
         var dc = pt.p.distanceTo(camPos);
-        if (dc < 20) fade *= Math.max(0, (dc - 6) / 14); // 0 at 6u, full at 20u
+        if (dc < 10) fade *= Math.max(0, (dc - 4) / 6); // 0 at 4u, full at 10u (cam sits ~19u back)
       }
-      var b = Math.pow(1 - frac, 1.6) * (0.10 + pt.th * 0.55) * fade;
+      // Squared falloff with a hard zero at the tail: no solid beam / tip artifact.
+      var b = Math.pow(1 - frac, 2) * (0.05 + pt.th * 0.40) * fade;
       // verts: 0/1 = horizontal (±right), 2/3 = vertical (±up)
       pos[o] = pt.p.x + pt.r.x * w; pos[o + 1] = pt.p.y + pt.r.y * w; pos[o + 2] = pt.p.z + pt.r.z * w;
       pos[o + 3] = pt.p.x - pt.r.x * w; pos[o + 4] = pt.p.y - pt.r.y * w; pos[o + 5] = pt.p.z - pt.r.z * w;
@@ -123,7 +132,7 @@ window.RRShip = (function () {
       for (var i3 = 0; i3 < MAXP; i3++) {
         var th = Math.random() * Math.PI * 2;
         var ph = Math.acos(Math.random() * 2 - 1);
-        var sp = 16 + Math.pow(Math.random(), 1.4) * 95;
+        var sp = 10 + Math.pow(Math.random(), 1.4) * 55;
         vel[i3 * 3] = Math.sin(ph) * Math.cos(th) * sp;
         vel[i3 * 3 + 1] = Math.cos(ph) * sp;
         vel[i3 * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
@@ -141,7 +150,7 @@ window.RRShip = (function () {
         colors[i3 * 3 + 2] = base[i3 * 3 + 2];
       }
       light.position.copy(center);
-      light.intensity = 3.4;
+      light.intensity = 1.8;
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
     }
@@ -161,7 +170,7 @@ window.RRShip = (function () {
         positions[o + 1] += vel[o + 1] * dt;
         positions[o + 2] += vel[o + 2] * dt;
         var f = life[i4] / maxLife[i4];
-        var b = f * (0.65 + 0.35 * f);
+        var b = f * (0.6 + 0.4 * f) * 0.55;
         colors[o] = base[o] * b;
         colors[o + 1] = base[o + 1] * b;
         colors[o + 2] = base[o + 2] * b;
@@ -197,7 +206,7 @@ window.RRShip = (function () {
       color: 0x59c8e8, metalness: 0.1, roughness: 0.08,
       transparent: true, opacity: 0.85, emissive: 0x0a2e40
     });
-    var redMat = new THREE.MeshStandardMaterial({ color: 0xb83a26, metalness: 0.4, roughness: 0.5 });
+    var redMat = new THREE.MeshStandardMaterial({ color: 0xc03424, metalness: 0.4, roughness: 0.5 });
     // Wings get a dedicated pale material — the hull texture's orange bands
     // UV-smeared across the extruded wing faces (the "salmon wing" bug).
     var wingMat = new THREE.MeshStandardMaterial({ color: 0xd6dde3, metalness: 0.5, roughness: 0.45 });
@@ -229,7 +238,7 @@ window.RRShip = (function () {
     ship.add(spine);
 
     // --- Twin engine nacelles (the signature rear view) ---
-    var engineGlowMat = new THREE.MeshBasicMaterial({ color: 0x59c8ff });
+    var engineGlowMat = new THREE.MeshBasicMaterial({ color: 0x18b8e8 });
     var engineGlowMat2 = new THREE.MeshBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: 0.85 });
     var flameMat = new THREE.MeshBasicMaterial({
       color: 0x8fe8ff, transparent: true, opacity: 0.5,
@@ -248,7 +257,7 @@ window.RRShip = (function () {
       // Structured nozzle (art pass): metal lip, dark recessed throat,
       // inner glow ring, bright core. RingGeometry/CircleGeometry lie in XY
       // facing +Z (toward camera) — no Y-flip needed.
-      var lip = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 10, 28), metalMat);
+      var lip = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.095, 10, 28), metalMat);
       lip.position.z = 1.55;
       grp.add(lip);
       var throat = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.42, 28),
@@ -262,8 +271,8 @@ window.RRShip = (function () {
       var disc = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), engineGlowMat);
       disc.position.z = 1.57;
       grp.add(disc);
-      var disc2 = new THREE.Mesh(new THREE.CircleGeometry(0.12, 20),
-        new THREE.MeshBasicMaterial({ color: 0xeafcff }));
+      var disc2 = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20),
+        new THREE.MeshBasicMaterial({ color: 0xcfeeff }));
       disc2.position.z = 1.59;
       grp.add(disc2);
 
@@ -326,8 +335,8 @@ window.RRShip = (function () {
     // --- Wings: swept, with red tips (like the concept) ---
     [-1, 1].forEach(function (side) {
       var pts = [
-        [side * 0.55, -1.15], [side * 2.85, 0.35], [side * 3.05, 0.95],
-        [side * 1.5, 1.3], [side * 0.55, 1.0]
+        [side * 0.55, -1.15], [side * 2.30, 0.30], [side * 2.48, 0.85],
+        [side * 1.4, 1.15], [side * 0.55, 0.95]
       ];
       // Ensure CCW in XZ (shape uses x,y where y will map to -Z after rotateX(+90)).
       var wing = new THREE.Mesh(wingGeom(pts, 0.16), wingMat);
@@ -335,7 +344,7 @@ window.RRShip = (function () {
       ship.add(wing);
       // Red tip cap
       var tipPts = [
-        [side * 2.45, 0.62], [side * 2.85, 0.35], [side * 3.05, 0.95], [side * 1.5, 1.3], [side * 2.3, 1.24]
+        [side * 2.02, 0.52], [side * 2.30, 0.30], [side * 2.48, 0.85], [side * 1.4, 1.15], [side * 1.95, 1.08]
       ];
       var tip = new THREE.Mesh(wingGeom(tipPts, 0.175), redMat);
       tip.position.set(0, -0.10, 0.45);
@@ -343,7 +352,7 @@ window.RRShip = (function () {
       // Wingtip light emitter (small cyan dot + halo)
       var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8),
         new THREE.MeshBasicMaterial({ color: side > 0 ? 0xff5a4a : 0x52ff9a }));
-      lamp.position.set(side * 2.62, -0.03, 1.35);
+      lamp.position.set(side * 2.18, -0.03, 1.35);
       ship.add(lamp);
     });
 
@@ -395,7 +404,7 @@ window.RRShip = (function () {
     ship.add(engLight);
 
     // --- Nav lights sprites (tiny halos at wingtips) ---
-    [new THREE.Vector3(-2.62, -0.03, 1.35), new THREE.Vector3(2.62, -0.03, 1.35)].forEach(function (p, k) {
+    [new THREE.Vector3(-2.18, -0.03, 1.35), new THREE.Vector3(2.18, -0.03, 1.35)].forEach(function (p, k) {
       var s = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTex, color: k === 0 ? 0x52ff9a : 0xff5a4a, transparent: true, opacity: 0.8,
         blending: THREE.AdditiveBlending, depthWrite: false
@@ -413,12 +422,12 @@ window.RRShip = (function () {
       flameMat: flameMat,
       setThrust: function (thrust, t) {
         // thrust 0..1. Flame flickers with time so the exhaust feels alive.
-        var fs = 0.55 + thrust * 1.15;
+        var fs = 0.42 + thrust * 0.95;
         nacelles.forEach(function (n, i) {
           var fl = 1 + 0.14 * Math.sin(t * 23 + i * 2.4) + 0.07 * Math.sin(t * 41 + i);
           n.flame.scale.set((0.8 + thrust * 0.35) * (2 - fl) * 0.85, (0.8 + thrust * 0.35) * (2 - fl) * 0.85, fs * fl);
-          n.halo.material.opacity = 0.38 + thrust * 0.30 + 0.05 * Math.sin(t * 19 + i * 1.7);
-          var hs = 0.95 + thrust * 0.45;
+          n.halo.material.opacity = 0.16 + thrust * 0.18 + 0.03 * Math.sin(t * 19 + i * 1.7);
+          var hs = 0.70 + thrust * 0.30;
           n.halo.scale.set(hs, hs, 1);
         });
         engLight.intensity = 0.8 + thrust * 1.5;

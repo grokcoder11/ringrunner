@@ -1,0 +1,22 @@
+{
+  "ctl-left": {
+    "pass": true,
+    "detail": "fwdB=[0.024,0.364,0.931] fwdA=[-0.29,0.346,0.893] veerVsScreenRight(plus=right)=-312/1000 climbVsScreenUp B=73 A=70/1000 modelTopVsScreenRight B=0 A=-652/1000 (bank-in: Left topA<topB, Right topA>topB)"
+  },
+  "ctl-right": {
+    "pass": true,
+    "detail": "fwdB=[-0.002,0.364,0.931] fwdA=[0.257,0.354,0.899] veerVsScreenRight(plus=right)=309/1000 climbVsScreenUp B=75 A=79/1000 modelTopVsScreenRight B=-469 A=386/1000 (bank-in: Left topA<topB, Right topA>topB)"
+  },
+  "ctl-up": {
+    "pass": true,
+    "detail": "fwdB=[-0.024,0,-1] fwdA=[-0.036,-0.417,-0.908] veerVsScreenRight(plus=right)=57/1000 climbVsScreenUp B=8 A=-410/1000 modelTopVsScreenRight B=165 A=26/1000 (bank-in: Left topA<topB, Right topA>topB)"
+  },
+  "ctl-down": {
+    "pass": true,
+    "detail": "fwdB=[0,-0.019,-1] fwdA=[0,0.496,-0.869] veerVsScreenRight(plus=right)=-5/1000 climbVsScreenUp B=132 A=621/1000 modelTopVsScreenRight B=0 A=3/1000 (bank-in: Left topA<topB, Right topA>topB)"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0"
+  }
+}
