@@ -1,0 +1,86 @@
+{
+  "ctl-left": {
+    "pass": false,
+    "detail": "veerVsScreenRight(plus=RIGHT)=583 climb B=73 A=60 (Up must rise) modelTopVsScreenRight B=0 A=138 (bank-in)"
+  },
+  "ctl-right": {
+    "pass": false,
+    "detail": "veerVsScreenRight(plus=RIGHT)=-634 climb B=75 A=62 (Up must rise) modelTopVsScreenRight B=44 A=-125 (bank-in)"
+  },
+  "ctl-up": {
+    "pass": true,
+    "detail": "veerVsScreenRight(plus=RIGHT)=-4 climb B=75 A=908 (Up must rise) modelTopVsScreenRight B=-3 A=7 (bank-in)"
+  },
+  "ctl-down": {
+    "pass": true,
+    "detail": "veerVsScreenRight(plus=RIGHT)=0 climb B=61 A=-868 (Up must rise) modelTopVsScreenRight B=0 A=0 (bank-in)"
+  },
+  "phaser-s-damage": {
+    "pass": false,
+    "detail": "enemyHull 75->75 boltsFired=10 activeBolts@after=13"
+  },
+  "missile-d-lock-fire": {
+    "pass": false,
+    "detail": "lockState=acquiring lockTargetId=4 want=4"
+  },
+  "missile-d-ammo-cd": {
+    "pass": true,
+    "detail": "ammo 6->5 cd@mid=0.90 activeMissiles@mid=1"
+  },
+  "missile-d-damage": {
+    "pass": false,
+    "detail": "targetHull 75->75 kills=0"
+  },
+  "throttle-repeat-safe": {
+    "pass": true,
+    "detail": "afterRepeatEvent dir=1 thr=62.0"
+  },
+  "throttle-repeat-flip-once": {
+    "pass": true,
+    "detail": "dirAfterSingleRelease=-1 (want -1, flipped exactly once)"
+  },
+  "throttle-up-hold": {
+    "pass": true,
+    "detail": "thr while held=113.0 held=true"
+  },
+  "throttle-release-holds-flips": {
+    "pass": true,
+    "detail": "thr@release=142.8 thr@+1.2s=142.8 dir=-1 speed@rel=142.8"
+  },
+  "throttle-down-hold": {
+    "pass": true,
+    "detail": "thr 142.8->100.3 dirWhileHeld=-1"
+  },
+  "throttle-release-holds-2": {
+    "pass": true,
+    "detail": "dirAfterRelease2=1 thr=70.5 (flipped back to UP)"
+  },
+  "throttle-endpoint-loop": {
+    "pass": true,
+    "detail": "reversedWhileHolding=true thr=207.8 dir=-1 dirAfterRelease=1"
+  },
+  "boost-space-1p6": {
+    "pass": true,
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=79.0"
+  },
+  "boost-release-returns": {
+    "pass": true,
+    "detail": "afterRelease target=100 thr=100 boosting=false"
+  },
+  "pause-p": {
+    "pass": true,
+    "detail": "state=3"
+  },
+  "resume-p": {
+    "pass": true,
+    "detail": "state=2"
+  },
+  "restart-r": {
+    "pass": true,
+    "detail": "state=2 wave=1 kills=0 thr=62 dir=1"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0"
+  }
+}

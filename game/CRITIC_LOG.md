@@ -1,6 +1,80 @@
 # RINGRUNNER — Gauntlet Log
 
 Evidence-based loop: **Scaffold → Playable → Harsh Critique → Fix Sprint → Re-verify.**
+
+## LONG-HORIZON COMBAT MISSION (branch cline/combat-gauntlet)
+
+Roles (honest): this CLI build cannot spawn subagents, so three distinct
+scripted role passes are run with separate logs — Builder (code changes +
+`tools/combat-gauntlet.js` evidence passes), Playtester (real CDP keys/mouse,
+`shots/combat-*.png`, `shots/control-regression.log`), Harsh Critic (separate
+verdict entries below, written from screenshots + probe logs AFTER each
+playtest, no code edits by the critic pass).
+
+### Master checklist (PASS/FAIL per round — updated every round)
+
+| # | Requirement | R1 | R2 | R3 |
+|---|---|---|---|---|
+| 1 | Verified boot: title→countdown→combat, 0 uncaught exceptions | TBD | | |
+| 2 | Screen-space controls (control-regression.js all pass) | TBD | | |
+| 3 | Rings course/next-ring/lap-win REMOVED; planet scenery kept | TBD | | |
+| 4 | Enemies: same RRShip.build hostile paint, ~3 active cap, escalation, orbit/evade/telegraph-fire | TBD | | |
+| 5 | Phasers S hold: twin bolts converge, muzzle flash, damage, hit markers | TBD | | |
+| 6 | Missiles D: lock nearest-front else dumb-fire, ammo+cooldown, homing, damage | TBD | | |
+| 7 | Ctrl throttle full sequence (up/hold/flip/down/endpoints/repeat-safe) + Space ×1.6 | TBD | | |
+| 8 | Hull/shield, enemy health, score/kills, wave progress, win/lose | TBD | | |
+| 9 | Powerups: shield, missile pack, rapid-fire, boost (limited, readable) | TBD | | |
+| 10 | Visuals: planet/nebula/stars/sun, phaser glow, missile smoke, explosions w/ shock+debris, shield ripple, speed shake/FOV, HUD (throttle arc, radar w/ contacts, brackets/lead, hit markers, warnings) | TBD | | |
+| 11 | never overwhelming: ≤ cap active, sparse telegraphed enemy fire | TBD | | |
+| 12 | Performance: healthy headless fps (≥15 fps probe), no post-r128 API | TBD | | |
+| 13 | Touch: drag steer + PHASER/MISSILE/BOOST/THROTTLE buttons, mobile viewport | TBD | | |
+| 14 | pause/restart/mute (P/Esc/R/M) + HUD/help text matches implementation | TBD | | |
+
+### Round 1 — Builder audit + fixes (in progress)
+
+Pre-existing state found: combat transformation already present (enemies,
+phasers, missiles, waves, powerups, Ctrl throttle, HUD). Audit defects fixed
+before R1 playtest: dead ring-course code removed from world.js (planet
+rings kept); enemy spawns moved to player's front hemisphere at 700–1000u
+(was arena-random ~1km+, undiscoverable); missile fuze is segment-swept
+(was 17u point test, tunnel-prone); powerup pickup radius 15→34 (was
+un-collectable at cruise speed); lock range 1600→1900 + 60° cone, and a
+candidate with 0 ammo no longer shows fake "ACQUIRING"; phaser cadence
+0.13→0.11s, bolt speed 900→1000, missile dmg 55→60; wing rails alternate;
+enemies now evade inbound locked missiles (0.9s break turn <240u);
+__RR probes: placePowerupAhead/pinEnemyAhead/unpinEnemy added.
+
+#### Round 1 Playtester evidence (`tools/combat-gauntlet.js round1`, shots/round1-*.log/.json, 19/25)
+PASS: boot-title, launch(mouseclick)→countdown→combat, wave1-contact (3
+in front hemisphere), phaser-s-kill (pinned 75→dead, 32 bolts, kill+combo,
+score 500), missile fire ammo 6→5 + cooldown 0.90 + active missile,
+enemy-fire-damage (hull 1→0.92, telegraphed), defeat panel delayed,
+restart-R, victory panel delayed grade C, wave-escalation to wave 2,
+enemy-cap maxActive=3, pause/resume P, mute M toggle, fps-probe 9
+(SwiftShader software GL), mobile-title touchHelp block/kbd none,
+mobile-race-touch 4×104px buttons, console ZERO exceptions.
+FAIL (driver timing, fixed for R2): missile-lock (fixed 1.6s wall wait <
+0.55s sim-time at ~9fps → still "acquiring"; now polls), missile-damage
+(dumb-fire at unpinned moving enemy missed), powerups ×4 (probe returned
+-1: all packs already active; now reuses+repositions).
+#### Round 1 Control regression (`tools/control-regression.js`, 16/21)
+PASS: ctl-up (climb 75→908), ctl-down (61→−868), ALL throttle verdicts
+(up-hold, release-holds+flips ×2, endpoint-loop reversedWhileHolding,
+repeat-safe, flip-once), boost ×1.6 exact (thr100→target160→speed160.0,
+release→100), pause/resume/restart, console zero exceptions.
+FAIL: ctl-left veer +583 / ctl-right −634 per the regression's
+camera-matrix convention — CONTRADICTS the R7 log claim; phaser/missile
+driver-timing (same fixed-wait flaw; patched to pin+poll for R2).
+#### Round 1 Harsh Critic (from screenshots round1-01/03/04/05)
+- Title: planet/ship hero strong; help text matches implementation ✓.
+- Chase: HUD complete (radar w/ 3 contacts, throttle arc THR 62·18%,
+  hull/shield/boost, missiles pips, crosshair); enemies tiny at 700–950m
+  but bracketed+distanced ✓ readable.
+- P1: phaser bolts nearly invisible in stills at 230m → bolt core/glow
+  lengthened+thickened (FIXED pre-R2).
+- Explosion still: sparks+flash read well, debris visible ✓.
+- P0 OPEN (R2 gate): yaw direction truth — settled by pixel-probe
+  (tools/pixel-probe.js, camera.project NDC deltas) before any sign change.
 A round passes only on evidence: screenshots, clean console, verified inputs.
 Driver: `tools/gauntlet-shot*.js` (headless Chrome via CDP, probes `window.__RR`).
 

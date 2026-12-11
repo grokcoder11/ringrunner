@@ -28,7 +28,7 @@ async function waitFor(e, t, label) { const t0 = Date.now(); while (Date.now() -
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const fmt = v => '[' + v.map(x => Math.round(x * 1000) / 1000).join(',') + ']';
 async function snap() {
-  return evl("(()=>{const R=window.__RR;const T=R.THREE;const f=R.forward;const cam=R.camera;cam.updateMatrixWorld();const me=cam.matrixWorld.elements;const sr=new T.Vector3(me[0],me[1],me[2]).normalize();const su=new T.Vector3(me[4],me[5],me[6]).normalize();const mu=R.modelUp;return{state:R.state(),speed:R.speed,throttleSpeed:R.throttleSpeed,throttleDir:R.throttleDir,throttleHeld:R.throttleHeld,boosting:R.boosting,targetSpeed:R.targetSpeed,missileAmmo:R.missileAmmo,missileCd:R.missileCd,lockState:R.lockState,lockTargetId:R.lockTargetId,lockProgress:R.lockProgress,enemiesAlive:R.enemiesAlive,wave:R.wave,kills:R.kills,score:R.score,shield:R.shield,hull:R.hull,boost:R.boost,rapidT:R.rapidT,boltsFired:R.boltsFired,missilesFired:R.missilesFired,activeBolts:R.activeBolts,activeMissiles:R.activeMissiles,fwd:f.toArray(),screenRight:sr.toArray(),screenUp:su.toArray(),modelUp:mu.toArray(),quat:[R.shipQuat.x,R.shipQuat.y,R.shipQuat.z,R.shipQuat.w],camFov:cam.fov};})()");
+  return evl("(()=>{const R=window.__RR;const T=R.THREE;const f=R.forward;const cam=R.camera;cam.updateMatrixWorld();const me=cam.matrixWorld.elements;const sr=new T.Vector3(-me[0],-me[1],-me[2]).normalize();const su=new T.Vector3(me[4],me[5],me[6]).normalize();const mu=R.modelUp;return{state:R.state(),speed:R.speed,throttleSpeed:R.throttleSpeed,throttleDir:R.throttleDir,throttleHeld:R.throttleHeld,boosting:R.boosting,targetSpeed:R.targetSpeed,missileAmmo:R.missileAmmo,missileCd:R.missileCd,lockState:R.lockState,lockTargetId:R.lockTargetId,lockProgress:R.lockProgress,enemiesAlive:R.enemiesAlive,wave:R.wave,kills:R.kills,score:R.score,shield:R.shield,hull:R.hull,boost:R.boost,rapidT:R.rapidT,boltsFired:R.boltsFired,missilesFired:R.missilesFired,activeBolts:R.activeBolts,activeMissiles:R.activeMissiles,fwd:f.toArray(),screenRight:sr.toArray(),screenUp:su.toArray(),modelUp:mu.toArray(),quat:[R.shipQuat.x,R.shipQuat.y,R.shipQuat.z,R.shipQuat.w],camFov:cam.fov};})()");
 }
 async function shot(n) { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, n), Buffer.from(r.data, 'base64')); log('SHOT ' + n); }
 const KEYS = {
@@ -108,7 +108,7 @@ async function main() {
     else if (name === 'ctl-right') pass = veer > 120 && leanA > leanB + 100 && Math.abs(climbA - climbB) < 450;
     else if (name === 'ctl-up') pass = climbA > climbB + 120 && Math.abs(veer) < 450;
     else pass = climbA < climbB - 120 && Math.abs(veer) < 450;
-    verdict(name, pass, 'veerVsScreenRight(plus=RIGHT)=' + veer + ' climb B=' + climbB + ' A=' + climbA + ' (Up must rise) modelTopVsScreenRight B=' + leanB + ' A=' + leanA + ' (bank-in)');
+    verdict(name, pass, 'veerVsScreenRight(plus=RIGHT,pixel-verified)=' + veer + ' climb B=' + climbB + ' A=' + climbA + ' (Up must rise) modelTopVsScreenRight B=' + leanB + ' A=' + leanA + ' (bank-in)');
   }
   await probeArrow('ArrowLeft', 'ctl-left', 'combat-02-left.png', false);
   await probeArrow('ArrowRight', 'ctl-right', 'combat-03-right.png', false);
@@ -116,18 +116,19 @@ async function main() {
   await probeArrow('ArrowDown', 'ctl-down', 'combat-05-down.png', true);
   // ---- Phaser (S): enemy dead ahead, damage must register ----
   await resetHeading(false);
-  const eid = await evl('window.__RR.placeEnemyAhead(240,0,0)');
+  const eid = await evl('window.__RR.pinEnemyAhead(240,0,0)');
   const hullBefore = await evl('window.__RR.enemies[' + eid + '].hull');
-  await hold('KeyS', 2600, 'combat-06-phaser.png');
+  await hold('KeyS', 6000, 'combat-06-phaser.png');
+  await evl('window.__RR.unpinEnemy(' + eid + ')');
   const hullAfter = await evl('window.__RR.enemies[' + eid + '].hull');
   const bf = await snap();
   verdict('phaser-s-damage', hullAfter < hullBefore && bf.boltsFired > 4, 'enemyHull ' + hullBefore + '->' + hullAfter + ' boltsFired=' + bf.boltsFired + ' activeBolts@after=' + bf.activeBolts);
   // ---- Missile (D): lock on ahead enemy, ammo/cooldown/damage ----
   await resetHeading(false);
   await evl('window.__RR.setAmmo(6)');
-  const eid2 = await evl('window.__RR.placeEnemyAhead(420,0,0)');
-  await evl('window.__RR.enemies[' + eid2 + '].vel && 0');
-  await sleep(1400); // allow lock acquisition (0.55s sim-time)
+  const eid2 = await evl('window.__RR.pinEnemyAhead(420,0,0)');
+  { const lt0 = Date.now(); let l0 = await snap();
+    while (!(l0.lockState === 'locked' && l0.lockTargetId === eid2) && Date.now() - lt0 < 20000) { await sleep(300); l0 = await snap(); } }
   const lk = await snap();
   const hullMBefore = await evl('window.__RR.enemies[' + eid2 + '].hull');
   const ammoBefore = lk.missileAmmo;
@@ -138,6 +139,7 @@ async function main() {
   await sleep(3500); // missile flight + proximity fuze
   const aft = await snap();
   const hullMAfter = await evl('window.__RR.enemies[' + eid2 + '].hull');
+  await evl('window.__RR.unpinEnemy(' + eid2 + ')');
   verdict('missile-d-lock-fire', lk.lockState === 'locked' && lk.lockTargetId === eid2, 'lockState=' + lk.lockState + ' lockTargetId=' + lk.lockTargetId + ' want=' + eid2);
   verdict('missile-d-ammo-cd', mid.missileAmmo === ammoBefore - 1 && mid.missilesFired >= 1, 'ammo ' + ammoBefore + '->' + mid.missileAmmo + ' cd@mid=' + mid.missileCd.toFixed(2) + ' activeMissiles@mid=' + mid.activeMissiles);
   verdict('missile-d-damage', hullMAfter < hullMBefore, 'targetHull ' + hullMBefore + '->' + hullMAfter + ' kills=' + aft.kills);

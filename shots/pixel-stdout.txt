@@ -1,0 +1,12 @@
+2026-12-11T03:58:21.977Z BOOT {"state":0,"rr":true}
+2026-12-11T03:58:31.125Z BASE ndcX=0.000 ndcY=0.087 fwd=[-0.153,0.079,0.985] camRightX=[-0.988,0,-0.154]
+2026-12-11T03:58:34.617Z SHOT pixel-left.png
+2026-12-11T03:58:35.023Z FAIL px-left dNdcX=0.017 dNdcY=-0.002 B=(0.000,0.087) A=(0.017,0.085)
+2026-12-11T03:58:38.308Z SHOT pixel-right.png
+2026-12-11T03:58:38.713Z FAIL px-right dNdcX=0.027 dNdcY=-0.005 B=(-0.045,0.089) A=(-0.017,0.085)
+2026-12-11T03:58:42.176Z SHOT pixel-up.png
+2026-12-11T03:58:42.587Z FAIL px-up dNdcX=0.006 dNdcY=0.015 B=(-0.006,0.088) A=(-0.000,0.103)
+2026-12-11T03:58:46.045Z SHOT pixel-down.png
+2026-12-11T03:58:46.449Z FAIL px-down dNdcX=0 dNdcY=-0.003 B=(0.000,0.073) A=(0.000,0.070)
+2026-12-11T03:58:46.449Z PASS console-zero-exceptions exceptions=0
+2026-12-11T03:58:46.449Z SUMMARY pass=1/5 fails=px-left,px-right,px-up,px-down

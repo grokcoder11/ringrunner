@@ -21,10 +21,10 @@
     boostDrain: 27, boostRegen: 3.2, boostUnlockAt: 25,
     shieldRegenDelay: 4, shieldRegenRate: 6,
     shipRadius: 5.2, enemyHitRadius: 11, playerHitRadius: 10.5,
-    phaserCd: 0.13, phaserCdRapid: 0.055, phaserDmg: 9, boltSpeed: 900, boltLife: 1.6,
+    phaserCd: 0.11, phaserCdRapid: 0.05, phaserDmg: 9, boltSpeed: 1000, boltLife: 1.8,
     enemyBoltSpeed: 640, enemyBoltDmg: 7,
-    missileCd: 1.1, missileDmg: 55, missileSplash: 44, missileAmmoStart: 6, missileAmmoMax: 12,
-    lockTime: 0.55, shakeDecay: 3.2
+    missileCd: 1.1, missileDmg: 60, missileSplash: 48, missileAmmoStart: 6, missileAmmoMax: 12,
+    lockTime: 0.55, lockRange: 1900, lockConeCos: 0.5, shakeDecay: 3.2, powerupRadius: 34
   };
   var TOTAL_WAVES = 5;
   var WAVE_TOTALS = [3, 3, 4, 4, 5];
@@ -77,7 +77,7 @@
   RRWorld.makeStars(scene, glowTex);
   var planet = RRWorld.makePlanet(scene);
   RRWorld.makeSun(scene, glowTex);
-  var asteroids = RRWorld.buildAsteroids(scene, null, glowTex);
+  var asteroids = RRWorld.buildAsteroids(scene, glowTex);
 
   var shipBuilt = RRShip.build(glowTex);
   scene.add(shipBuilt.group);
@@ -312,7 +312,7 @@
   var phaserCdT = 0, rapidT = 0, missileCdT = 0, missileAmmo = TUN.missileAmmoStart;
   var lockTarget = null, lockProgress = 0, lockState = 'none';
   var lockBeepT = 0;
-  var boltsFired = 0, missilesFired = 0;
+  var boltsFired = 0, missilesFired = 0, missileSide = 1;
 
   // ---------------- Projectiles ----------------
   var BOLT_MAX = 90;
@@ -320,11 +320,11 @@
   (function initBolts() {
     // NOTE: bundled three.min.js is r128 — CapsuleGeometry (r131+) unavailable.
     // Bolts use cylinders (below); do not reference CapsuleGeometry.
-    var coreGeo = new THREE.CylinderGeometry(0.16, 0.16, 6.5, 6);
+    var coreGeo = new THREE.CylinderGeometry(0.22, 0.22, 9.5, 6);
     coreGeo.rotateX(Math.PI / 2);
     var coreMatP = new THREE.MeshBasicMaterial({ color: 0x7df9ff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
     var coreMatE = new THREE.MeshBasicMaterial({ color: 0xff6a2a, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
-    var glowGeo = new THREE.CylinderGeometry(0.42, 0.42, 7.5, 6);
+    var glowGeo = new THREE.CylinderGeometry(0.55, 0.55, 10.5, 6);
     glowGeo.rotateX(Math.PI / 2);
     var glowMatP = new THREE.MeshBasicMaterial({ color: 0x2fb8e8, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
     var glowMatE = new THREE.MeshBasicMaterial({ color: 0xe85a18, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.34, depthWrite: false });
@@ -421,7 +421,7 @@
       scene.add(grp);
       missiles.push({
         group: grp, flame: flame, active: false,
-        pos: new THREE.Vector3(), vel: new THREE.Vector3(),
+        pos: new THREE.Vector3(), prevPos: new THREE.Vector3(), vel: new THREE.Vector3(),
         speed: 0, life: 0, target: null, smokeT: 0
       });
     }
@@ -464,10 +464,16 @@
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (e.active) continue;
-      var th = Math.random() * Math.PI * 2;
-      var dist = rand(900, 1250);
-      _v1.set(Math.cos(th) * dist, rand(-260, 340), Math.sin(th) * dist).add(ARENA_CENTER);
-      if (_v1.distanceTo(shipPos) < 620) _v1.copy(shipPos).add(_v2.set(rand(-800, 800), rand(-200, 300), rand(900, 1200)));
+      // Spawn in the player's front hemisphere at dogfight range (~700-1000u)
+      // so the first contact is readable combat, not a 1km+ search around the
+      // arena. Later trickle spawns reuse the same readable band.
+      quatToBasis(shipQuat);
+      var ang = rand(-0.75, 0.75); // ±43° off the nose
+      var dist = rand(700, 1000);
+      _v1.copy(shipPos)
+        .addScaledVector(_fwd, Math.cos(ang) * dist)
+        .addScaledVector(_right, Math.sin(ang) * dist);
+      _v1.addScaledVector(_up, rand(-140, 160));
       if (_v1.distanceTo(planet.group.position) < 1500) _v1.copy(ARENA_CENTER).add(_v2.set(rand(-500, 500), rand(-100, 200), rand(-300, 300)));
       e.pos.copy(_v1);
       e.quat.copy(quatLookAt(e.pos, shipPos));
@@ -622,6 +628,19 @@
     }
   }
   function updateEnemies(dt) {
+    // Missile-evasion: a locked missile inbound triggers a hard break turn
+    // (readable counterplay — the player must re-acquire or lead the shot).
+    for (var mi = 0; mi < missiles.length; mi++) {
+      var mm = missiles[mi];
+      if (!mm.active || !mm.target || mm.target.dead) continue;
+      var te = mm.target;
+      if (te.evadeT <= 0 && mm.pos.distanceTo(te.pos) < 240) {
+        _v1.copy(te.pos).sub(mm.pos).normalize();
+        _v2.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        te.evadeDir.copy(_v2).addScaledVector(_v1, 0.4).normalize();
+        te.evadeT = 0.9;
+      }
+    }
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.active) continue;
@@ -724,7 +743,7 @@
       p.ring.rotation.y += dt * 0.5;
       var pulse = 16 + Math.sin(elapsedGlobal * 3 + p.phase) * 2.5;
       p.halo.scale.set(pulse, pulse, 1);
-      if (state === ST.RACE && shipPos.distanceTo(p.pos) < 15) collectPowerup(p);
+      if (state === ST.RACE && shipPos.distanceTo(p.pos) < TUN.powerupRadius) collectPowerup(p);
     }
   }
 
@@ -768,9 +787,9 @@
       if (!e.active || e.dead) continue;
       _v1.copy(e.pos).sub(shipPos);
       var dist = _v1.length();
-      if (dist > 1600) continue;
+      if (dist > TUN.lockRange) continue;
       var aim = _v1.normalize().dot(_fwd);
-      if (aim < 0.55) continue; // front hemisphere (~57 deg cone)
+      if (aim < TUN.lockConeCos) continue; // front hemisphere (60 deg cone)
       var sc = (1 - aim) * 3000 + dist * 0.06;
       if (sc < bestScore) { bestScore = sc; best = e; }
     }
@@ -793,7 +812,7 @@
       }
     } else if (best) {
       lockTarget = best;
-      lockState = 'acquiring';
+      lockState = 'none';
       lockProgress = 0;
     } else {
       lockTarget = null;
@@ -837,8 +856,9 @@
     missilesFired++;
     missileCdT = TUN.missileCd;
     quatToBasis(shipQuat);
-    _v1.set(0, 0, 0).copy(shipPos).addScaledVector(_right, 4.2).addScaledVector(_fwd, 2);
-    m.pos.copy(_v1);
+    missileSide *= -1; // alternate wing rails
+    _v1.set(0, 0, 0).copy(shipPos).addScaledVector(_right, 4.2 * missileSide).addScaledVector(_fwd, 2);
+    m.pos.copy(_v1); m.prevPos.copy(_v1);
     m.vel.copy(_fwd).multiplyScalar(Math.max(90, speed * 0.9 + 40));
     m.speed = Math.max(90, speed * 0.9 + 40);
     m.target = (lockTarget && lockState === 'locked' && lockTarget.active && !lockTarget.dead) ? lockTarget : null;
@@ -880,6 +900,7 @@
         }
       }
       m.vel.copy(_v1).multiplyScalar(m.speed);
+      m.prevPos.copy(m.pos);
       m.pos.addScaledVector(m.vel, dt);
       m.group.position.copy(m.pos);
       _v3.copy(m.pos).add(_v1);
@@ -893,16 +914,20 @@
         spawnSmokePuff(_v2, -_v1.x * 18, -_v1.y * 18 + 3, -_v1.z * 18);
         if (Math.random() < 0.5) spawnParticle(sparks, _v2, -_v1.x * 30, -_v1.y * 30, -_v1.z * 30, 1.0, 0.62, 0.25, 0.35);
       }
-      // Proximity fuze
+      // Proximity fuze — segment-swept: at 460u/s a missile covers ~8u/frame
+      // and crossing targets move too; a 17u point test could tunnel past.
       var exploded = false;
-      if (m.target && m.target.active && !m.target.dead) {
-        if (m.pos.distanceTo(m.target.pos) < 17) { damageEnemy(m.target, TUN.missileDmg, m.pos); explodeFX(m.pos, 0.9); exploded = true; RRAudio.explosionSmall(); }
+      if (m.target) {
+        if (!m.target.active || m.target.dead) m.target = null;
+        else if (segPointDist(m.target.pos, m.prevPos, m.pos) < 19) {
+          damageEnemy(m.target, TUN.missileDmg, m.pos); explodeFX(m.pos, 0.9); exploded = true; RRAudio.explosionSmall();
+        }
       }
       if (!exploded) {
         for (var j = 0; j < enemies.length; j++) {
           var e = enemies[j];
           if (!e.active || e.dead) continue;
-          if (m.pos.distanceTo(e.pos) < 17) {
+          if (segPointDist(e.pos, m.prevPos, m.pos) < 19) {
             damageEnemy(e, TUN.missileDmg, m.pos);
             for (var k = 0; k < enemies.length; k++) {
               var e2 = enemies[k];
@@ -1066,7 +1091,7 @@
     phaserCdT = 0; rapidT = 0; missileCdT = 0;
     missileAmmo = TUN.missileAmmoStart;
     lockTarget = null; lockProgress = 0; lockState = 'none';
-    boltsFired = 0; missilesFired = 0;
+    boltsFired = 0; missilesFired = 0; missileSide = 1;
     smInput.pitch = 0; smInput.yaw = 0;
     input.pitch = 0; input.yaw = 0; input.boost = false; input.phaser = false; input.missile = false;
     shipBuilt.group.visible = true;
@@ -1752,7 +1777,7 @@
     },
     placeEnemyAhead: function (dist, offRight, offUp) {
       var e = null;
-      for (var i = 0; i < enemies.length; i++) if (!enemies[i].active) { e = enemies[i]; break; }
+      for (var i = 0; i < enemies.length; i++) if (!enemies[i].active && !enemies[i].dying) { e = enemies[i]; break; }
       if (!e) return -1;
       quatToBasis(shipQuat);
       e.pos.copy(shipPos).addScaledVector(_fwd, dist || 260);
@@ -1770,6 +1795,26 @@
       e.trailL.lastP = null; e.trailR.lastP = null;
       return enemies.indexOf(e);
     },
+    placePowerupAhead: function (type, dist, offRight, offUp) {
+      var p = null;
+      for (var i = 0; i < powerups.length; i++) if (powerups[i].type === type && !powerups[i].active) { p = powerups[i]; break; }
+      if (!p) for (var j = 0; j < powerups.length; j++) if (powerups[j].type === type) { p = powerups[j]; break; } // reuse active pack: reposition it
+      if (!p) return -1;
+      quatToBasis(shipQuat);
+      p.pos.copy(shipPos).addScaledVector(_fwd, dist || 120);
+      if (offRight) p.pos.addScaledVector(_right, offRight);
+      if (offUp) p.pos.addScaledVector(_up, offUp);
+      p.group.position.copy(p.pos);
+      p.group.visible = true;
+      p.active = true; p.taken = false; p.respawnT = 0;
+      return powerups.indexOf(p);
+    },
+    pinEnemyAhead: function (dist, offRight, offUp) {
+      var id = this.placeEnemyAhead(dist, offRight, offUp);
+      if (id >= 0) { var e2 = enemies[id]; e2.vel.set(0, 0, 0); e2.fireCd = 999; e2.spawnT = 999; }
+      return id;
+    },
+    unpinEnemy: function (id) { var e3 = enemies[id]; if (e3) { e3.fireCd = 2.5; e3.spawnT = 0; } },
     damage: function (dmg) { damagePlayer(dmg != null ? dmg : 10, shipPos); },
     damageEnemyById: function (id, dmg) {
       var e = enemies[id];
