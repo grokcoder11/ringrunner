@@ -318,7 +318,8 @@
   var BOLT_MAX = 90;
   var bolts = [];
   (function initBolts() {
-    var geo = new THREE.CapsuleGeometry ? null : null;
+    // NOTE: bundled three.min.js is r128 — CapsuleGeometry (r131+) unavailable.
+    // Bolts use cylinders (below); do not reference CapsuleGeometry.
     var coreGeo = new THREE.CylinderGeometry(0.16, 0.16, 6.5, 6);
     coreGeo.rotateX(Math.PI / 2);
     var coreMatP = new THREE.MeshBasicMaterial({ color: 0x7df9ff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false });
