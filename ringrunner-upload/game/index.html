@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RINGRUNNER — Kepler Drift</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <canvas id="radar" width="184" height="184"></canvas>
+
+  <div id="topCenter">
+    <div id="raceTime">00:00.00</div>
+    <div id="lapInfo">LAP 1/3 &nbsp;·&nbsp; RING 1/12</div>
+  </div>
+
+  <div id="topRight">
+    <div id="scoreVal">0</div>
+    <div id="comboVal"></div>
+  </div>
+
+  <div id="bars">
+    <div class="barRow"><span class="barLbl">SHIELD</span><div class="barTrack"><div id="shieldFill" class="barFill shield"></div></div></div>
+    <div class="barRow"><span class="barLbl">BOOST</span><div class="barTrack"><div id="boostFill" class="barFill boost"></div></div></div>
+  </div>
+
+  <div id="speedBox">
+    <div id="speedTrack"><div id="speedFill"></div></div>
+    <div id="speedVal">0</div>
+    <div class="speedLbl">VEL</div>
+  </div>
+
+  <div id="crosshair">
+    <svg width="54" height="54" viewBox="0 0 54 54">
+      <g stroke="#9beaff" stroke-width="1.6" fill="none" opacity="0.9">
+        <circle cx="27" cy="27" r="10"></circle>
+        <path d="M27 2v12M27 40v12M2 27h12M40 27h12"></path>
+      </g>
+      <circle cx="27" cy="27" r="1.8" fill="#cffcff"></circle>
+    </svg>
+  </div>
+
+  <div id="ringMarker" class="hidden"><div class="diamond"></div><div id="ringDist">0 m</div></div>
+
+  <div id="flashWrap"><div id="flash"></div><div id="subflash"></div></div>
+  <div id="warnTxt"></div>
+  <div id="countdown"></div>
+  <div id="dmgVin"></div>
+  <div id="lowVin"></div>
+</div>
+
+<!-- ============ TITLE ============ -->
+<div id="titleScr" class="screen">
+  <div class="panel">
+    <div class="kicker">KEPLER DRIFT CHAMPIONSHIP</div>
+    <h1>RING<span>RUNNER</span></h1>
+    <p class="tag">Thread the cyan gates around a ringed giant. Three laps. One fighter. Don't kiss the rocks.</p>
+    <div class="controlsGrid kbdHelp">
+      <div><span class="key">←</span><span class="key">→</span> / <span class="key">A</span><span class="key">D</span> Yaw</div>
+      <div><span class="key">↑</span><span class="key">↓</span> / <span class="key">W</span><span class="key">S</span> Pitch</div>
+      <div><span class="key">SHIFT</span> / <span class="key">SPACE</span> Boost</div>
+      <div><span class="key">CTRL</span> / <span class="key">C</span> Brake</div>
+      <div><span class="key">P</span> Pause</div>
+      <div><span class="key">R</span> Restart &nbsp;·&nbsp; <span class="key">M</span> Mute</div>
+    </div>
+    <div class="controlsGrid touchHelp">
+      <div>Drag anywhere to steer</div>
+      <div>Hold BOOST / BRAKE buttons</div>
+      <div>Thread the cyan rings in order</div>
+    </div>
+    <button id="launchBtn" class="bigBtn">LAUNCH</button>
+    <div class="foot">Green cells = boost. Rocks = bad day. Sound on recommended.</div>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pauseScr" class="screen hidden">
+  <div class="panel small">
+    <h2>PAUSED</h2>
+    <button id="resumeBtn" class="bigBtn">RESUME</button><br>
+    <button id="restartBtn1" class="ghostBtn">RESTART RACE</button>
+  </div>
+</div>
+
+<!-- ============ FINISH ============ -->
+<div id="finishScr" class="screen hidden">
+  <div class="panel">
+    <div class="kicker">RACE COMPLETE</div>
+    <div id="gradeBig">S</div>
+    <div class="statGrid">
+      <div class="statRow"><span>TIME</span><b id="finTime">0:00.00</b></div>
+      <div class="statRow"><span>BEST LAP</span><b id="finBestLap">0:00.00</b></div>
+      <div class="statRow"><span>SCORE</span><b id="finScore">0</b></div>
+      <div class="statRow"><span>MAX COMBO</span><b id="finCombo">x1</b></div>
+      <div class="statRow"><span>RINGS</span><b id="finRings">0/36</b></div>
+    </div>
+    <button id="againBtn" class="bigBtn">FLY AGAIN</button>
+  </div>
+</div>
+
+<!-- ============ DESTROYED ============ -->
+<div id="overScr" class="screen hidden">
+  <div class="panel">
+    <div class="kicker red">SIGNAL LOST</div>
+    <h2 class="red">SHIP DESTROYED</h2>
+    <div class="statGrid">
+      <div class="statRow"><span>SURVIVED</span><b id="ovTime">0:00.00</b></div>
+      <div class="statRow"><span>REACHED</span><b id="ovRing">Ring 1</b></div>
+      <div class="statRow"><span>SCORE</span><b id="ovScore">0</b></div>
+    </div>
+    <button id="retryBtn" class="bigBtn">RETRY</button>
+  </div>
+</div>
+
+<!-- ============ TOUCH ============ -->
+<div id="touchUI" class="hidden">
+  <div id="touchSteer"></div>
+  <button id="touchBrake" class="touchBtn left">BRAKE</button>
+  <button id="touchBoost" class="touchBtn right">BOOST</button>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ship.js"></script>
+<script src="js/world.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+/* RINGRUNNER HUD + screens — sci-fi cockpit chrome, zero external assets */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: #01030a; overflow: hidden; color: #dff6ff;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#game, #game canvas { position: fixed; inset: 0; display: block; }
+.hidden { display: none !important; }
+
+/* ---------- HUD frame ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#radar {
+  position: absolute; top: 16px; left: 16px; width: 184px; height: 184px;
+  border-radius: 50%; border: 1.5px solid rgba(125,249,255,.55);
+  box-shadow: 0 0 18px rgba(80,220,255,.35), inset 0 0 30px rgba(0,60,90,.55);
+  background: radial-gradient(circle, rgba(4,26,38,.78), rgba(2,10,18,.90));
+}
+#topCenter { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; }
+#raceTime {
+  font-family: Consolas, "Lucida Console", monospace; font-size: 34px; font-weight: 700;
+  letter-spacing: 3px; text-shadow: 0 0 14px rgba(125,249,255,.85), 0 2px 3px rgba(0,0,0,.7);
+}
+#lapInfo { font-size: 13px; letter-spacing: 4px; color: #8fd8ef; margin-top: 2px; text-shadow: 0 1px 3px #000; }
+#topRight { position: absolute; top: 14px; right: 22px; text-align: right; }
+#scoreVal {
+  font-family: Consolas, "Lucida Console", monospace; font-size: 28px; font-weight: 700;
+  letter-spacing: 2px; text-shadow: 0 0 12px rgba(125,249,255,.8), 0 2px 3px rgba(0,0,0,.7);
+}
+#comboVal { color: #ffd27d; font-size: 14px; font-weight: 700; letter-spacing: 3px; min-height: 18px; text-shadow: 0 0 10px rgba(255,190,80,.7); }
+
+/* SHIELD / BOOST bars — matches concept art bottom-center stack */
+#bars { position: absolute; left: 50%; transform: translateX(-50%); bottom: 24px; width: 350px; }
+.barRow { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
+.barLbl { font-size: 11px; letter-spacing: 3px; width: 60px; text-align: right; color: #bfeaff; text-shadow: 0 1px 2px #000; }
+.barTrack {
+  flex: 1; height: 9px; border: 1px solid rgba(160,230,255,.5);
+  background: rgba(6,24,36,.65); box-shadow: inset 0 0 10px rgba(80,200,255,.25);
+}
+.barFill { height: 100%; width: 100%; transform-origin: left center; }
+.barFill.shield { background: linear-gradient(90deg, #2ea8d8, #8ff4ff); box-shadow: 0 0 8px rgba(110,230,255,.7); }
+.barFill.boost { background: linear-gradient(90deg, #3f7fe8, #9fd0ff); box-shadow: 0 0 8px rgba(120,180,255,.7); }
+.barFill.low { background: linear-gradient(90deg, #d83a2e, #ff9a7d) !important; animation: blink .45s infinite alternate; }
+@keyframes blink { from { opacity: 1; } to { opacity: .4; } }
+
+/* speed readout bottom-right */
+#speedBox { position: absolute; right: 24px; bottom: 24px; text-align: center; width: 66px; }
+#speedTrack { width: 10px; height: 118px; border: 1px solid rgba(160,230,255,.4); margin: 0 auto; background: rgba(6,24,36,.6); position: relative; }
+#speedFill { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(0deg, #2ea8d8, #8ff4ff); }
+#speedVal { font-family: Consolas, monospace; font-size: 20px; margin-top: 6px; text-shadow: 0 0 10px rgba(125,249,255,.8); }
+.speedLbl { font-size: 10px; letter-spacing: 3px; color: #8fd8ef; }
+
+#crosshair {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  opacity: .85; filter: drop-shadow(0 0 4px rgba(125,249,255,.8));
+}
+#ringMarker { position: absolute; width: 60px; margin-left: -30px; text-align: center; pointer-events: none; }
+.diamond {
+  width: 18px; height: 18px; margin: 0 auto; border: 2px solid #7df9ff; transform: rotate(45deg);
+  box-shadow: 0 0 12px #46e0ff, inset 0 0 8px rgba(125,249,255,.6);
+  animation: diamondPulse 1s ease-in-out infinite;
+}
+@keyframes diamondPulse { 0%,100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.28); } }
+#ringDist { margin-top: 9px; font-family: Consolas, monospace; font-size: 12px; letter-spacing: 2px; color: #aef3ff; text-shadow: 0 0 8px #000, 0 1px 2px #000; }
+
+#flashWrap { position: absolute; left: 0; right: 0; top: 28%; text-align: center; }
+#flash { font-size: 46px; font-weight: 800; letter-spacing: 7px; opacity: 0; text-shadow: 0 0 24px rgba(125,249,255,.95), 0 2px 4px #000; }
+#flash.warn { color: #ff8a76; text-shadow: 0 0 24px rgba(255,90,60,.95); }
+#subflash { font-size: 16px; font-weight: 700; letter-spacing: 5px; color: #ffd27d; opacity: 0; text-shadow: 0 0 14px rgba(255,190,80,.8); }
+#flash.show { animation: flashA 1.5s ease-out forwards; }
+#subflash.show { animation: flashA 1.5s ease-out forwards; }
+@keyframes flashA { 0% { opacity: 0; transform: scale(.82); } 12% { opacity: 1; transform: scale(1.06); } 24% { transform: scale(1); } 68% { opacity: 1; } 100% { opacity: 0; transform: scale(.98); } }
+
+#warnTxt {
+  position: absolute; left: 50%; top: 63%; transform: translateX(-50%);
+  color: #ff7b6b; letter-spacing: 4px; font-size: 15px; font-weight: 700; opacity: 0;
+  text-shadow: 0 0 12px rgba(255,60,40,.8); white-space: nowrap;
+}
+#countdown {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%);
+  font-size: 130px; font-weight: 900; letter-spacing: 8px; opacity: 0;
+  text-shadow: 0 0 44px rgba(125,249,255,.95), 0 4px 8px rgba(0,0,0,.6);
+}
+#countdown.pop { animation: cdA .92s ease-out forwards; }
+@keyframes cdA { 0% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } 18% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(.9); } }
+
+#dmgVin { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(255,30,20,.6) 100%); opacity: 0; }
+#lowVin { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 58%, rgba(255,40,30,.4) 100%); opacity: 0; }
+#lowVin.on { animation: lowPulse 1.1s ease-in-out infinite; }
+@keyframes lowPulse { 0%,100% { opacity: .25; } 50% { opacity: .8; } }
+
+/* ---------- Screens ---------- */
+.screen {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(2,8,16,.22), rgba(1,4,10,.8));
+}
+.panel {
+  text-align: center; max-width: 660px; width: calc(100% - 32px); padding: 34px 48px 30px;
+  border: 1px solid rgba(125,249,255,.35); background: rgba(3,12,22,.74);
+  box-shadow: 0 0 44px rgba(40,160,220,.28), inset 0 0 60px rgba(0,40,70,.35);
+}
+.panel.small { max-width: 420px; }
+/* Title: anchor panel left so the ship/planet vista owns the right 2/3 of frame */
+#titleScr { justify-content: flex-start; padding-left: 5vw; background: linear-gradient(90deg, rgba(1,4,10,.55), rgba(1,4,10,.08) 55%, rgba(1,4,10,.25)); }
+.kicker { letter-spacing: 6px; color: #ffd27d; font-size: 13px; font-weight: 700; }
+.kicker.red { color: #ff8a76; }
+h1 {
+  font-size: 66px; margin: 8px 0 4px; letter-spacing: 10px; font-weight: 900; line-height: 1;
+  background: linear-gradient(180deg, #ffffff 10%, #7df9ff 55%, #1d7fb8 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(80,220,255,.45));
+}
+h1 span { font-weight: 300; }
+h2 { font-size: 40px; letter-spacing: 6px; margin: 10px 0 18px; text-shadow: 0 0 18px rgba(125,249,255,.8); }
+h2.red { color: #ff8a76; text-shadow: 0 0 18px rgba(255,80,50,.8); }
+.tag { color: #bfeaff; font-size: 15px; line-height: 1.5; margin: 6px 0 0; }
+.controlsGrid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; text-align: left;
+  margin: 20px auto 26px; max-width: 500px; font-size: 13px; color: #a8d8ea;
+}
+.key {
+  display: inline-block; border: 1px solid #5fc9e8; border-bottom-width: 2px; border-radius: 3px;
+  padding: 1px 7px; margin-right: 4px; font-family: Consolas, monospace; font-size: 12px;
+  color: #aef3ff; background: rgba(10,40,60,.6);
+}
+.bigBtn {
+  pointer-events: auto; font-size: 20px; font-weight: 700; letter-spacing: 6px; padding: 14px 46px;
+  background: linear-gradient(180deg, #1b6f9e, #0d3d5c); color: #eafcff; cursor: pointer;
+  border: 1px solid #7df9ff; box-shadow: 0 0 24px rgba(80,220,255,.45);
+  font-family: inherit;
+}
+.bigBtn:hover { background: linear-gradient(180deg, #2a93c8, #11506f); box-shadow: 0 0 34px rgba(80,220,255,.7); }
+.ghostBtn {
+  margin-top: 14px; font-size: 14px; letter-spacing: 4px; padding: 10px 26px; cursor: pointer;
+  background: transparent; color: #8fd8ef; border: 1px solid rgba(125,249,255,.45); font-family: inherit;
+}
+.ghostBtn:hover { color: #eafcff; border-color: #7df9ff; }
+.foot { margin-top: 16px; font-size: 12px; letter-spacing: 2px; color: #6fa8bf; }
+/* Touch instructions hidden by default; shown only on coarse pointers / small screens */
+.touchHelp { display: none; }
+.statGrid { margin: 14px auto 24px; max-width: 380px; }
+.statRow {
+  display: flex; justify-content: space-between; padding: 7px 4px;
+  border-bottom: 1px dashed rgba(125,249,255,.25);
+  font-family: Consolas, monospace; font-size: 17px; letter-spacing: 2px;
+}
+.statRow span { color: #8fd8ef; font-size: 13px; letter-spacing: 3px; padding-top: 3px; }
+#gradeBig { font-size: 112px; font-weight: 900; line-height: 1.05; color: #ffd27d; text-shadow: 0 0 36px rgba(255,190,80,.75); }
+
+/* ---------- Touch ---------- */
+#touchUI { position: fixed; inset: 0; z-index: 6; }
+#touchSteer { position: absolute; inset: 0; touch-action: none; }
+.touchBtn {
+  position: absolute; bottom: 110px; width: 88px; height: 88px; border-radius: 50%;
+  border: 1.5px solid rgba(125,249,255,.6); background: rgba(6,30,48,.55); color: #aef3ff;
+  font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 2px; touch-action: none;
+}
+.touchBtn.right { right: 22px; }
+.touchBtn.left { left: 22px; }
+.touchBtn.active { background: rgba(30,110,160,.7); }
+
+/* Coarse pointers (real touch devices / touch emulation): touch layout wins */
+@media (pointer: coarse) {
+  #speedBox { display: none; }
+  .touchBtn { bottom: 150px; width: 104px; height: 104px; }
+  #bars { bottom: 34px; }
+  .controlsGrid { grid-template-columns: 1fr; }
+  .touchHelp { display: block; }
+  .kbdHelp { display: none; }
+}
+
+@media (max-width: 700px) {
+  h1 { font-size: 42px; letter-spacing: 6px; }
+  .panel { padding: 24px 20px 20px; }
+  #radar { width: 128px; height: 128px; top: 10px; left: 10px; }
+  #raceTime { font-size: 24px; }
+  #scoreVal { font-size: 20px; }
+  #bars { width: 250px; bottom: 18px; }
+  #speedBox { right: 12px; bottom: 14px; }
+  #speedTrack { height: 84px; }
+  #flash { font-size: 30px; }
+  #countdown { font-size: 84px; }
+  .controlsGrid { grid-template-columns: 1fr; }
+  .touchHelp { display: block; }
+  .kbdHelp { display: none; }
+}
