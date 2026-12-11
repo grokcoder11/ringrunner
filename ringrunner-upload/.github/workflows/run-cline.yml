@@ -1,0 +1,84 @@
+name: Run Cline (Ember free, remote)
+
+# Manual fire-and-forget runs. Trigger from the Actions tab -> Run workflow.
+# Burns GitHub-hosted runner minutes, NOT your PC.
+# - Public repo: standard runners are free/unlimited.
+# - Private repo: draws from the Free plan's 2,000 min/month included usage;
+#   with no payment method on file, usage is simply blocked past quota.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task for Cline (leave empty to use TASK.md)"
+        required: false
+        type: string
+      branch:
+        description: "Branch for Cline to commit to"
+        required: false
+        default: "cline/run"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cline-run
+  cancel-in-progress: false
+
+jobs:
+  cline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Cline CLI
+        run: npm install -g cline
+
+      - name: Configure git identity
+        run: |
+          git config user.name "cline-bot"
+          git config user.email "cline-bot@users.noreply.github.com"
+
+      - name: Prepare task branch
+        run: |
+          BRANCH="${{ inputs.branch }}"
+          git checkout -B "$BRANCH"
+
+      - name: Run Cline headless (Ember 1.1 free via OpenRouter)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          TASK="${{ inputs.task }}"
+          if [ -z "$TASK" ] && [ -f TASK.md ]; then TASK="$(cat TASK.md)"; fi
+          if [ -z "$TASK" ]; then echo "::error::No task given and no TASK.md found"; exit 1; fi
+          cline auth -p openrouter -k "$OPENROUTER_API_KEY" -m "meta/muse-ember-1.1:free" || true
+          cline --json --auto-approve true \
+            -P openrouter \
+            -k "$OPENROUTER_API_KEY" \
+            -m "meta/muse-ember-1.1:free" \
+            -t 10800 \
+            "$TASK" | tee cline-run.log
+
+      - name: Commit and push results
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes produced."
+          else
+            git commit -m "cline: run ${{ github.run_id }} — ${{ inputs.task }}"
+            git push origin "${{ inputs.branch }}"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cline-run-log
+          path: cline-run.log
+          retention-days: 14
