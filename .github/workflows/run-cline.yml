@@ -68,12 +68,18 @@ jobs:
 
       - name: Commit and push results
         run: |
+          rm -f cline-run.log
           git add -A
-          if git diff --cached --quiet; then
-            echo "No changes produced."
-          else
+          if ! git diff --cached --quiet; then
             git commit -m "cline: run ${{ github.run_id }} — ${{ inputs.task }}"
+          fi
+          # Push even when the agent already committed its own work (clean tree):
+          # the branch may be ahead of main, and silently skipping the push
+          # would discard the run when the runner VM is torn down.
+          if git rev-parse --verify "origin/${{ inputs.branch }}" >/dev/null 2>&1; then
             git push origin "${{ inputs.branch }}"
+          else
+            git push -u origin "${{ inputs.branch }}"
           fi
 
       - uses: actions/upload-artifact@v4
