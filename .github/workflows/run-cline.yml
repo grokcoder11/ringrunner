@@ -65,6 +65,17 @@ jobs:
             -m "meta/muse-ember-1.1:free" \
             -t 10800 \
             "$TASK" | tee cline-run.log
+          # FAIL LOUDLY on abort: an aborted Cline run must never look like success.
+          # (Run #3 aborted itself, exited 0, and shipped a broken game silently.)
+          if grep -q '"run_aborted"' cline-run.log; then
+            echo "::error::Cline run aborted itself — treating as FAILURE. See cline-run.log artifact."
+            exit 1
+          fi
+          if ! grep -q '"finishReason":"completed"' cline-run.log; then
+            echo "::error::Cline did not finish with completed status — treating as FAILURE."
+            exit 1
+          fi
+          echo "Cline finish verified: completed"
 
       - name: Commit and push results
         run: |
@@ -81,6 +92,13 @@ jobs:
           else
             git push -u origin "${{ inputs.branch }}"
           fi
+        if: always()
+
+      - name: Verify branch pushed
+        run: |
+          git ls-remote --heads origin "${{ inputs.branch }}" | grep -q "${{ inputs.branch }}" || { echo "::error::Branch ${{ inputs.branch }} was NOT pushed"; exit 1; }
+          echo "Branch ${{ inputs.branch }} confirmed on origin"
+        if: always()
 
       - uses: actions/upload-artifact@v4
         if: always()
