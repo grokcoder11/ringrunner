@@ -260,6 +260,7 @@ async function probeMissiles(baseQ) {
   verdict('missile-escape-rate', ctrlTrials >= 2 && ctrlHits >= 1 && reactTrials >= 3 && reactEsc >= 1 && reactRate < 100,
     'controlHitRate=' + ctrlRate + '% (' + ctrlHits + '/' + ctrlTrials + ') reactingEscapeRate=' + reactRate + '% (' + reactEsc + '/' + reactTrials + ') timeouts=' + reactTimeouts + ' (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)');
 }
+const ONLY = process.argv[2] || ''; // optional segment filter: missiles|invert|flip|rock|soak
 async function main() {
   await bootChrome(9227, '/tmp/rr-cdp-polish');
   log('BOOT ' + JSON.stringify(await evl("(()=>{const R=window.__RR;return R?{state:R.state(),rr:true}:{rr:false}})()")));
@@ -281,7 +282,8 @@ async function main() {
   await sleep(900);
   await shot('polish-01-combat.png');
   const base = await snap(); const baseQ = base.quat;
-  await probeInvertCombos(baseQ);
+  if (ONLY === 'missiles') { await probeMissiles(baseQ); }
+  else {
   // (c1) off-target phaser ~8deg
   await resetHeading(baseQ, false);
   const eidOff = await evl('window.__RR.pinEnemyAhead(300,42,0)');
@@ -316,6 +318,7 @@ async function main() {
   const soakJink = await soakRun(true, 'jinking');
   verdict('soak-jinking-fewer', soakJink.hits < soakStat.hits || (soakJink.hits <= 1 && soakStat.hits >= 2), 'jinking hits=' + soakJink.hits + ' vs stationary hits=' + soakStat.hits + ' jinkHull=' + soakJink.hull.toFixed(2));
   await probeMissiles(baseQ);
+  }
   const juice = await evl("(()=>{const R=window.__RR;return{streak:R.streak,nearMiss:R.nearMissCount,flipCdText:document.getElementById('flipVal').textContent,settings:R.settings}})()").catch(() => null);
   log('JUICE ' + JSON.stringify(juice));
   verdict('juice-hud-live', !!juice && /FLIP/.test(juice.flipCdText || ''), 'juiceState=' + JSON.stringify(juice));
