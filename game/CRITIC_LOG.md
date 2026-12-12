@@ -604,3 +604,4 @@ Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after prob
 - Checkpoint commits this run: f507cbf (~13m), 66cf110 (~44m), boundary-fix checkpoint (~56m), + final summary commit. Elapsed at final write ~65 min of the 3h floor — remaining pacing filled with critic rounds/stretch above; stretch items beyond this are honestly PARTIAL (organic pickup collection by dumb pilot).
 
 - Endurance (r4endurance, 20-min wall pilot): 5/5 PASS, kills=2 score=1300 hullMin=1.00, phaserTicks=4729, missile+boost used, 0 exceptions. No soft-lock, no NaN, director holds the fight in view over a long session.
+- Third pure-organic sample r4after5 (300s): 81.1% on-screen, longestNoSim 3.3s, 1117 samples, 0 exceptions. Director fix is stable across samples (87.5/73.3/83.4/81.1%).
