@@ -46,12 +46,18 @@ window.RRHUD = (function () {
       lowVin: document.getElementById('lowVin'),
       popupLayer: document.getElementById('popupLayer'),
       flipVal: document.getElementById('flipVal'),
+      buffVal: document.getElementById('buffVal'),
+      boostVin: document.getElementById('boostVin'),
+      hzLine: document.getElementById('hzLine'),
+      hzTick: document.getElementById('hzTick'),
+      horizonAid: document.getElementById('horizonAid'),
       edgeFlash: document.getElementById('edgeFlash')
     };
     var rctx = el.radar.getContext('2d');
     var tctx = el.throttleArc ? el.throttleArc.getContext('2d') : null;
     var dmgOpacity = 0;
     var targetEls = []; // pooled DOM brackets, grown on demand
+    var edgeEls = []; // pooled off-screen edge arrows (Round 3 A1)
 
     function show() { el.hud.classList.remove('hidden'); }
     function hide() { el.hud.classList.add('hidden'); }
@@ -226,8 +232,9 @@ window.RRHUD = (function () {
       }
     }
 
-    /* targets: [{x,y,distM,hullFrac,locked,leadX,leadY,onScreen,leadOnScreen}] */
-    function setTargets(targets) {
+    /* targets: on-screen brackets; offScreen: [{ex,ey,distM,locked,nearest,dirDeg}]
+       ex/ey already clamped to screen edge by game.js (w<0 handled there). */
+    function setTargets(targets, offScreen) {
       if (!el.targetLayer) return;
       while (targetEls.length < targets.length) {
         var d = document.createElement('div');
@@ -247,6 +254,7 @@ window.RRHUD = (function () {
         if (!t || !t.onScreen) { e.root.classList.add('hidden'); continue; }
         e.root.classList.remove('hidden');
         e.root.classList.toggle('locked', !!t.locked);
+        e.root.classList.toggle('nearest', !!t.nearest);
         e.root.style.left = t.x + 'px';
         e.root.style.top = t.y + 'px';
         e.dist.textContent = Math.round(t.distM) + 'm';
@@ -257,7 +265,41 @@ window.RRHUD = (function () {
           e.lead.style.top = (t.leadY - t.y + 27) + 'px';
         } else e.lead.style.display = 'none';
       }
+      var off = offScreen || [];
+      while (edgeEls.length < off.length) {
+        var ed = document.createElement('div');
+        ed.className = 'edgeArrow hidden';
+        ed.innerHTML = '<span class="arr">▲</span><div class="eDist"></div>';
+        el.targetLayer.appendChild(ed);
+        edgeEls.push({ root: ed, arr: ed.querySelector('.arr'), dist: ed.querySelector('.eDist') });
+      }
+      for (var j = 0; j < edgeEls.length; j++) {
+        var o = off[j], ee = edgeEls[j];
+        if (!o) { ee.root.classList.add('hidden'); continue; }
+        ee.root.classList.remove('hidden');
+        ee.root.classList.toggle('locked', !!o.locked);
+        ee.root.classList.toggle('nearest', !!o.nearest);
+        ee.root.style.left = o.ex + 'px';
+        ee.root.style.top = o.ey + 'px';
+        ee.arr.style.transform = 'rotate(' + (o.dirDeg || 0) + 'deg)';
+        ee.dist.textContent = Math.round(o.distM) + 'm';
+      }
     }
+
+    function setHorizon(rollDeg, pitchFrac) {
+      if (!el.hzLine) return;
+      var r = Math.max(-40, Math.min(40, rollDeg || 0));
+      var p = Math.max(-16, Math.min(16, (pitchFrac || 0) * 16));
+      el.hzLine.style.transform = 'rotate(' + r.toFixed(1) + 'deg) translateY(' + p.toFixed(1) + 'px)';
+      if (el.hzTick) el.hzTick.style.transform = 'rotate(' + r.toFixed(1) + 'deg)';
+      if (el.horizonAid) el.horizonAid.style.opacity = '.55';
+    }
+    function setBuff(txt, cls) {
+      if (!el.buffVal) return;
+      el.buffVal.textContent = txt || '';
+      el.buffVal.className = cls || '';
+    }
+    function setBoostVin(on) { if (el.boostVin) el.boostVin.classList.toggle('on', !!on); }
 
     function drawRadar(shipPos, headingVec, contacts, planetPos) {
       // contacts: [{pos:Vector3, locked:bool}] — enemy blips. The legacy
@@ -361,6 +403,7 @@ window.RRHUD = (function () {
       update: update, setWarning: setWarning,
       drawRadar: drawRadar,
       setTargets: setTargets,
+      setHorizon: setHorizon, setBuff: setBuff, setBoostVin: setBoostVin,
       hitMark: hitMark,
       popup: popup,
       edgeFlash: edgeFlash,

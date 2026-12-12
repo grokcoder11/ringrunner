@@ -200,6 +200,16 @@ window.RRAudio = (function () {
     heartbeat: function () { // low-hull alarm tick
       tone(196, 0.10, 'sine', 0.13, 150);
       tone(196, 0.09, 'sine', 0.10, 150, 0.16);
-    }
+    },
+    // ---- Round 3 SFX ----
+    wormhole: function () { // rift tear: rising shimmer + deep boom
+      noise(1.6, 0.4, 2400, 'bandpass'); tone(80, 1.6, 'sine', 0.4, 320); tone(1560, 1.2, 'sine', 0.12, 3200, 0.1);
+    },
+    aegis: function () { tone(520, 0.25, 'triangle', 0.2); tone(1040, 0.4, 'sine', 0.18, null, 0.08); noise(0.3, 0.12, 3000, 'highpass'); },
+    overcharge: function () { tone(300, 0.3, 'sawtooth', 0.16, 1400); tone(1500, 0.2, 'square', 0.08, null, 0.1); },
+    repair: function () { [660, 880, 1100].forEach(function (f, i) { tone(f, 0.18, 'sine', 0.12, null, i * 0.07); }); },
+    magnet: function () { tone(440, 0.5, 'sine', 0.14, 1200); },
+    salvo: function () { noise(0.7, 0.28, 1400, 'bandpass'); tone(200, 0.6, 'sawtooth', 0.1, 700); },
+    cruiserVolley: function () { tone(180, 0.3, 'sawtooth', 0.14, 60); noise(0.25, 0.2, 900, 'lowpass'); }
   };
 })();

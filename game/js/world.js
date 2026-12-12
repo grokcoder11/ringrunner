@@ -125,7 +125,7 @@ window.RRWorld = (function () {
     var rockTex = RRTex.rock();
     var rockMat = new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.95, metalness: 0.05 });
     var geos = [];
-    for (var g = 0; g < 5; g++) geos.push(RRTex.asteroidGeometry(1.7 + g * 3.1));
+    for (var g = 0; g < 6; g++) geos.push(RRTex.asteroidGeometry(g === 5 ? 13.7 : 1.7 + g * 3.1)); // last = shard
     _rockGeos = geos; _rockMat = rockMat; _rockScene = scene;
     var asteroids = [];
     var placed = 0, guard = 0;
@@ -196,6 +196,22 @@ window.RRWorld = (function () {
     halo.scale.set(1400, 1400, 1);
     grp.add(halo);
     core.renderOrder = -8; halo.renderOrder = -8;
+    // Lens-ghost sprites along sun axis (Round 3 C2)
+    for (var gi = 0; gi < 3; gi++) {
+      var ghost = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: gi === 1 ? 0x8fd8ff : 0xffcf8a, transparent: true, opacity: 0.10,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      ghost.scale.set(160 + gi * 90, 160 + gi * 90, 1);
+      ghost.position.set(-1400 - gi * 1300, -500 - gi * 300, -1800);
+      ghost.renderOrder = -8;
+      grp.add(ghost);
+    }
+    // Distant secondary moon for parallax depth (Round 3 C2)
+    var moon = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16),
+      new THREE.MeshStandardMaterial({ map: RRTex.planet(), emissiveMap: null, color: 0x8fa8bc, roughness: 0.9, fog: false }));
+    moon.position.set(-4200, 1500, 5200);
+    scene.add(moon);
     scene.add(grp);
     return grp;
   }

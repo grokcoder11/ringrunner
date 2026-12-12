@@ -35,7 +35,14 @@
     nearMissDist: 85, nearMissScore: 50,
     streakWindow: 5.0, hitstopFrames: 2,
     waveClearHullReward: 0.08, waveClearShieldReward: 0.15,
-    lowHullAt: 0.25, lowHullBeepEvery: 1.1
+    lowHullAt: 0.25, lowHullBeepEvery: 1.1,
+    // Round 3: auto-level, indicators, powerups, cruiser
+    levelRateIdle: 1.6, levelRateTurn: 0.55, levelRateFlip: 0.12,
+    camRollIntoTurn: 0.22, edgeMargin: 52,
+    overchargeT: 12, overchargeCd: 0.055, overchargeDmg: 14,
+    aegisInvuln: 2.5, salvoDmg: 30, repairT: 3, repairAmt: 0.35, slowerT: 5, slowerScale: 0.35, magnetT: 8, magnetRadius: 320, magnetPull: 220,
+    dropKillChance: 0.12,
+    cruiserScore: 4000, cruiserHullSphere: 150, cruiserFireRange: 980
   };
   var TOTAL_WAVES = 5;
   var WAVE_TOTALS = [3, 3, 4, 4, 5];
@@ -114,6 +121,15 @@
   );
   shieldBubble.renderOrder = 7;
   scene.add(shieldBubble);
+  // Round 3 D1: wormhole + battlecruiser (hidden until Wave 3)
+  if (window.RRcruiser) {
+    var cb = RRcruiser.build(glowTex);
+    cruiser = { built: cb, group: cb.group, zones: cb.zones, alive: false, active: false };
+    cruiser.group.visible = false; scene.add(cruiser.group);
+    var wb = RRcruiser.buildWormhole(glowTex);
+    wormhole = { built: wb, group: wb.group, rings: wb.rings, active: false };
+    wormhole.group.visible = false; scene.add(wormhole.group);
+  }
 
   var hud = RRHUD.create();
 
@@ -346,6 +362,13 @@
   var nearMissCount = 0, playerHitsTaken = 0, hostileBoltsFired = 0, hostileHits = 0;
   var evadeEnabled = true; // harness toggle for non-reacting missile trials (default on)
   var lowHullT = 0, missileWarnT = 0, crosshairTickT = 0, flipsStarted = 0;
+  var overchargeT = 0, aegisT = 0, salvoArmed = false, repairT = 0, slowerT = 0, magnetT = 0;
+  var camRoll = 0, lastCamUp = null; // smoothed camera up (Round 3 A2)
+  var indicatorInfo = []; // last computed edge-indicator probe snapshot
+  var cruiser = null, wormhole = null;
+  var cruiserSpawned = false, cruiserDead = false, emergenceT = 0, cruiserFireCd = 3, cruiserDieT = 0, cruiserExplodeT = 0;
+  var cruiserHome = new THREE.Vector3(), cruiserStart = new THREE.Vector3(), cruiserQuat = new THREE.Quaternion();
+  var cruiserSparksPool = null;
   var touchFlipBtn = document.getElementById('touchFlip');
 
   // ---------------- Projectiles ----------------
@@ -372,6 +395,9 @@
       var glow = new THREE.Mesh(glowGeo, glowMatP);
       glow.renderOrder = 6; core.renderOrder = 6;
       grp.add(core); grp.add(glow);
+      var sheenGeo = new THREE.CylinderGeometry(0.18, 0.18, 22, 6); sheenGeo.rotateX(Math.PI / 2);
+      var sheen = new THREE.Mesh(sheenGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95, depthWrite: false }));
+      sheen.renderOrder = 6; grp.add(sheen);
       var halo = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTex, color: 0x66d9ff, transparent: true, opacity: 0.85,
         blending: THREE.AdditiveBlending, depthWrite: false
@@ -430,14 +456,14 @@
   (function initMissiles() {
     for (var i = 0; i < MISSILE_MAX; i++) {
       var grp = new THREE.Group();
-      var bodyMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.7, roughness: 0.35 });
+      var bodyMat = new THREE.MeshStandardMaterial({ map: RRTex.missile(), color: 0xffffff, metalness: 0.7, roughness: 0.35 });
       var body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 4.6, 10), bodyMat);
       body.rotation.x = Math.PI / 2;
       grp.add(body);
-      var nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 10),
+      var nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.9, 10),
         new THREE.MeshStandardMaterial({ color: 0xd8341e, metalness: 0.4, roughness: 0.4 }));
       nose.rotation.x = -Math.PI / 2;
-      nose.position.z = -3.0;
+      nose.position.z = -3.2;
       grp.add(nose);
       var finMat = new THREE.MeshStandardMaterial({ color: 0x8a929a, metalness: 0.6, roughness: 0.45 });
       for (var f = 0; f < 4; f++) {
@@ -465,7 +491,7 @@
       missiles.push({
         group: grp, flame: flame, active: false, hostile: false,
         pos: new THREE.Vector3(), prevPos: new THREE.Vector3(), vel: new THREE.Vector3(),
-        speed: 0, life: 0, target: null, smokeT: 0
+        speed: 0, life: 0, target: null, smokeT: 0, dmg: 60
       });
     }
   })();
@@ -502,6 +528,7 @@
   function aliveEnemies() {
     var n = 0;
     for (var i = 0; i < enemies.length; i++) if (enemies[i].active && !enemies[i].dead) n++;
+    if (cruiser && cruiser.alive) n++; // Wave-3 cruiser counts toward wave clear (D2)
     return n;
   }
   function spawnEnemy() {
@@ -539,6 +566,18 @@
     return null;
   }
   var _pop = { x: 0, y: 0 };
+  var NEW_POWERUP_TYPES = ['overcharge', 'aegis', 'salvo', 'repair', 'magnet'];
+  function dropPowerupAt(pos, preferNew) {
+    var poolTypes = preferNew ? NEW_POWERUP_TYPES : POWERUP_TYPES;
+    for (var tries = 0; tries < 3; tries++) {
+      var type = poolTypes[(Math.random() * poolTypes.length) | 0];
+      for (var pi = 0; pi < powerups.length; pi++) {
+        var pp = powerups[pi];
+        if (pp.type === type && !pp.active) { pp.pos.copy(pos); pp.group.position.copy(pos); pp.group.visible = true; pp.active = true; pp.taken = false; pp.respawnT = 20; pp.dropT = 20; return type; }
+      }
+    }
+    return null;
+  }
   function popupAt(worldPos, txt, cls) {
     var p = projectToScreen(worldPos);
     if (p.onScreen) hud.popup(p.x, p.y, txt, cls);
@@ -592,6 +631,7 @@
     if (lockTarget === e) { lockTarget = null; lockProgress = 0; lockState = 'none'; }
     var d = shipPos.distanceTo(e.pos);
     if (d < 420) shake = Math.max(shake, 0.55 * (1 - d / 420));
+    if (Math.random() < TUN.dropKillChance) dropPowerupAt(e.pos, true);
   }
   var _aim = new THREE.Vector3(), _desired = new THREE.Vector3(), _toPlayer = new THREE.Vector3(), _tang = new THREE.Vector3();
   var _upW = new THREE.Vector3(0, 1, 0);
@@ -626,6 +666,20 @@
     _toPlayer.copy(shipPos).sub(e.pos);
     var distP = _toPlayer.length();
     _toPlayer.normalize();
+    // Re-engagement (Round 3 A3): if unseen/behind player front quarter >4s, gentle
+    // reposition to player's front quarter (no on-screen teleport: only when behind).
+    quatToBasis(shipQuat);
+    _v1.copy(e.pos).sub(shipPos); var _ebDist = _v1.length();
+    var _ebAhead = _v1.normalize().dot(_fwd);
+    if (_ebAhead < -0.25 && _ebDist > 250 && _ebDist < 2600) {
+      e.behindT = (e.behindT || 0) + dt;
+      if (e.behindT > 4) {
+        e.behindT = 0;
+        e.pos.copy(shipPos).addScaledVector(_fwd, rand(750, 950)).addScaledVector(_right, rand(-380, 380)).addScaledVector(_up, rand(-120, 160));
+        if (e.pos.distanceTo(planet.group.position) < 1550) e.pos.copy(ARENA_CENTER).add(_v2.set(rand(-400, 400), rand(-100, 200), rand(-300, 300)));
+        e.vel.set(0, 0, 0); e.spawnT = Math.max(e.spawnT, 0.8);
+      }
+    } else e.behindT = 0;
     // Rubber-band: a full-throttle flee must not soft-lock the wave. If the
     // player has outrun this enemy by a huge margin, re-insert it ahead.
     if (distP > 2600) {
@@ -755,13 +809,14 @@
     }
   }
   // ---------------- Powerups ----------------
-  var POWERUP_TYPES = ['shield', 'missile', 'rapid', 'boost'];
-  var POWERUP_COLORS = { shield: 0x52c8ff, missile: 0xffd27d, rapid: 0x52ff9a, boost: 0x2aff7a };
-  var POWERUP_LABELS = { shield: '+ SHIELD', missile: '+ MISSILES', rapid: 'RAPID FIRE', boost: '+ BOOST' };
+  var POWERUP_TYPES = ['shield', 'missile', 'rapid', 'boost', 'overcharge', 'aegis', 'salvo', 'repair', 'magnet'];
+  var POWERUP_COLORS = { shield: 0x52c8ff, missile: 0xffd27d, rapid: 0x52ff9a, boost: 0x2aff7a, overcharge: 0xff9a3a, aegis: 0x7df9ff, salvo: 0xff5a8a, repair: 0x52ff9a, magnet: 0xff9ad8 };
+  var POWERUP_LABELS = { shield: '+ SHIELD', missile: '+ MISSILES', rapid: 'RAPID FIRE', boost: '+ BOOST', overcharge: 'OVERCHARGE', aegis: 'AEGIS SURGE', salvo: 'MISSILE SALVO', repair: 'REPAIR NANOBOTS', magnet: 'MAGNET' };
   var powerups = [];
   (function initPowerups() {
     POWERUP_TYPES.forEach(function (type) {
-      for (var i = 0; i < 2; i++) {
+      var nCopies = (type === 'overcharge' || type === 'aegis' || type === 'salvo' || type === 'repair' || type === 'magnet') ? 1 : 2;
+      for (var i = 0; i < nCopies; i++) {
         var grp = new THREE.Group();
         var col = POWERUP_COLORS[type];
         var hexMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, metalness: 0.3, roughness: 0.35 });
@@ -827,10 +882,30 @@
     } else if (p.type === 'rapid') {
       rapidT = 10;
       hud.flash('RAPID FIRE', 'PHASERS OVERDRIVE', false, 1100);
-    } else {
+    } else if (p.type === 'boost') {
       boostFrac = Math.min(1, boostFrac + 0.45);
       if (boostLocked && boostFrac * 100 >= TUN.boostUnlockAt) boostLocked = false;
       hud.flash('+ BOOST ENERGY', '', false, 900);
+    } else if (p.type === 'overcharge') {
+      overchargeT = TUN.overchargeT;
+      RRAudio.overcharge();
+      hud.flash('OVERCHARGE', 'PHASERS HOT — 12s', false, 1100);
+    } else if (p.type === 'aegis') {
+      shieldFrac = 1; aegisT = TUN.aegisInvuln; invulnT = Math.max(invulnT, TUN.aegisInvuln);
+      RRAudio.aegis();
+      hud.flash('AEGIS SURGE', 'SHIELD FULL + INVULNERABLE', false, 1100);
+    } else if (p.type === 'salvo') {
+      salvoArmed = true;
+      RRAudio.salvo();
+      hud.flash('SALVO ARMED', 'NEXT MISSILE = FAN OF 3', false, 1100);
+    } else if (p.type === 'repair') {
+      repairT = TUN.repairT;
+      RRAudio.repair();
+      hud.flash('REPAIR NANOBOTS', 'HULL PATCHING', false, 1100);
+    } else if (p.type === 'magnet') {
+      magnetT = TUN.magnetT;
+      RRAudio.magnet();
+      hud.flash('MAGNET', 'SALVAGE PULL ACTIVE', false, 1100);
     }
   }
   function updatePowerups(dt) {
@@ -848,25 +923,165 @@
       p.hex.rotation.y += dt * 0.8;
       p.ring.rotation.x += dt * 0.9;
       p.ring.rotation.y += dt * 0.5;
+      if (magnetT > 0) {
+        _v1.copy(shipPos).sub(p.pos); var _md = _v1.length();
+        if (_md > 1 && _md < TUN.magnetRadius) { _v1.normalize(); p.pos.addScaledVector(_v1, TUN.magnetPull * dt); p.group.position.copy(p.pos); }
+      }
       var pulse = 16 + Math.sin(elapsedGlobal * 3 + p.phase) * 2.5;
       p.halo.scale.set(pulse, pulse, 1);
       if (state === ST.RACE && shipPos.distanceTo(p.pos) < TUN.powerupRadius) collectPowerup(p);
     }
   }
 
+
+  // ---------------- Wave-3 cruiser + wormhole (Round 3 D) ----------------
+  function cruiserZoneWorld(z) { return _v4.copy(z.local).applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position); }
+  function cruiserTotalHp() { var t = 0; cruiser.zones.forEach(function (z) { t += Math.max(0, z.hp); }); return t; }
+  function cruiserMaxHp() { var t = 0; cruiser.zones.forEach(function (z) { t += z.maxHp; }); return t; }
+  function damageCruiserZone(z, dmg, hitPos) {
+    if (!cruiser || !cruiser.alive || z.hp <= 0) return;
+    z.hp -= dmg;
+    spawnSparks(hitPos || cruiser.group.position, 0xffb36b, 16, 40, 0.8);
+    spawnFlash(hitPos || cruiser.group.position, 0xffcf90, 6);
+    popupAt(hitPos || cruiser.group.position, '-' + Math.round(dmg), '');
+    hud.hitMark(); RRAudio.hitMark();
+    if (z.hp <= 0) { z.hp = 0; hud.flash('ZONE DOWN — ' + z.id.toUpperCase(), '', false, 1000); explodeFX(hitPos || cruiser.group.position, 1.6); RRAudio.explosionSmall(); }
+    if (cruiserTotalHp() <= 0) destroyCruiser();
+  }
+  function damageCruiser(dmg, hitPos) {
+    // Split damage across alive zones (missile direct hit path)
+    var best = null, bestD = Infinity;
+    cruiser.zones.forEach(function (z) { if (z.hp <= 0) return; var wp = z.local.clone().applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position); var d = wp.distanceTo(hitPos); if (d < bestD) { bestD = d; best = z; } });
+    if (best) damageCruiserZone(best, dmg, hitPos);
+  }
+  function destroyCruiser() {
+    if (!cruiser || cruiserDead) return;
+    cruiserDead = true; cruiserDieT = 0; cruiserExplodeT = 0;
+    score += TUN.cruiserScore; kills++;
+    hud.flash('BATTLECRUISER DESTROYED', '+' + TUN.cruiserScore, false, 2600);
+    hud.edgeFlash();
+    explodeFX(cruiser.group.position, 3.2);
+    RRAudio.explosion();
+    shake = Math.max(shake, 0.9);
+    // Guaranteed juicy drops around the wreck
+    for (var di2 = 0; di2 < 3; di2++) { _v1.copy(cruiser.group.position).add(_v2.set(rand(-60, 60), rand(-40, 40), rand(-60, 60))); dropPowerupAt(_v1, true); }
+    // aliveEnemies equivalent: cruiser counts in aliveEnemies() via cruiser.alive flag below;
+    // mark dying so wave-clear waits for explosion finish then clears.
+  }
+  function startCruiserSequence() {
+    if (!cruiser || cruiserSpawned) return;
+    cruiserSpawned = true; cruiserDead = false; cruiserDieT = 0; emergenceT = 0;
+    cruiser.zones.forEach(function (z) { z.hp = z.maxHp; });
+    quatToBasis(shipQuat);
+    cruiserStart.copy(shipPos).addScaledVector(_fwd, 1500).addScaledVector(_right, -120);
+    cruiserHome.copy(shipPos).addScaledVector(_fwd, 1050).addScaledVector(_right, -80).addScaledVector(_up, 60);
+    if (cruiserHome.distanceTo(planet.group.position) < 1700) cruiserHome.copy(ARENA_CENTER).add(_v1.set(0, 120, -200));
+    cruiserStart.copy(cruiserHome).addScaledVector(_fwd, 450);
+    cruiser.group.position.copy(cruiserStart);
+    cruiserQuat.copy(quatLookAt(cruiserStart, shipPos));
+    // Face player bow-first: bow is -Z local; lookAt orients -Z toward player -> bow toward player. Good.
+    cruiser.group.quaternion.copy(cruiserQuat);
+    cruiser.group.visible = true;
+    cruiser.active = true; cruiser.alive = true;
+    wormhole.group.position.copy(cruiserStart).add(_v1.copy(shipPos).sub(cruiserStart).normalize().multiplyScalar(-160));
+    wormhole.group.quaternion.copy(cruiserQuat);
+    // Wormhole ring plane faces player (ring in XY plane facing +Z local = toward player after lookAt? ensure visible: lookAt player)
+    wormhole.group.lookAt(shipPos);
+    wormhole.group.visible = true; wormhole.active = true;
+    hud.flash('⚠ WORMHOLE BREACH', 'CAPITAL SIGNATURE DETECTED', true, 2400);
+    RRAudio.wormhole();
+  }
+  function updateCruiser(dt) {
+    if (!cruiser || !cruiserSpawned) return;
+    var t = elapsedGlobal;
+    // Wormhole anim (always while spawned)
+    if (wormhole && wormhole.active) {
+      wormhole.rings.forEach(function (r) { r.rotation.z += dt * (r.userData.dir || 1) * 0.5; });
+      if (wormhole.built && wormhole.built.boltPlane) wormhole.built.boltPlane.material.opacity = 0.75 + Math.sin(t * 9) * 0.2;
+      if (Math.random() < dt * 3) { _v1.copy(wormhole.group.position).add(_v2.set(rand(-140, 140), rand(-140, 140), rand(-20, 20))); spawnParticle(sparks, _v1, rand(-20, 20), rand(-20, 20), rand(-20, 20), 0.45, 0.75, 1.0, 0.7); }
+    }
+    if (cruiserDead) {
+      cruiserDieT += dt; cruiserExplodeT -= dt;
+      if (cruiserExplodeT <= 0) { cruiserExplodeT = 0.35; _v1.copy(cruiser.group.position).add(_v2.set(rand(-90, 90), rand(-40, 40), rand(-120, 120))); explodeFX(_v1, 1.4); RRAudio.explosionSmall(); }
+      cruiser.group.rotation.z += dt * 0.08; // slow roll as it dies
+      if (Math.random() < dt * 8) spawnSmokePuff(cruiser.group.position, rand(-6, 6), rand(0, 8), rand(-6, 6));
+      if (cruiserDieT > 2.2) {
+        cruiser.alive = false; cruiser.active = false; cruiser.group.visible = false;
+        if (wormhole) { wormhole.active = false; wormhole.group.visible = false; }
+      }
+      return;
+    }
+    if (!cruiser.alive) return;
+    emergenceT += dt;
+    var emFrac = Math.min(1, emergenceT / 5); // ~5s emergence bow-first
+    var ease = emFrac * emFrac * (3 - 2 * emFrac);
+    if (emFrac < 1) {
+      cruiser.group.position.lerpVectors(cruiserStart, cruiserHome, ease);
+      cruiser.group.quaternion.copy(cruiserQuat);
+      if (Math.random() < dt * 10) { _v1.copy(cruiserStart).add(_v2.set(rand(-120, 120), rand(-80, 80), rand(-40, 40))); spawnParticle(sparks, _v1, rand(-30, 30), rand(-30, 30), rand(-30, 30), 0.5, 0.8, 1.0, 0.8); }
+    } else {
+      // Station patrol: slow strafe, never rams; keep bearing toward player loosely
+      _v1.copy(cruiserHome); _v1.x += Math.sin(t * 0.14) * 160; _v1.y += Math.sin(t * 0.11 + 1) * 70;
+      cruiser.group.position.lerp(_v1, 1 - Math.exp(-0.6 * dt));
+      quatToBasis(shipQuat);
+      var tq = quatLookAt(cruiser.group.position, shipPos);
+      cruiser.group.quaternion.slerp(tq, 1 - Math.exp(-0.4 * dt));
+      // Telegraphed turret volleys (reuse enemy bolt path, bigger)
+      cruiserFireCd -= dt;
+      var distC = cruiser.group.position.distanceTo(shipPos);
+      if (cruiserFireCd <= 0 && distC < TUN.cruiserFireRange && distC > 260) {
+        cruiserFireCd = rand(2.6, 3.6);
+        var zAlive = cruiser.zones.filter(function (z2) { return z2.hp > 0; });
+        if (zAlive.length) {
+          var zf = zAlive[(Math.random() * zAlive.length) | 0];
+          var zw = zf.local.clone().applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position);
+          RRAudio.cruiserVolley();
+          hud.flash('⚠ CAPITAL FIRE', '', true, 700);
+          for (var vi = 0; vi < 3; vi++) {
+            _v1.copy(shipPos).addScaledVector(velVec, distC / TUN.enemyBoltSpeed * 0.8);
+            _v1.x += rand(-0.02, 0.02) * distC; _v1.y += rand(-0.02, 0.02) * distC; _v1.z += rand(-0.02, 0.02) * distC;
+            _v1.sub(zw).normalize();
+            var bb = fireBolt(zw, _v1, true, 11);
+            bb.group.scale.multiplyScalar(1.8);
+          }
+        }
+      }
+      // Damage smoke when zones lost
+      var deadZones = cruiser.zones.filter(function (z3) { return z3.hp <= 0; }).length;
+      if (deadZones > 0 && Math.random() < dt * (2 + deadZones * 2)) {
+        var zd = cruiser.zones.filter(function (z4) { return z4.hp <= 0; })[0];
+        _v1.copy(zd.local).applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position);
+        spawnSmokePuff(_v1, rand(-4, 4), rand(2, 6), rand(-4, 4));
+        if (Math.random() < 0.4) spawnSparks(_v1, 0xff9a3a, 4, 18, 0.5);
+      }
+    }
+    // Solid hull collision (generous sphere like asteroids: bounce + damage)
+    _v1.copy(shipPos).sub(cruiser.group.position);
+    var _hdl = _v1.length();
+    if (_hdl < TUN.cruiserHullSphere + TUN.shipRadius && invulnT <= 0 && state === ST.RACE) {
+      _v1.normalize(); shipPos.addScaledVector(_v1, TUN.cruiserHullSphere + TUN.shipRadius + 4 - _hdl);
+      damagePlayer(22, shipPos); hud.flash('HULL IMPACT', '', true, 800);
+    }
+  }
   // ---------------- Waves ----------------
   function startWave(n) {
     wave = n;
     waveSpawned = 0; waveKilled = 0;
     var total = WAVE_TOTALS[n - 1];
-    hud.flash('WAVE ' + n, total + ' HOSTILES INBOUND', false, 2000);
+    if (n === 3) {
+      startCruiserSequence();
+      hud.flash('WAVE 3 — CAPITAL CONTACT', 'DESTROY THE BATTLECRUISER', false, 2400);
+    } else {
+      hud.flash('WAVE ' + n, total + ' HOSTILES INBOUND', false, 2000);
+    }
     RRAudio.lap();
   }
   function updateWaves(dt) {
     if (state !== ST.RACE) return;
     var cap = WAVE_CAPS[wave - 1];
     var total = WAVE_TOTALS[wave - 1];
-    if (waveSpawned < total && aliveEnemies() < cap) {
+    var fighterAlive = 0; for (var fai = 0; fai < enemies.length; fai++) if (enemies[fai].active && !enemies[fai].dead) fighterAlive++;
+    if (waveSpawned < total && fighterAlive < cap) {
       // trickle: spawn when a slot frees (brief breathing room)
       spawnEnemy();
       waveKilled = waveKilled; // no-op keep
@@ -940,7 +1155,7 @@
     if (rapidT > 0) rapidT -= dt;
     if (state !== ST.RACE || !input.phaser) return;
     if (phaserCdT > 0) return;
-    phaserCdT = rapidT > 0 ? TUN.phaserCdRapid : TUN.phaserCd;
+    phaserCdT = overchargeT > 0 ? TUN.overchargeCd : (rapidT > 0 ? TUN.phaserCdRapid : TUN.phaserCd);
     quatToBasis(shipQuat);
     // Crosshair convergence ONLY (polish (c)): bolts converge near the
     // crosshair ~700u ahead. NO lock-target leading/magnetism — shots go
@@ -949,11 +1164,15 @@
     _aimPt.copy(shipPos).addScaledVector(_fwd, TUN.boltConvergeDist);
     _muzzleL.set(-0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
     _muzzleR.set(0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
-    fireBolt(_muzzleL, _bd.copy(_aimPt).sub(_muzzleL).normalize(), false, TUN.phaserDmg);
-    fireBolt(_muzzleR, _bd.copy(_aimPt).sub(_muzzleR).normalize(), false, TUN.phaserDmg);
+    var _pdmg = overchargeT > 0 ? TUN.overchargeDmg : TUN.phaserDmg;
+    var _bl = fireBolt(_muzzleL, _bd.copy(_aimPt).sub(_muzzleL).normalize(), false, _pdmg);
+    var _br = fireBolt(_muzzleR, _bd.copy(_aimPt).sub(_muzzleR).normalize(), false, _pdmg);
+    if (overchargeT > 0) { _bl.group.scale.multiplyScalar(1.5); _br.group.scale.multiplyScalar(1.5); }
     boltsFired += 2;
     RRAudio.laser();
     shake = Math.max(shake, 0.10);
+    // Recoil kick: tiny backward impulse (juice, Round 3 B1) — velocity only, no orient change
+    velVec.addScaledVector(_fwd, overchargeT > 0 ? -3.2 : -1.6);
   }
   function fireMissile() {
     if (state !== ST.RACE) return false;
@@ -978,6 +1197,25 @@
     m.group.position.copy(m.pos);
     _m4.lookAt(_v2.set(0, 0, 0), _fwd, _up);
     m.group.quaternion.setFromRotationMatrix(_m4);
+    if (salvoArmed) {
+      salvoArmed = false;
+      // Fan: this missile + 2 wing missiles with spread headings (reduced dmg each via salvo flag on missile)
+      m.dmg = TUN.salvoDmg;
+      for (var si2 = 0; si2 < 2; si2++) {
+        var sm2 = getMissile();
+        if (!sm2 || sm2 === m) break;
+        sm2.pos.copy(m.pos).addScaledVector(_right, (si2 === 0 ? -6 : 6));
+        sm2.prevPos.copy(sm2.pos);
+        sm2.dmg = TUN.salvoDmg;
+        _v2.copy(_fwd).addScaledVector(_right, si2 === 0 ? 0.35 : -0.35).addScaledVector(_up, si2 === 0 ? 0.12 : -0.12).normalize();
+        sm2.vel.copy(_v2).multiplyScalar(m.speed); sm2.speed = m.speed;
+        sm2.target = m.target; sm2.hostile = false; sm2.active = true; sm2.life = 7; sm2.smokeT = 0;
+        sm2.group.visible = true; sm2.group.position.copy(sm2.pos);
+        _m4.lookAt(_v4.set(0,0,0), _v2, _up); sm2.group.quaternion.setFromRotationMatrix(_m4);
+        missilesFired++;
+      }
+      RRAudio.salvo();
+    } else { m.dmg = TUN.missileDmg; }
     if (m.target) RRAudio.lockReady();
     RRAudio.missile();
     spawnFlash(m.pos, 0xffb36b, 6);
@@ -1032,7 +1270,15 @@
       if (m.target) {
         if (!m.target.active || m.target.dead) m.target = null;
         else if (segPointDist(m.target.pos, m.prevPos, m.pos) < 19) {
-          damageEnemy(m.target, TUN.missileDmg, m.pos); explodeFX(m.pos, 0.9); exploded = true; RRAudio.explosionSmall();
+          damageEnemy(m.target, m.dmg || TUN.missileDmg, m.pos); explodeFX(m.pos, 0.9); exploded = true; RRAudio.explosionSmall();
+        }
+      }
+      if (!exploded && cruiser && cruiser.alive && !cruiserDead) {
+        for (var czi = 0; czi < cruiser.zones.length; czi++) {
+          var czz = cruiser.zones[czi];
+          if (czz.hp <= 0) continue;
+          _v2.copy(czz.local).applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position);
+          if (segPointDist(_v2, m.prevPos, m.pos) < czz.radius + 6) { damageCruiserZone(czz, m.dmg || TUN.missileDmg, m.pos); explodeFX(m.pos, 1.2); exploded = true; break; }
         }
       }
       // Missiles smash asteroids outright (+ splash to neighbours).
@@ -1053,12 +1299,12 @@
           var e = enemies[j];
           if (!e.active || e.dead) continue;
           if (segPointDist(e.pos, m.prevPos, m.pos) < 19) {
-            damageEnemy(e, TUN.missileDmg, m.pos);
+            damageEnemy(e, m.dmg || TUN.missileDmg, m.pos);
             for (var k = 0; k < enemies.length; k++) {
               var e2 = enemies[k];
               if (e2 === e || !e2.active || e2.dead) continue;
               var d2 = m.pos.distanceTo(e2.pos);
-              if (d2 < TUN.missileSplash) damageEnemy(e2, Math.round(TUN.missileDmg * 0.55 * (1 - d2 / TUN.missileSplash)), m.pos);
+              if (d2 < TUN.missileSplash) damageEnemy(e2, Math.round((m.dmg || TUN.missileDmg) * 0.55 * (1 - d2 / TUN.missileSplash)), m.pos);
             }
             explodeFX(m.pos, 0.9);
             RRAudio.explosionSmall();
@@ -1103,6 +1349,16 @@
             b.active = false; b.group.visible = false;
             break;
           }
+        }
+        if (b.active && cruiser && cruiser.alive && !cruiserDead) {
+          var hitZone = null;
+          for (var zi = 0; zi < cruiser.zones.length; zi++) {
+            var zz = cruiser.zones[zi];
+            if (zz.hp <= 0) continue;
+            _v3.copy(zz.local).applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position);
+            if (segPointDist(_v3, _v1, b.pos) < zz.radius) { hitZone = zz; break; }
+          }
+          if (hitZone) { damageCruiserZone(hitZone, b.dmg, b.pos); b.active = false; b.group.visible = false; }
         }
         if (b.active) {
           for (var a2 = 0; a2 < asteroids.length; a2++) {
@@ -1169,12 +1425,7 @@
       // Smallest size: full burst + score bonus + ~20% pickup chance.
       score += TUN.rockScoreSmall;
       popupAt(pos, '+' + TUN.rockScoreSmall, 'score');
-      if (Math.random() < 0.2) {
-        var type = Math.random() < 0.5 ? 'shield' : 'missile';
-        var p = null;
-        for (var pi = 0; pi < powerups.length; pi++) if (powerups[pi].type === type && !powerups[pi].active) { p = powerups[pi]; break; }
-        if (p) { p.pos.copy(pos); p.group.position.copy(pos); p.group.visible = true; p.active = true; p.taken = false; p.respawnT = 0; }
-      }
+      if (Math.random() < 0.22) dropPowerupAt(pos, Math.random() < 0.5);
     }
     if (byMissile) {
       // Splash damages neighbouring rocks.
@@ -1241,7 +1492,7 @@
   }
   // ---------------- Player damage / death / victory ----------------
   function damagePlayer(dmg, hitPos) {
-    if (state !== ST.RACE || invulnT > 0) return;
+    if (state !== ST.RACE || invulnT > 0 || (aegisT > 0 && invulnT > 0)) return;
     playerHitsTaken++;
     shieldHitT = 0;
     shake = Math.max(shake, 0.55);
@@ -1346,6 +1597,10 @@
     velVec.copy(_fwd.set(0, 0, -1).applyQuaternion(shipQuat)).multiplyScalar(0);
     flip.active = false; flip.t = 0; flip.cd = 0; flip.fovKick = 0; flipBank = 0; flipBrakeGlowT = 0;
     hitstopT = 0; edgeFlashT = 0; streakCount = 0; streakT = 0; lastKillT = -99;
+    overchargeT = 0; aegisT = 0; salvoArmed = false; repairT = 0; slowerT = 0; magnetT = 0; camRoll = 0; lastCamUp = null;
+    cruiserSpawned = false; cruiserDead = false; emergenceT = 0; cruiserFireCd = 3;
+    if (cruiser) { cruiser.alive = false; cruiser.active = false; cruiser.group.visible = false; cruiser.zones.forEach(function (z9) { z9.hp = z9.maxHp; }); }
+    if (wormhole) { wormhole.active = false; wormhole.group.visible = false; }
     nearMissCount = 0; playerHitsTaken = 0; hostileBoltsFired = 0; hostileHits = 0;
     lowHullT = 0; missileWarnT = 0; crosshairTickT = 0;
     if (nearMissSet) nearMissSet.clear();
@@ -1487,6 +1742,26 @@
       _dq.setFromEuler(_e);
       shipQuat.multiply(_dq).normalize();
     }
+    // AUTO-LEVEL (Round 3 A2): preserve forward exactly, slerp up toward world +Y.
+    // Euler signs above are FROZEN (CONTROL_RULES.md); this only removes accumulated
+    // roll. Weak while turning, near-off in flip, strongest hands-off.
+    if (dt > 0 && !flip.active) {
+      quatToBasis(shipQuat);
+      var _lvlRate = TUN.levelRateIdle;
+      var _turnMag = Math.min(1, Math.abs(smInput.yaw) + Math.abs(smInput.pitch) * 0.6);
+      _lvlRate = TUN.levelRateIdle + (TUN.levelRateTurn - TUN.levelRateIdle) * _turnMag;
+      var _fwdNow = _v3.copy(_fwd).clone();
+      var _rightT = new THREE.Vector3().crossVectors(_fwdNow, _upW);
+      if (_rightT.lengthSq() > 1e-4) {
+        _rightT.normalize();
+        var _upT = new THREE.Vector3().crossVectors(_rightT, _fwdNow).normalize();
+        // _upT is wings-level up consistent with current forward (handles vertical flight:
+        // when fwd near world Y, _rightT degenerates -> guard below skips)
+        var _qLvl = new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(_rightT, _upT, _v4.copy(_fwdNow).multiplyScalar(-1)));
+        shipQuat.slerp(_qLvl, 1 - Math.exp(-_lvlRate * dt));
+        shipQuat.normalize();
+      }
+    }
 
     quatToBasis(shipQuat);
 
@@ -1574,10 +1849,18 @@
       camera.position.copy(camPos);
     }
     camLook.copy(shipPos).addScaledVector(_fwd, TUN.camLookAhead).addScaledVector(_up, 1.2);
+    // Smooth world-up reference (Round 3 A2): blend world-up with ship-consistent up as
+    // |fwd.y| -> 1 (no |fwd.y|>0.97 hard switch / snap). Plus small roll INTO turn.
     _v2.set(0, 1, 0);
-    if (Math.abs(_fwd.y) > 0.97) _v2.copy(_right).cross(_fwd);
-    camera.up.copy(_v2);
+    var _vert = Math.max(0, Math.min(1, (Math.abs(_fwd.y) - 0.80) / 0.20));
+    var _shipUp = new THREE.Vector3().crossVectors(_right, _fwd).normalize(); // cam-consistent when vertical
+    if (_shipUp.lengthSq() > 0.01) _v2.lerp(_shipUp, _vert * _vert);
+    if (lastCamUp) lastCamUp.lerp(_v2, 1 - Math.exp(-8 * dt)); else lastCamUp = _v2.clone();
+    camera.up.copy(lastCamUp);
     camera.lookAt(camLook);
+    var _targetRoll = -smInput.yaw * TUN.camRollIntoTurn;
+    camRoll += (_targetRoll - camRoll) * (1 - Math.exp(-6 * dt));
+    if (Math.abs(camRoll) > 0.0005) camera.rotateZ(camRoll);
   }
   // ---------------- Collisions: asteroids / enemies / planet ----------------
   function checkAsteroids(dt) {
@@ -1680,34 +1963,90 @@
   // ---------------- Target brackets / radar / warnings ----------------
   function projectToScreen(worldPos) {
     _v1.copy(worldPos).project(camera);
-    var onScreen = _v1.z < 1 && Math.abs(_v1.x) < 1.18 && Math.abs(_v1.y) < 1.18;
+    // Behind-camera test via camera basis (project() flips x/y when w<0):
+    var _camFwd = new THREE.Vector3(); camera.getWorldDirection(_camFwd);
+    var _behind = _v3.copy(worldPos).sub(camera.position).dot(_camFwd) < 0;
+    var onScreen = !_behind && _v1.z < 1 && Math.abs(_v1.x) < 1.18 && Math.abs(_v1.y) < 1.18;
     return {
       x: (_v1.x * 0.5 + 0.5) * window.innerWidth,
       y: (-_v1.y * 0.5 + 0.5) * window.innerHeight,
+      rawX: _v1.x, rawY: -_v1.y,
+      behind: _behind,
       onScreen: onScreen
     };
   }
   function updateTargetHUD() {
-    var list = [];
+    var list = [], offList = [];
+    indicatorInfo = [];
+    var W = window.innerWidth, H = window.innerHeight;
+    var m = TUN.edgeMargin;
+    // nearest hostile distance (emphasis)
+    var nearestD = Infinity;
+    var i0;
+    for (i0 = 0; i0 < enemies.length; i0++) { var e0 = enemies[i0]; if (e0.active && !e0.dead) { var dd0 = shipPos.distanceTo(e0.pos); if (dd0 < nearestD) nearestD = dd0; } }
+    if (cruiser && cruiser.alive) { var dc0 = shipPos.distanceTo(cruiser.group.position); if (dc0 < nearestD) nearestD = dc0; }
+    function addTarget(pos, hullFracVal, locked, leadPos) {
+      var pr = projectToScreen(pos);
+      var distM = shipPos.distanceTo(pos);
+      var isNearest = Math.abs(distM - nearestD) < 1;
+      if (pr.onScreen) {
+        var entry = { x: pr.x, y: pr.y, onScreen: true, distM: distM, hullFrac: hullFracVal, locked: locked, nearest: isNearest, leadX: null, leadY: null, leadOnScreen: false };
+        if (leadPos) { var lp = projectToScreen(leadPos); entry.leadX = lp.x; entry.leadY = lp.y; entry.leadOnScreen = lp.onScreen; }
+        list.push(entry);
+        indicatorInfo.push({ onScreen: true, x: pr.x, y: pr.y, ex: pr.x, ey: pr.y, dirDeg: 0, distM: distM, locked: locked, nearest: isNearest });
+      } else {
+        // Edge clamp from RAW projective direction. BEHIND camera (pr.behind): mirror
+        // x/y (classic w<0 flip) so behind-left points left, behind-right right.
+        var dx = pr.rawX, dy = pr.rawY;
+        if (pr.behind) { dx = -dx; dy = -dy; }
+        var ex, ey, ang;
+        if (!isFinite(dx) || !isFinite(dy) || (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6)) {
+          // dead-center behind: point down (turn around either way, deterministic)
+          ex = W / 2; ey = H - m; ang = 180;
+        } else {
+          var t = Infinity;
+          if (Math.abs(dx) > 1e-9) t = Math.min(t, (dx > 0 ? (W - m) - W / 2 : m - W / 2) / dx);
+          if (Math.abs(dy) > 1e-9) t = Math.min(t, (dy > 0 ? (H - m) - H / 2 : m - H / 2) / dy);
+          if (!isFinite(t) || t < 0) t = 0;
+          ex = W / 2 + dx * t; ey = H / 2 + dy * t;
+          ex = Math.max(m, Math.min(W - m, ex)); ey = Math.max(m, Math.min(H - m, ey));
+          ang = Math.atan2(dy, dx) * 180 / Math.PI + 90; // 0deg = up
+        }
+        offList.push({ ex: ex, ey: ey, distM: distM, locked: locked, nearest: isNearest, dirDeg: ang });
+        indicatorInfo.push({ onScreen: false, x: pr.x, y: pr.y, ex: ex, ey: ey, dirDeg: ang, distM: distM, locked: locked, nearest: isNearest, behind: pr.behind });
+      }
+    }
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.active || e.dead) continue;
-      var p = projectToScreen(e.pos);
-      var entry = {
-        x: p.x, y: p.y, onScreen: p.onScreen,
-        distM: shipPos.distanceTo(e.pos),
-        hullFrac: Math.max(0, e.hull / e.maxHull),
-        locked: lockTarget === e && lockState === 'locked',
-        leadX: null, leadY: null, leadOnScreen: false
-      };
-      if (p.onScreen) {
-        _lead.copy(e.pos).addScaledVector(e.vel, shipPos.distanceTo(e.pos) / TUN.boltSpeed * 0.85);
-        var lp = projectToScreen(_lead);
-        entry.leadX = lp.x; entry.leadY = lp.y; entry.leadOnScreen = lp.onScreen;
-      }
-      list.push(entry);
+      var leadP = null;
+      if (projectToScreen(e.pos).onScreen) { leadP = _lead.copy(e.pos).addScaledVector(e.vel, shipPos.distanceTo(e.pos) / TUN.boltSpeed * 0.85).clone(); }
+      addTarget(e.pos, Math.max(0, e.hull / e.maxHull), lockTarget === e && lockState === 'locked', leadP);
     }
-    hud.setTargets(list);
+    if (cruiser && cruiser.alive) {
+      var totHp = 0, totMax = 0;
+      cruiser.zones.forEach(function (z) { totHp += Math.max(0, z.hp); totMax += z.maxHp; });
+      addTarget(cruiser.group.position, totMax ? totHp / totMax : 0, false, null);
+    }
+    hud.setTargets(list, offList);
+    // Horizon aid: roll of ship up vs camera up + pitch frac
+    quatToBasis(shipQuat);
+    var camUpX = camera.up.x, camUpY = camera.up.y, camUpZ = camera.up.z;
+    var rollDot = _right.x * camUpX * 0 + (_up.x * camUpX + _up.y * camUpY + _up.z * camUpZ);
+    var rollSin = _right.x * camUpX + _right.y * camUpY + _right.z * camUpZ;
+    var rollDeg = Math.atan2(rollSin, rollDot) * 180 / Math.PI;
+    hud.setHorizon(-rollDeg, _fwd.y);
+    // Buff line + boost vignette
+    var buffs = [];
+    if (overchargeT > 0) buffs.push('OVERCHARGE ' + overchargeT.toFixed(0) + 's');
+    if (rapidT > 0) buffs.push('RAPID ' + rapidT.toFixed(0) + 's');
+    if (aegisT > 0) buffs.push('AEGIS ' + aegisT.toFixed(0) + 's');
+    if (salvoArmed) buffs.push('SALVO ARMED');
+    if (repairT > 0) buffs.push('REPAIR');
+    if (slowerT > 0) buffs.push('SLO-MO ' + slowerT.toFixed(0) + 's');
+    if (magnetT > 0) buffs.push('MAGNET ' + magnetT.toFixed(0) + 's');
+    hud.setBuff(buffs.join('  ·  '), overchargeT > 0 ? 'gold' : (magnetT > 0 ? 'pink' : (aegisT > 0 ? 'blue' : '')));
+    hud.setBoostVin(boosting);
   }
   function radarContacts() {
     var list = [];
@@ -1823,16 +2162,26 @@
     } else if (state === ST.RACE) {
       // Kill micro-hitstop: freeze sim for 2–3 frames (camera/world still tick).
       var simDt = dt;
+      // Timed powerup effects (Round 3 B2) tick on real dt (not hitstop-frozen)
+      if (overchargeT > 0) overchargeT = Math.max(0, overchargeT - dt);
+      if (aegisT > 0) aegisT = Math.max(0, aegisT - dt);
+      if (slowerT > 0) slowerT = Math.max(0, slowerT - dt);
+      if (magnetT > 0) magnetT = Math.max(0, magnetT - dt);
+      if (repairT > 0) { repairT = Math.max(0, repairT - dt); hullFrac = Math.min(1, hullFrac + TUN.repairAmt / TUN.repairT * dt); if (Math.random() < dt * 20) spawnParticle(sparks, shipPos, rand(-14, 14), rand(-14, 14), rand(-14, 14), 0.35, 1.0, 0.7, 0.5); }
       if (hitstopT > 0) { hitstopT -= dt; simDt = 0; }
+      if (simDt > 0 && slowerT > 0) simDt *= TUN.slowerScale; // slo-mo: world slows, player flight already stepped? flight uses simDt below (player also slows) - compensated by keeping player step full:
+      // NOTE slo-mo applied to enemies/missiles/bolts via second dt below; flight uses dt.
+      var worldDt = simDt;
       if (edgeFlashT > 0) edgeFlashT -= dt;
       missionTime += simDt;
       updateFlight(simDt);
       updateLock(simDt);
       updatePhasers(simDt);
       if (input.missile) fireMissile();
-      updateMissiles(simDt);
-      updateBolts(simDt);
-      updateEnemies(simDt);
+      updateMissiles(worldDt);
+      updateBolts(worldDt);
+      updateEnemies(worldDt);
+      updateCruiser(worldDt);
       updateWaves(simDt);
       updatePowerups(simDt);
       checkAsteroids(simDt);
@@ -2178,6 +2527,16 @@
     get camOffsetLen() { return camOffset.length(); },
     get pausedFrom() { return pausedFrom; },
     TUN: TUN, ST: ST, TOTAL_WAVES: TOTAL_WAVES,
+    get overchargeT() { return Math.max(0, overchargeT); },
+    get aegisT() { return Math.max(0, aegisT); },
+    get salvoArmed() { return salvoArmed; },
+    get repairT() { return Math.max(0, repairT); },
+    get magnetT() { return Math.max(0, magnetT); },
+    get slowerT() { return Math.max(0, slowerT); },
+    get indicators() { return indicatorInfo; },
+    get cruiser() { return cruiser.alive ? { pos: cruiser.group.position.toArray(), hp: cruiserTotalHp(), maxHp: cruiserMaxHp(), zones: cruiser.zones.map(function (z) { return { id: z.id, hp: z.hp, maxHp: z.maxHp }; }), emergence: Math.min(1, emergenceT / 5), dead: cruiserDead } : { pos: null, hp: 0, maxHp: 0, zones: [], emergence: 0, dead: cruiserDead }; },
+    get cruiserAlive() { return !!(cruiser && cruiser.alive); },
+    get cruiserMeshCount() { return cruiser ? cruiser.built.meshCount : 0; },
     restart: restartRace, toTitle: toTitle, togglePause: togglePause,
     startFlip: function () { return startFlip(); },
     setEvadeEnabled: function (on) { evadeEnabled = !!on; return evadeEnabled; },
@@ -2338,6 +2697,20 @@
       var e = enemies[id];
       if (e) damageEnemy(e, dmg != null ? dmg : 999, e.pos);
     },
+    skipToWave: function (n) { wave = Math.max(1, Math.min(TOTAL_WAVES, n | 0)); waveSpawned = 0; waveKilled = 0; if (wave >= 3) startCruiserSequence(); return wave; },
+    damageCruiser: function (dmg, zoneId) {
+      if (!cruiser || !cruiser.alive) return -1;
+      var z = null; cruiser.zones.forEach(function (zc) { if (!zoneId || zc.id === zoneId) z = zc; });
+      if (z) damageCruiserZone(z, dmg != null ? dmg : 999, cruiser.group.position); else damageCruiser(dmg != null ? dmg : 999, cruiser.group.position);
+      return cruiserTotalHp();
+    },
+    collectPowerupAt: function (type) {
+      var p = null; for (var i = 0; i < powerups.length; i++) if (powerups[i].type === type) { p = powerups[i]; break; }
+      if (!p) return -1;
+      p.pos.copy(shipPos); p.group.position.copy(shipPos); p.active = true; p.taken = false; p.group.visible = true; collectPowerup(p);
+      return 1;
+    },
+    setCruiserEmergence: function (f) { emergenceT = Math.max(0, Math.min(1, f)) * 5; if (emergenceT >= 5 && cruiser) { cruiser.group.position.copy(cruiserHome); } return emergenceT; },
     forceDeath: function () { hullFrac = 0.01; shieldFrac = 0; invulnT = 0; damagePlayer(50, shipPos); },
     forceVictory: function () { victory(); },
     showOver: function () {

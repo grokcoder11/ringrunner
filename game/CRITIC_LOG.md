@@ -1,3 +1,28 @@
+## ROUND 3 — FUN / FLIGHT READABILITY / AAA-PROCEDURAL / WORMHOLE BATTLECRUISER
+
+**Start time (UTC): 2026-12-12 04:20:06, epoch 1797049206** (tip 26d16e5, TASK 4894cb5).
+Refs read: refs/wormhole-battlecruiser/01-04 (charcoal slab hull, gold prow trim,
+glowing orange hangar bays, electric-blue lightning wormhole ring, planet limb below).
+CONTROL_RULES.md re-read before flight/camera edits: screen-space Euler signs FROZEN;
+auto-level added as post-Euler slerp preserving forward; invert toggles untouched.
+
+| # | Requirement | R1 | R2 | R3 |
+|---|---|---|---|---|
+| A1 | Off-screen edge arrows (behind-L/R/above/below correct, w<0 handled, dist, nearest emphasis, gold locked) + on-screen bracket unchanged | PEND | | |
+| A2 | Auto-level (hands-off up·worldUp>0.9 ≤2s) + smooth cam world-up blend + cam roll + horizon aid; F-flip dot≈-1; regression PASS | PEND | | |
+| A3 | Spawn/front-quarter re-engagement; new-player first-enemy indicated ≤3s, time-to-first-hit reported | PEND | | |
+| B1 | Juice: phaser recoil/muzzle, missile whoosh+trail, explosion escalation, boost vignette/speed feel, streak persistence | PEND | | |
+| B2 | ≥4 new powerups probe-able (overcharge/aegis/salvo/repair/magnet), drops from kills+rocks, HUD timers, title text | PEND | | |
+| C1-C4 | Ship/world/asteroid/phaser/missile visual step-up, before/after stills, r128-safe | PEND | | |
+| D1 | Cruiser+w  ormhole build (refs-matched, <150 meshes, r128) | PEND | | |
+| D2 | Wave-3 emergence→battle→death→wave4, zones, collision, no soft-lock, 0 exceptions | PEND | | |
+| E1 | Suites: regression/combat/organic/pixel/polish (honest fps floor) | PEND | | |
+| E2 | New round3 probe: indicators, level, powerups, cruiser, time-to-target | PEND | | |
+| V | Verified boot: title→LAUNCH→countdown→combat, 0 exceptions, screenshots | PEND | | |
+
+Fun score (harsh critic, 1-10): TBD per round. Preserved Run#7 balance: enemy lead-aim,
+phaser crosshair-true no magnetism, missile turn cap 2.6 — none nerfed.
+
 ## POLISH ROUND 2 (tip bfaa7c4) — checklist + rounds
 
 Roles (honest): Builder / Playtester / Harsh Critic as distinct scripted

@@ -206,7 +206,7 @@ window.RRShip = (function () {
     opts = opts || {};
     var hostile = !!opts.hostile;
     var hullMat = new THREE.MeshStandardMaterial({
-      map: hostile ? RRTex.hullHostile() : RRTex.hull(), metalness: 0.55, roughness: 0.42,
+      map: hostile ? RRTex.hullHostile() : RRTex.hull(), roughnessMap: RRTex.hullRough(), metalness: 0.55, roughness: 0.42,
       color: hostile ? 0xffffff : 0xffffff, emissive: 0x000000
     });
     var darkMat = new THREE.MeshStandardMaterial({ color: hostile ? 0x33222a : 0x232a33, metalness: 0.7, roughness: 0.5, emissive: 0x000000 });
@@ -399,6 +399,26 @@ window.RRShip = (function () {
       ant.position.set(ax, 0.62, 2.3);
       ant.rotation.x = 0.35;
       ship.add(ant);
+    });
+
+    // Canopy frame struts + reflection streak (Round 3 C1)
+    [-0.16, 0.16].forEach(function (sx2) {
+      var strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 1.15), darkMat);
+      strut.position.set(sx2, 0.52, -1.3); ship.add(strut);
+    });
+    var streak = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.9),
+      new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    streak.position.set(0.1, 0.56, -1.55); streak.rotation.x = -0.5; streak.rotation.y = 0.3; ship.add(streak);
+    // Wingtip running-light bloom sprites (Round 3 C1)
+    [-1, 1].forEach(function (sd) {
+      var bl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: sd > 0 ? 0xff6a5a : 0x52ffa0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      bl.scale.set(0.9, 0.9, 1); bl.position.set(sd * 2.18, -0.03, 1.35); ship.add(bl);
+    });
+    // Engine nozzle interior glow veins (thin emissive rings deeper in throat)
+    nacelles.forEach(function (n) {
+      var vein = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 20),
+        new THREE.MeshBasicMaterial({ color: hostile ? 0xff8a3a : 0x66d9ff }));
+      vein.position.z = 1.38; n.group.add(vein);
     });
 
     // --- Nose spike + pitot ---
