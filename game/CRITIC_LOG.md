@@ -609,3 +609,4 @@ Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after prob
 - Endurance #2 (r4endurance rerun): 5/5 PASS, kills=3 score=2250 hullMin=1.00, 0 exceptions.
 - Cruiser organic sample (r4corpha, skipToWave(3) + real keys 180s): 91% on-screen (488/536), cruiser alive in 340 samples then dead (kills=1 incl. cruiser), hull=1, wave stayed 3 with escorts remaining at capture, 0 exceptions. Organic cruiser kill feasible without debug damage.
 - Endurance #3: 5/5 PASS, kills=3, hullMin=1.00, 0 exceptions (three long-session organic blocks total, all clean).
+- Endurance #4: 5/5 PASS, kills=3 score=2325 hullMin=1.00, 0 exceptions. Four long-session organic blocks, all clean.
