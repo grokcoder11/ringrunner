@@ -28,7 +28,7 @@ concurrency:
 jobs:
   cline:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,7 +69,7 @@ jobs:
             -P openrouter \
             -k "$OPENROUTER_API_KEY" \
             -m "meta/muse-ember-1.1:free" \
-            -t 10800 \
+            -t 18000 \
             "$TASK" | tee .cline-run.log; cp .cline-run.log cline-run.log || true
           # FAIL LOUDLY on abort: an aborted Cline run must never look like success.
           # The agent sometimes deletes cline-run.log mid-run (run #4 did), so
