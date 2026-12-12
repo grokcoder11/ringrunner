@@ -169,7 +169,7 @@ async function main() {
   verdict('cruiser-emerged', cz && cz.alive && cz.max > 0, JSON.stringify(cz));
   // damage a zone
   const hpBefore = cz.hp;
-  await evl("window.__RR.damageCruiser(120,'bow');");
+  await evl("window.__RR.debugShieldDown(); window.__RR.damageCruiser(999,'genL'); window.__RR.damageCruiser(120,'bow');"); // R4: bow is LOCKED while shield gens live (Part 3 gating) — drop the deflector first so this checks zone DAMAGE, not immunity (cruiser-probe covers locked-immune separately)
   await sleep(600);
   const cz2 = await evl("(()=>{const c=window.__RR.cruiser; return {hp:c.hp, bow:(c.zones.find(z=>z.id==='bow')||{}).hp};})()");
   verdict('cruiser-zone-damage', cz2.hp < hpBefore, 'hp ' + hpBefore + ' -> ' + cz2.hp + ' bow=' + cz2.bow);
@@ -196,7 +196,7 @@ async function main() {
     await evl("window.__RR.setHull(1); window.__RR.setShield(1);");
   }
   // destroy cruiser + escorts -> wave 4 (kill every zone via the probe path)
-  await evl("(()=>{const R=window.__RR; ['bow','hangarL','hangarR','engines'].forEach(z=>R.damageCruiser(99999,z)); return R.cruiser.hp;})()");
+  await evl("(()=>{const R=window.__RR; R.debugShieldDown(); ['genL','genR','bow','hangarL','hangarR','engines','core'].forEach(z=>R.damageCruiser(99999,z)); return R.cruiser.hp;})()");
   await sleep(1500); await shot('cruiser-death.png');
   // Kill remaining escorts via damage probe loop. Wave 3 ends only when
   // cruiser AND escorts are dead (updateWaves guard) — loop kills fighters;
@@ -205,7 +205,7 @@ async function main() {
   const wt0 = Date.now(); let wave4 = false;
   while (Date.now() - wt0 < 60000) {
     // NOTE: __RR.enemies is a SNAPSHOT [{id,active,dead,...}] — use e.id.
-    const st = await evl("(()=>{const R=window.__RR; R.enemies.forEach(e=>{ if(e.active&&!e.dead) R.damageEnemyById(e.id,999); }); if(R.cruiserAlive){ ['bow','hangarL','hangarR','engines'].forEach(z=>R.damageCruiser(99999,z)); } return {wave:R.wave, alive:R.enemiesAlive, cruiser:R.cruiserAlive, spawned:R.waveSpawned, killed:R.waveKilled};})()").catch(err=>{ log('wave-loop eval ERR ' + err.message); return null; });
+    const st = await evl("(()=>{const R=window.__RR; R.enemies.forEach(e=>{ if(e.active&&!e.dead) R.damageEnemyById(e.id,999); }); if(R.cruiserAlive){ R.debugShieldDown(); ['genL','genR','bow','hangarL','hangarR','engines','core'].forEach(z=>R.damageCruiser(99999,z)); } return {wave:R.wave, alive:R.enemiesAlive, cruiser:R.cruiserAlive, spawned:R.waveSpawned, killed:R.waveKilled};})()").catch(err=>{ log('wave-loop eval ERR ' + err.message); return null; });
     log('wave-loop ' + JSON.stringify(st) + ' state=' + await evl("window.__RR.state()").catch(()=>'?'));
     if (st && st.wave >= 4) { wave4 = true; break; }
     if (await evl("window.__RR.state()") !== 2) break;
