@@ -13,7 +13,17 @@ window.RRWorld = (function () {
     var sky = new THREE.Mesh(new THREE.SphereGeometry(9000, 32, 20), mat);
     sky.renderOrder = -10;
     scene.add(sky);
-    return sky;
+    // Near dust-wisps (Round 3 C2): a nearer, slowly-rotating transparent
+    // shell with its own nebula puffs gives parallax depth against the far
+    // sky. Same texture family, lower opacity, depthWrite off.
+    var nearMat = new THREE.MeshBasicMaterial({
+      map: RRTex.nebulaNear(), transparent: true, opacity: 0.55,
+      side: THREE.BackSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+    });
+    var nearSky = new THREE.Mesh(new THREE.SphereGeometry(7000, 24, 16), nearMat);
+    nearSky.renderOrder = -9;
+    scene.add(nearSky);
+    return { sky: sky, nearSky: nearSky };
   }
 
   function makeStars(scene, glowTex) {

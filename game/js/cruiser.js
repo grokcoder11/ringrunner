@@ -11,8 +11,8 @@ window.RRcruiser = (function () {
       map: RRTex.cruiser(), emissiveMap: RRTex.cruiserEmissive(), emissive: 0xffffff, emissiveIntensity: 0.85,
       metalness: 0.62, roughness: 0.46
     });
-    var dark = new THREE.MeshStandardMaterial({ color: 0x2e3338, metalness: 0.7, roughness: 0.5 });
-    var darker = new THREE.MeshStandardMaterial({ color: 0x1d2126, metalness: 0.65, roughness: 0.58 });
+    var dark = new THREE.MeshStandardMaterial({ color: 0x4a5158, metalness: 0.7, roughness: 0.5 }); // Round 3 D-visual: lighter so broadside greebles read (was silhouette-black)
+    var darker = new THREE.MeshStandardMaterial({ color: 0x33383e, metalness: 0.65, roughness: 0.58 });
     var gold = new THREE.MeshStandardMaterial({ color: 0xc9973a, metalness: 0.85, roughness: 0.32, emissive: 0x2a1c05 });
     var bayMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a });
     var bayDeep = new THREE.MeshBasicMaterial({ color: 0xffd27d });
@@ -51,10 +51,15 @@ window.RRcruiser = (function () {
     var bays = [];
     [-1, 1].forEach(function (s) {
       [-70, -10, 50].forEach(function (bz) {
-        var bay = new THREE.Group(); bay.position.set(s * 49, 2, bz); bay.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(bay);
+        // Round 3 D-visual: bays now proud of the hull face (x=±53) with a dark
+        // frame ring + interior strips so they read as lit hangars, not decals.
+        var bay = new THREE.Group(); bay.position.set(s * 53, 2, bz); bay.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(bay);
+        var frame = new THREE.Mesh(new THREE.PlaneGeometry(44, 24), darker); frame.position.z = -0.4; bay.add(frame); count++;
         var mouth = new THREE.Mesh(new THREE.PlaneGeometry(38, 18), bayMat); bay.add(mouth); count++;
         var inner = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), bayDeep); inner.position.z = 0.6; bay.add(inner); count++;
-        for (var p = 0; p < 4; p++) { var pil = new THREE.Mesh(new THREE.BoxGeometry(2.2, 18, 1.2), dark); pil.position.set(-16 + p * 10.5, 0, 1); bay.add(pil); count++; }
+        for (var p = 0; p < 3; p++) { var pil = new THREE.Mesh(new THREE.BoxGeometry(2.2, 18, 1.2), dark); pil.position.set(-12 + p * 12, 0, 1); bay.add(pil); count++; }
+        // interior light strips (verticals) sell depth inside the bay mouth
+        for (var q = 0; q < 2; q++) { var ls = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 12), bayDeep); ls.position.set(q === 0 ? -13 : 13, 0, 0.9); bay.add(ls); count++; }
         var sill = new THREE.Mesh(new THREE.BoxGeometry(40, 2.4, 1.4), gold); sill.position.set(0, -10, 1); bay.add(sill); count++;
         var lintel = new THREE.Mesh(new THREE.BoxGeometry(40, 2.4, 1.4), gold); lintel.position.set(0, 10, 1); bay.add(lintel); count++;
         bays.push(bay);

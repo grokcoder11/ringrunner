@@ -122,14 +122,15 @@
       x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
     }
     var i;
-    // Amber nebula, upper-left region of the sky
+    // Amber nebula, upper-left region of the sky (Round 3 C2: toned down so
+    // the spawn vista reads teal-dominant like the refs, not flat orange).
     for (i = 0; i < 46; i++) {
       cloud(W * 0.16 + rnd(-260, 260), H * 0.16 + rnd(-150, 190), rnd(70, 300),
-        'rgba(255,150,70,A)', rnd(0.05, 0.24));
+        'rgba(255,150,70,A)', rnd(0.03, 0.13));
     }
     for (i = 0; i < 16; i++) {
       cloud(W * 0.16 + rnd(-160, 200), H * 0.16 + rnd(-90, 120), rnd(40, 140),
-        'rgba(255,214,150,A)', rnd(0.1, 0.3));
+        'rgba(255,214,150,A)', rnd(0.05, 0.16));
     }
     // Teal nebula, right / lower region
     for (i = 0; i < 52; i++) {
@@ -182,6 +183,36 @@
     }
     x.putImageData(leftData, 0, 0);
     x.putImageData(rightData, W - blend, 0);
+    var t = tex(c, true);
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }
+
+  /* Near dust-wisp layer (Round 3 C2): sparse teal/amber puffs on a fully
+     transparent canvas, used on the nearer additive sky shell for parallax. */
+  function nebulaNearTexture() {
+    var W = 1024, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    function puff(cx, cy, r, color, alpha) {
+      var g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, color.replace('A', String(alpha)));
+      g.addColorStop(0.55, color.replace('A', String(alpha * 0.4)));
+      g.addColorStop(1, color.replace('A', '0'));
+      x.fillStyle = g;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+    var i;
+    for (i = 0; i < 46; i++) {
+      var teal = Math.random() > 0.3;
+      puff(Math.random() * W, Math.random() * H, rnd(30, 150),
+        teal ? 'rgba(40,190,205,A)' : 'rgba(255,170,90,A)', rnd(0.05, 0.2));
+    }
+    // Seam partners (shared radius/alpha) like the far sky.
+    for (i = 0; i < 10; i++) {
+      var cy2 = rnd(40, H - 40), pr = rnd(40, 120), pa = rnd(0.06, 0.16), po = rnd(0, 60);
+      var cc = Math.random() > 0.4 ? 'rgba(50,195,210,A)' : 'rgba(255,170,90,A)';
+      puff(-10 + po, cy2, pr, cc, pa); puff(W + 10 - po, cy2, pr, cc, pa);
+    }
     var t = tex(c, true);
     t.wrapS = THREE.RepeatWrapping;
     return t;
@@ -392,6 +423,7 @@
     planet: planetTexture,
     planetRing: planetRingTexture,
     nebula: nebulaTexture,
+    nebulaNear: nebulaNearTexture,
     rock: rockTexture,
     hull: hullTexture,
     hullHostile: hullHostileTexture,

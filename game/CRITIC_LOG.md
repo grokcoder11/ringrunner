@@ -56,6 +56,38 @@ playtested yet. Checklist: A1 PASS, A2 PASS (probe part), A3 PASS
 (first-target-indicated at spawn), B2 PASS, D1/D2 PASS (probe), C-classes
 PEND, Tier-A regression re-verify pending (control-regression next).
 
+### Round 2 — Tier C visuals + B1 juice audit (elapsed ~30 min)
+
+- C2 sky: amber nebula toned down 0.05-0.24 -> 0.03-0.13 (spawn vista now
+  teal-dominant like refs 01-04 instead of flat orange — compare
+  r3fix4-02-chase vs r3r2a-02-chase); added near dust-wisp additive shell
+  (7000u, `RRTex.nebulaNear()`, slow parallax drift in tickWorld);
+  exposure 1.12 -> 1.22, hemisphere 0.55 -> 0.7 (hero ship never muddy).
+- B1 audit (mostly pre-existing, verified by stills): hitstop+edgeflash on
+  kill, streak chips (now also persistent `STREAK xN Ns` in buff line),
+  near-miss CLOSE!+50, wave-clear banner+rewards, low-hull heartbeat <25%,
+  boost vignette `.on`, engine pitch follows boost, M mute untouched.
+  Added: muzzle flash at both wings + camKick recoil (decays in
+  updateCamera), impact flash scales with bolt dmg, explosion escalation
+  (2nd shock + smoke column at scale>=1.4/2.2), missile launch shake+smoke.
+- D-visuals: cruiser dark/darker lightened (#2e3338 -> #4a5158) so broadside
+  greebles read (was silhouette-black); hangar bays proud of hull (x=±53)
+  with dark frame ring + interior light strips; probe broadside camera
+  math fixed twice (cross-product order) — r3r2b-broadside finally shows
+  the beam: glowing orange bays, gold trim, radiator slats, teal nebula.
+- Evidence: `tools/round3-probe.js r3r2b` = **19/19 PASS, 0 exceptions**;
+  `tools/control-regression.js` = **21/21 PASS, 0 exceptions** (screen-space
+  law + bank-in confirmed after auto-level).
+
+Fun score R2: **6.5/10** — findings: stills now read "space combat in a
+teal nebula" (was orange wash); off-screen arrows + horizon aid are
+genuinely glanceable in play; phaser stream + missile trail visible in
+fx-phaser/fx-missile. Still missing for 8+: cruiser is good but not yet
+ref-grade (silhouette flatter, fewer lit windows at range), first-10s
+hook is countdown-length (3.6s) not shorter, and organic play (Tier E
+suites) hasn't been re-played this round. B1 PASS (audited+extended), C2
+PASS, C1/C3/C4 PARTIAL (existing detail verified, step-up pending).
+
 ## POLISH ROUND 2 (tip bfaa7c4) — checklist + rounds
 
 Roles (honest): Builder / Playtester / Harsh Critic as distinct scripted

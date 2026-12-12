@@ -73,7 +73,7 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.22; // Round 3 C2: a touch hotter so ships/rocks read against nebula
   container.appendChild(renderer.domElement);
 
   var scene = new THREE.Scene();
@@ -84,14 +84,15 @@
   var sun = new THREE.DirectionalLight(0xffe3b3, 1.55);
   sun.position.copy(sunDir.clone().multiplyScalar(1000));
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0x8fb8d8, 0x1a2432, 0.55));
+  scene.add(new THREE.HemisphereLight(0x8fb8d8, 0x1a2432, 0.7)); // Round 3 C2: hero ship never muddy-black
   var rim = new THREE.DirectionalLight(0x66c8ff, 0.85);
   rim.position.set(600, -300, 800);
   scene.add(rim);
   scene.add(new THREE.AmbientLight(0x334455, 0.35));
 
   var glowTex = RRTex.glow(128);
-  RRWorld.makeSky(scene);
+  var skyObj = RRWorld.makeSky(scene);
+  var nearSkyMesh = (skyObj && skyObj.nearSky) ? skyObj.nearSky : null;
   RRWorld.makeStars(scene, glowTex);
   var planet = RRWorld.makePlanet(scene);
   RRWorld.makeSun(scene, glowTex);
@@ -330,6 +331,16 @@
     spawnShock(pos, 85 * scale);
     spawnSparks(pos, 0xffa050, Math.round(38 * scale), 55 * scale, 1.1);
     spawnFlash(pos, 0xffd9a0, 26 * scale);
+    // Round 3 B1: escalation with target size — big targets throw a second
+    // shock ring + a rising smoke column (pooled, no alloc).
+    if (scale >= 1.4) {
+      spawnShock(pos, 130 * scale);
+      spawnFlash(pos, 0xffe9c0, 40 * scale);
+    }
+    if (scale >= 2.2) {
+      spawnSparks(pos, 0xffd9a0, 60, 70 * scale, 1.4);
+      for (var si = 0; si < 6; si++) spawnSmokePuff(pos, rand(-6, 6), rand(4, 12), rand(-6, 6));
+    }
   }
   // ---------------- State ----------------
   var ST = { TITLE: 0, COUNT: 1, RACE: 2, PAUSE: 3, FINISH: 4, OVER: 5 };
@@ -382,6 +393,7 @@
   var lowHullT = 0, missileWarnT = 0, crosshairTickT = 0, flipsStarted = 0;
   var overchargeT = 0, aegisT = 0, salvoArmed = false, repairT = 0, slowerT = 0, magnetT = 0;
   var camRoll = 0, lastCamUp = null; // smoothed camera up (Round 3 A2)
+  var camKick = 0; // phaser recoil kick, decays in updateCamera (Round 3 B1)
   var indicatorInfo = []; // last computed edge-indicator probe snapshot
   // (cruiser/wormhole declared above at build time — do NOT redeclare here.)
   var cruiserSpawned = false, cruiserDead = false, emergenceT = 0, cruiserFireCd = 3, cruiserDieT = 0, cruiserExplodeT = 0;
@@ -1191,14 +1203,18 @@
     _muzzleL.set(-0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
     _muzzleR.set(0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
     var _pdmg = overchargeT > 0 ? TUN.overchargeDmg : TUN.phaserDmg;
+    var _oc = overchargeT > 0;
     var _bl = fireBolt(_muzzleL, _bd.copy(_aimPt).sub(_muzzleL).normalize(), false, _pdmg);
     var _br = fireBolt(_muzzleR, _bd.copy(_aimPt).sub(_muzzleR).normalize(), false, _pdmg);
-    if (overchargeT > 0) { _bl.group.scale.multiplyScalar(1.5); _br.group.scale.multiplyScalar(1.5); }
+    if (_oc) { _bl.group.scale.multiplyScalar(1.5); _br.group.scale.multiplyScalar(1.5); }
     boltsFired += 2;
     RRAudio.laser();
-    shake = Math.max(shake, 0.10);
-    // Recoil kick: tiny backward impulse (juice, Round 3 B1) — velocity only, no orient change
-    velVec.addScaledVector(_fwd, overchargeT > 0 ? -3.2 : -1.6);
+    // Round 3 B1: muzzle flash at each wing + visible recoil.
+    spawnFlash(_muzzleL, _oc ? 0xff9a3a : 0x9beaff, _oc ? 5.5 : 3.6);
+    spawnFlash(_muzzleR, _oc ? 0xff9a3a : 0x9beaff, _oc ? 5.5 : 3.6);
+    shake = Math.max(shake, _oc ? 0.16 : 0.10);
+    camKick = Math.max(camKick, _oc ? 0.10 : 0.05); // decays in updateCamera
+    velVec.addScaledVector(_fwd, _oc ? -3.2 : -1.6);
   }
   function fireMissile() {
     if (state !== ST.RACE) return false;
@@ -1245,6 +1261,9 @@
     if (m.target) RRAudio.lockReady();
     RRAudio.missile();
     spawnFlash(m.pos, 0xffb36b, 6);
+    // Round 3 B1: launch shake + a puff of smoke at the rail (whoosh in audio).
+    shake = Math.max(shake, 0.22);
+    spawnSmokePuff(m.pos, rand(-4, 4), rand(-2, 4), rand(-4, 4));
     return true;
   }
   function updateMissiles(dt) {
@@ -1370,6 +1389,8 @@
           if (!e.active || e.dead) continue;
           if (segPointDist(e.pos, _v1, b.pos) < TUN.phaserHitRadius) {
             damageEnemy(e, b.dmg, e.pos);
+            // Round 3 B1: impact flash scales with bolt damage (overcharge hits hotter).
+            spawnFlash(b.pos, 0xffcf90, 3.2 + b.dmg * 0.28);
             hud.hitMark();
             RRAudio.hitMark();
             b.active = false; b.group.visible = false;
@@ -1894,6 +1915,11 @@
     var targetFov = TUN.fovBase + (boosting ? (TUN.fovBoost - TUN.fovBase) : 0) + spdFrac * 2.5 + (flip.active ? flip.fovKick : 0);
     camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-6 * dt));
     camera.updateProjectionMatrix();
+    // Round 3 B1: phaser recoil kick — camera nudges back/down briefly.
+    if (camKick > 0.001) {
+      camKick *= Math.exp(-9 * dt);
+      camPos.addScaledVector(_fwd, camKick * 4).addScaledVector(_up, -camKick * 1.5);
+    }
     if (shake > 0.01) {
       camera.position.set(
         camPos.x + (Math.random() - 0.5) * shake * 3.2,
@@ -1963,6 +1989,7 @@
   // ---------------- World ambient tick ----------------
   function tickWorld(dt, t) {
     planet.sphere.rotation.y += dt * 0.004;
+    if (nearSkyMesh) nearSkyMesh.rotation.y += dt * 0.0016; // parallax drift (C2)
     for (var i = 0; i < asteroids.length; i++) {
       var a = asteroids[i];
       if (a.dead) continue;
@@ -2101,6 +2128,8 @@
     if (repairT > 0) buffs.push('REPAIR');
     if (slowerT > 0) buffs.push('SLO-MO ' + slowerT.toFixed(0) + 's');
     if (magnetT > 0) buffs.push('MAGNET ' + magnetT.toFixed(0) + 's');
+    // Round 3 B1: persistent kill-streak display (decays with streakT).
+    if (streakCount >= 2 && streakT > 0) buffs.push('STREAK x' + streakCount + ' ' + Math.max(0, streakT).toFixed(0) + 's');
     hud.setBuff(buffs.join('  ·  '), overchargeT > 0 ? 'gold' : (magnetT > 0 ? 'pink' : (aegisT > 0 ? 'blue' : '')));
     hud.setBoostVin(boosting);
   }
