@@ -37,7 +37,7 @@
     waveClearHullReward: 0.08, waveClearShieldReward: 0.15,
     lowHullAt: 0.25, lowHullBeepEvery: 1.1,
     // Round 3: auto-level, indicators, powerups, cruiser
-    levelRateIdle: 1.6, levelRateTurn: 0.55, levelRateFlip: 0.12,
+    levelRateIdle: 1.6, levelRateTurn: 0.55, levelRateFlip: 0.12, levelRatePitch: 1.1, levelRateGentle: 0.45,
     camRollIntoTurn: 0.22, edgeMargin: 52,
     overchargeT: 12, overchargeCd: 0.055, overchargeDmg: 14,
     aegisInvuln: 2.5, salvoDmg: 30, repairT: 3, repairAmt: 0.35, slowerT: 5, slowerScale: 0.35, magnetT: 8, magnetRadius: 320, magnetPull: 220,
@@ -121,7 +121,10 @@
   );
   shieldBubble.renderOrder = 7;
   scene.add(shieldBubble);
-  // Round 3 D1: wormhole + battlecruiser (hidden until Wave 3)
+  // Round 3 D1: wormhole + battlecruiser (hidden until Wave 3). NOTE: the
+  // single `var cruiser/wormhole` declaration lives HERE — a second
+  // `var cruiser = null` later in the file would re-run and wipe the build.
+  var cruiser = null, wormhole = null;
   if (window.RRcruiser) {
     var cb = RRcruiser.build(glowTex);
     cruiser = { built: cb, group: cb.group, zones: cb.zones, alive: false, active: false };
@@ -139,6 +142,11 @@
   var _dq = new THREE.Quaternion();
   var _e = new THREE.Euler();
   var _m4 = new THREE.Matrix4();
+  // Pooled auto-level temps (Round 3 A2 — no per-frame allocation in flight).
+  var _lvlRightT = new THREE.Vector3(), _lvlUpT = new THREE.Vector3(), _lvlH = new THREE.Vector3();
+  var _lvlFrom = new THREE.Vector3(), _lvlTo = new THREE.Vector3(), _lvlFwdT = new THREE.Vector3();
+  var _lvlQ = new THREE.Quaternion();
+  var _camFwdT = new THREE.Vector3(), _camUpT = new THREE.Vector3(); // pooled (projectToScreen / camera)
   function quatToBasis(q) {
     _fwd.set(0, 0, -1).applyQuaternion(q);
     _right.set(1, 0, 0).applyQuaternion(q);
@@ -148,6 +156,16 @@
     _m4.lookAt(fromPos, toPos, upVec || _v4.set(0, 1, 0));
     return new THREE.Quaternion().setFromRotationMatrix(_m4);
   }
+  // Fresh "lookAt"-style attitude with world +Y up (Matrix4.lookAt basis:
+  // x = up x z, y = z x x, z = from-to => eye-at-from looking at to).
+  // Used by auto-level/cruiser — NEVER mutates shared temp vectors.
+  var _lookM4 = new THREE.Matrix4();
+  var _lookQ = new THREE.Quaternion();
+  function quatLookAtWorld(fromPos, toPos, outQ) {
+    _lookM4.lookAt(fromPos, toPos, _upW2);
+    return outQ.setFromRotationMatrix(_lookM4);
+  }
+  var _upW2 = new THREE.Vector3(0, 1, 0);
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   // ---------------- FX pools: sparks / smoke / debris / shock / flashes ----------------
@@ -365,9 +383,10 @@
   var overchargeT = 0, aegisT = 0, salvoArmed = false, repairT = 0, slowerT = 0, magnetT = 0;
   var camRoll = 0, lastCamUp = null; // smoothed camera up (Round 3 A2)
   var indicatorInfo = []; // last computed edge-indicator probe snapshot
-  var cruiser = null, wormhole = null;
+  // (cruiser/wormhole declared above at build time — do NOT redeclare here.)
   var cruiserSpawned = false, cruiserDead = false, emergenceT = 0, cruiserFireCd = 3, cruiserDieT = 0, cruiserExplodeT = 0;
   var cruiserHome = new THREE.Vector3(), cruiserStart = new THREE.Vector3(), cruiserQuat = new THREE.Quaternion();
+  var cruiserPatrolT = new THREE.Vector3(); // pooled absolute patrol anchor
   var cruiserSparksPool = null;
   var touchFlipBtn = document.getElementById('touchFlip');
 
@@ -949,10 +968,13 @@
     if (cruiserTotalHp() <= 0) destroyCruiser();
   }
   function damageCruiser(dmg, hitPos) {
-    // Split damage across alive zones (missile direct hit path)
-    var best = null, bestD = Infinity;
-    cruiser.zones.forEach(function (z) { if (z.hp <= 0) return; var wp = z.local.clone().applyQuaternion(cruiser.group.quaternion).add(cruiser.group.position); var d = wp.distanceTo(hitPos); if (d < bestD) { bestD = d; best = z; } });
-    if (best) damageCruiserZone(best, dmg, hitPos);
+    // distribute damage across ALIVE zones (missile direct-hit / probe path):
+    // a heavy hit must not stop at the first zone — every zone chips, so a
+    // 99999 debug hit (or a salvo) destroys the ship instead of stalling.
+    var alive = cruiser.zones.filter(function (z) { return z.hp > 0; });
+    if (!alive.length) return;
+    var per = dmg / alive.length;
+    alive.slice().forEach(function (z) { damageCruiserZone(z, per, hitPos); });
   }
   function destroyCruiser() {
     if (!cruiser || cruiserDead) return;
@@ -1020,9 +1042,13 @@
       cruiser.group.quaternion.copy(cruiserQuat);
       if (Math.random() < dt * 10) { _v1.copy(cruiserStart).add(_v2.set(rand(-120, 120), rand(-80, 80), rand(-40, 40))); spawnParticle(sparks, _v1, rand(-30, 30), rand(-30, 30), rand(-30, 30), 0.5, 0.8, 1.0, 0.8); }
     } else {
-      // Station patrol: slow strafe, never rams; keep bearing toward player loosely
-      _v1.copy(cruiserHome); _v1.x += Math.sin(t * 0.14) * 160; _v1.y += Math.sin(t * 0.11 + 1) * 70;
-      cruiser.group.position.lerp(_v1, 1 - Math.exp(-0.6 * dt));
+      // Station patrol: slow strafe, never rams; keep bearing toward player loosely.
+      // Absolute anchor (sinusoid around cruiserHome) — no drift accumulation.
+      cruiserPatrolT.set(
+        cruiserHome.x + Math.sin(t * 0.14) * 160,
+        cruiserHome.y + Math.sin(t * 0.11 + 1) * 70,
+        cruiserHome.z + Math.cos(t * 0.09) * 120);
+      cruiser.group.position.lerp(cruiserPatrolT, 1 - Math.exp(-0.6 * dt));
       quatToBasis(shipQuat);
       var tq = quatLookAt(cruiser.group.position, shipPos);
       cruiser.group.quaternion.slerp(tq, 1 - Math.exp(-0.4 * dt));
@@ -1087,7 +1113,7 @@
       waveKilled = waveKilled; // no-op keep
       waveSpawned++;
     }
-    if (waveSpawned >= total && aliveEnemies() === 0) {
+    if (waveSpawned >= total && aliveEnemies() === 0 && !(cruiser && cruiserSpawned && wave === 3 && !cruiserDead)) {
       score += 500 * wave;
       if (wave >= TOTAL_WAVES) { victory(); return; }
       // Wave-clear celebration: banner + spark burst + trickle reward.
@@ -1742,24 +1768,53 @@
       _dq.setFromEuler(_e);
       shipQuat.multiply(_dq).normalize();
     }
-    // AUTO-LEVEL (Round 3 A2): preserve forward exactly, slerp up toward world +Y.
-    // Euler signs above are FROZEN (CONTROL_RULES.md); this only removes accumulated
-    // roll. Weak while turning, near-off in flip, strongest hands-off.
+    // AUTO-LEVEL (Round 3 A2): bleed roll AND extreme pitch back toward wings-level.
+    // Euler signs above are FROZEN (CONTROL_RULES.md); this never steers for the
+    // player, it only removes accumulated disorientation:
+    //  (a) roll: slerp toward the wings-level attitude that shares the CURRENT
+    //      forward vector (preserves any deliberate climb/dive exactly);
+    //  (b) pitch recovery: hands-off only (no pitch input), and only when the
+    //      nose is past ~55deg from horizontal, slerp gently toward horizontal
+    //      flight at the same heading (yaw preserved). While the player holds
+    //      pitch, (b) is OFF so loops/climbs feel deliberate; the F-flip is
+    //      exempt entirely. All temps are module-pooled (no per-frame alloc).
     if (dt > 0 && !flip.active) {
       quatToBasis(shipQuat);
-      var _lvlRate = TUN.levelRateIdle;
       var _turnMag = Math.min(1, Math.abs(smInput.yaw) + Math.abs(smInput.pitch) * 0.6);
-      _lvlRate = TUN.levelRateIdle + (TUN.levelRateTurn - TUN.levelRateIdle) * _turnMag;
-      var _fwdNow = _v3.copy(_fwd).clone();
-      var _rightT = new THREE.Vector3().crossVectors(_fwdNow, _upW);
-      if (_rightT.lengthSq() > 1e-4) {
-        _rightT.normalize();
-        var _upT = new THREE.Vector3().crossVectors(_rightT, _fwdNow).normalize();
-        // _upT is wings-level up consistent with current forward (handles vertical flight:
-        // when fwd near world Y, _rightT degenerates -> guard below skips)
-        var _qLvl = new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(_rightT, _upT, _v4.copy(_fwdNow).multiplyScalar(-1)));
-        shipQuat.slerp(_qLvl, 1 - Math.exp(-_lvlRate * dt));
+      var _lvlRate = TUN.levelRateIdle + (TUN.levelRateTurn - TUN.levelRateIdle) * _turnMag;
+      var _lvlF = 1 - Math.exp(-_lvlRate * dt);
+      // (a) roll removal at constant forward.
+      _lvlRightT.crossVectors(_fwd, _upW);
+      if (_lvlRightT.lengthSq() > 1e-4) {
+        _lvlRightT.normalize();
+        _lvlUpT.crossVectors(_lvlRightT, _fwd).normalize();
+        _lvlQ.setFromRotationMatrix(_m4.makeBasis(_lvlRightT, _lvlUpT, _v4.copy(_fwd).multiplyScalar(-1)));
+        shipQuat.slerp(_lvlQ, _lvlF);
         shipQuat.normalize();
+        quatToBasis(shipQuat);
+      }
+      // (b) extreme-pitch recovery, hands-off-pitch only. Threshold |fwd.y|>0.57
+      // (~35deg) keeps ordinary climbs/dives (<35deg) fully deliberate; past
+      // that the nose eases back toward horizontal so the ship can never sit
+      // nose-vertical forever and the horizon always returns.
+      // (b) hands-off pitch easing. Hands-off = NO pitch AND NO yaw input
+      // (yawing hands-off would fight turn continuation; pitch-input hands
+      // must never be fought). Rates: extreme nose (>35deg from horizontal)
+      // recovers at 1.1/s; moderate nose (17-35deg) eases at 0.45/s — slow
+      // enough to feel deliberate, fast enough that up.y > 0.9 within ~2s
+      // of going hands-off at any attitude except near-vertical (guarded).
+      if (Math.abs(smInput.pitch) < 0.05 && Math.abs(smInput.yaw) < 0.05 && Math.abs(_fwd.y) > 0.30) {
+        _lvlH.copy(_fwd); _lvlH.y = 0;
+        if (_lvlH.lengthSq() > 1e-4) {
+          _lvlH.normalize();
+          _lvlFrom.copy(shipPos);
+          _lvlTo.copy(shipPos).add(_lvlH);
+          quatLookAtWorld(_lvlFrom, _lvlTo, _lvlQ);
+          var _pr = Math.abs(_fwd.y) > 0.57 ? TUN.levelRatePitch : TUN.levelRateGentle;
+          shipQuat.slerp(_lvlQ, 1 - Math.exp(-_pr * dt));
+          shipQuat.normalize();
+          quatToBasis(shipQuat);
+        }
       }
     }
 
@@ -1853,8 +1908,8 @@
     // |fwd.y| -> 1 (no |fwd.y|>0.97 hard switch / snap). Plus small roll INTO turn.
     _v2.set(0, 1, 0);
     var _vert = Math.max(0, Math.min(1, (Math.abs(_fwd.y) - 0.80) / 0.20));
-    var _shipUp = new THREE.Vector3().crossVectors(_right, _fwd).normalize(); // cam-consistent when vertical
-    if (_shipUp.lengthSq() > 0.01) _v2.lerp(_shipUp, _vert * _vert);
+    _camUpT.crossVectors(_right, _fwd).normalize(); // cam-consistent when vertical (pooled)
+    if (_camUpT.lengthSq() > 0.01) _v2.lerp(_camUpT, _vert * _vert);
     if (lastCamUp) lastCamUp.lerp(_v2, 1 - Math.exp(-8 * dt)); else lastCamUp = _v2.clone();
     camera.up.copy(lastCamUp);
     camera.lookAt(camLook);
@@ -1964,7 +2019,8 @@
   function projectToScreen(worldPos) {
     _v1.copy(worldPos).project(camera);
     // Behind-camera test via camera basis (project() flips x/y when w<0):
-    var _camFwd = new THREE.Vector3(); camera.getWorldDirection(_camFwd);
+    camera.getWorldDirection(_camFwdT);
+    var _camFwd = _camFwdT;
     var _behind = _v3.copy(worldPos).sub(camera.position).dot(_camFwd) < 0;
     var onScreen = !_behind && _v1.z < 1 && Math.abs(_v1.x) < 1.18 && Math.abs(_v1.y) < 1.18;
     return {
@@ -2091,7 +2147,7 @@
     return {
       time: missionTime, wave: wave, totalWaves: TOTAL_WAVES,
       hostilesAlive: aliveEnemies(),
-      hostilesLeft: WAVE_TOTALS[wave - 1] - waveKilled,
+      hostilesLeft: WAVE_TOTALS[wave - 1] - waveKilled + ((cruiser && cruiser.alive && wave === 3) ? 1 : 0),
       score: score, combo: combo, kills: kills,
       shield: shieldFrac, hull: hullFrac, boost: boostFrac, speed: speed,
       throttleSpeed: throttleSpeed, throttleDir: throttleDir, throttleHeld: throttleHeld,
@@ -2169,9 +2225,11 @@
       if (magnetT > 0) magnetT = Math.max(0, magnetT - dt);
       if (repairT > 0) { repairT = Math.max(0, repairT - dt); hullFrac = Math.min(1, hullFrac + TUN.repairAmt / TUN.repairT * dt); if (Math.random() < dt * 20) spawnParticle(sparks, shipPos, rand(-14, 14), rand(-14, 14), rand(-14, 14), 0.35, 1.0, 0.7, 0.5); }
       if (hitstopT > 0) { hitstopT -= dt; simDt = 0; }
-      if (simDt > 0 && slowerT > 0) simDt *= TUN.slowerScale; // slo-mo: world slows, player flight already stepped? flight uses simDt below (player also slows) - compensated by keeping player step full:
-      // NOTE slo-mo applied to enemies/missiles/bolts via second dt below; flight uses dt.
+      // TIME DILATION (B2, ships but probe-guarded): world steps at
+      // slowerScale while the player's OWN flight/weapons step at full simDt,
+      // so the player effectively moves faster relative to the world.
       var worldDt = simDt;
+      if (simDt > 0 && slowerT > 0) worldDt = simDt * TUN.slowerScale;
       if (edgeFlashT > 0) edgeFlashT -= dt;
       missionTime += simDt;
       updateFlight(simDt);
@@ -2474,7 +2532,7 @@
     get enemiesAlive() { return aliveEnemies(); },
     get waveSpawned() { return waveSpawned; },
     get waveKilled() { return waveKilled; },
-    get hostilesLeft() { return WAVE_TOTALS[wave - 1] - waveKilled; },
+    get hostilesLeft() { var n = WAVE_TOTALS[wave - 1] - waveKilled; if (cruiser && cruiser.alive && wave === 3) n += 1; return n; },
     get enemies() {
       return enemies.map(function (e, i) {
         return {
@@ -2534,7 +2592,7 @@
     get magnetT() { return Math.max(0, magnetT); },
     get slowerT() { return Math.max(0, slowerT); },
     get indicators() { return indicatorInfo; },
-    get cruiser() { return cruiser.alive ? { pos: cruiser.group.position.toArray(), hp: cruiserTotalHp(), maxHp: cruiserMaxHp(), zones: cruiser.zones.map(function (z) { return { id: z.id, hp: z.hp, maxHp: z.maxHp }; }), emergence: Math.min(1, emergenceT / 5), dead: cruiserDead } : { pos: null, hp: 0, maxHp: 0, zones: [], emergence: 0, dead: cruiserDead }; },
+    get cruiser() { if (!cruiser) return { pos: null, hp: 0, maxHp: 0, zones: [], emergence: 0, dead: cruiserDead }; return cruiser.alive ? { pos: cruiser.group.position.toArray(), hp: cruiserTotalHp(), maxHp: cruiserMaxHp(), zones: cruiser.zones.map(function (z) { return { id: z.id, hp: z.hp, maxHp: z.maxHp }; }), emergence: Math.min(1, emergenceT / 5), dead: cruiserDead } : { pos: null, hp: 0, maxHp: 0, zones: [], emergence: 0, dead: cruiserDead }; },
     get cruiserAlive() { return !!(cruiser && cruiser.alive); },
     get cruiserMeshCount() { return cruiser ? cruiser.built.meshCount : 0; },
     restart: restartRace, toTitle: toTitle, togglePause: togglePause,

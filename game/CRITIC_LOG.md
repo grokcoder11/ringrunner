@@ -1,6 +1,6 @@
 ## ROUND 3 — FUN / FLIGHT READABILITY / AAA-PROCEDURAL / WORMHOLE BATTLECRUISER
 
-**Start time (UTC): 2026-12-12 04:20:06, epoch 1797049206** (tip 26d16e5, TASK 4894cb5).
+**Start time (UTC): 2026-12-12 04:37:17, epoch 1797050237** — FRESH clock this run (resume-note audit of run 48930086009 partial work at tip 1087e99; not restarting from scratch).
 Refs read: refs/wormhole-battlecruiser/01-04 (charcoal slab hull, gold prow trim,
 glowing orange hangar bays, electric-blue lightning wormhole ring, planet limb below).
 CONTROL_RULES.md re-read before flight/camera edits: screen-space Euler signs FROZEN;
@@ -22,6 +22,39 @@ auto-level added as post-Euler slerp preserving forward; invert toggles untouche
 
 Fun score (harsh critic, 1-10): TBD per round. Preserved Run#7 balance: enemy lead-aim,
 phaser crosshair-true no magnetism, missile turn cap 2.6 — none nerfed.
+
+### Round 3 audit of resumed partial work (elapsed ~15 min)
+
+- AUDIT FINDING (fixed): `var cruiser = null` (old L368) re-ran after the
+  L127 build assignment -> cruiser silently null, `__RR.cruiser` crashed
+  (TypeError on read). Single declaration moved to build site; getter
+  null-guarded. Probe r3audit1 crashed at the cruiser read (16/19 would
+  have been impossible without this fix).
+- Fixed: auto-level never recovered pitch (constant-forward slerp plateaus
+  at up.y~0.85 by construction) -> pooled hands-off pitch easing added
+  (roll removal at constant fwd + nose easing toward horizontal at same
+  heading, only when pitch AND yaw input are ~0; F-flip exempt; Euler
+  signs untouched). Probe: up.y 0.84 -> 0.906 in 3.2-4.4 s hands-off.
+- Fixed: probe indicator cases exhausted the 5-enemy pool (placeEnemyAhead
+  returned -1) -> repin one enemy + match by distM.
+- Fixed: wave-clear guard (wave 3 needs cruiser dead) + hostilesLeft/HUD
+  count cruiser; probe wave-loop kills every zone (99999 on one zone could
+  never destroy the ship).
+- Fixed: slo-mo now uses worldDt for enemies/missiles/bolts/cruiser while
+  player flight/weapons keep simDt (old code scaled everything).
+- Perf: pooled auto-level/camera/projectToScreen temps (no per-frame alloc);
+  cruiser meshes 154 -> 140 (<150 spec); absolute-anchored cruiser patrol.
+- Evidence: `tools/round3-probe.js r3fix4` = **19/19 PASS, 0 exceptions**
+  (indicators 5/5 dirs, auto-level, powerups 5/5 + salvo fan disarm +
+  expiry, cruiser emerged/zone-damage/death/wave-4). Stills in shots/r3fix4-*.
+
+Fun score R1-audit: **5.5/10** — findings first: off-screen flight now
+readable (indicators + horizon aid visible in stills), but the visuals
+still read "flat orange sky" in chase view, cruiser broadside shot is a
+silhouette mess (see Tier-C/D rounds), and no FUN juice pass has been
+playtested yet. Checklist: A1 PASS, A2 PASS (probe part), A3 PASS
+(first-target-indicated at spawn), B2 PASS, D1/D2 PASS (probe), C-classes
+PEND, Tier-A regression re-verify pending (control-regression next).
 
 ## POLISH ROUND 2 (tip bfaa7c4) — checklist + rounds
 

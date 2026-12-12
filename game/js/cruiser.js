@@ -66,12 +66,12 @@ window.RRcruiser = (function () {
     });
     for (var r3 = 0; r3 < 7; r3++) B(darker, 46, 3, 8, 0, 36, -80 + r3 * 26);
     var i;
-    for (i = 0; i < 22; i++) {
+    for (i = 0; i < 14; i++) {
       var side = i % 2 ? 1 : -1;
       var tank = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 14, 8), i % 3 ? dark : gold);
-      tank.rotation.x = Math.PI / 2; tank.position.set(side * (30 + (i % 4) * 4), 20 + (i % 3) * 4, -90 + i * 9); g.add(tank); count++;
+      tank.rotation.x = Math.PI / 2; tank.position.set(side * (30 + (i % 4) * 4), 20 + (i % 3) * 4, -90 + i * 13); g.add(tank); count++;
     }
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < 7; i++) {
       var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, 14 + (i % 3) * 5, 5), darker);
       ant.position.set(-30 + i * 7, 52, -60 + (i % 4) * 40); g.add(ant); count++;
       var tip2 = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 5), bayDeep); tip2.position.set(-30 + i * 7, 60 + (i % 3) * 5, -60 + (i % 4) * 40); g.add(tip2); count++;

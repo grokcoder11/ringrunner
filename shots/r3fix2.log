@@ -1,0 +1,45 @@
+2026-12-12T04:46:04.103Z PASS boot-title {"rr":true,"state":0,"title":true}
+2026-12-12T04:46:06.392Z SHOT 01-title.png
+2026-12-12T04:46:20.614Z PASS launch-to-combat state=2 reached=true
+2026-12-12T04:46:22.604Z PASS first-target-indicated indicators present after spawn
+2026-12-12T04:46:25.622Z SHOT 02-chase.png
+2026-12-12T04:46:28.390Z SHOT ind-onscreen.png
+2026-12-12T04:46:28.390Z IND onscreen repinId=0 indicators=[{"onScreen":true,"x":641.5875508501125,"y":328.956963586262,"ex":641.5875508501125,"ey":328.956963586262,"dirDeg":0,"distM":298.67896053086014,"locked":false,"nearest":true},{"onScreen":true,"x":764.6859707806202,"y":373.1069167455123,"ex":764.6859707806202,"ey":373.1069167455123,"dirDeg":0,"distM":732.8126681124132,"locked":false,"nearest":false},{"onScreen":true,"x":741.5068767105332,"y":262.09665034665085,"ex":741.5068767105332,"ey":262.09665034665085,"dirDeg":0,"distM":793.082933198386,"locked":false,"nearest":false}]
+2026-12-12T04:46:28.390Z PASS indicator-onscreen onScreen x=642 y=329 d=299
+2026-12-12T04:46:31.188Z SHOT ind-behind-left.png
+2026-12-12T04:46:31.188Z IND behind-left repinId=0 indicators=[{"onScreen":false,"x":940.1238761389083,"y":311.79776074591393,"ex":52,"ey":527.8887000989001,"dirDeg":254.06463135284213,"distM":344.9138878390803,"locked":false,"nearest":true,"behind":true},{"onScreen":true,"x":759.992982169582,"y":374.2405414423848,"ex":759.992982169582,"ey":374.2405414423848,"dirDeg":0,"distM":701.8131270816656,"locked":false,"nearest":false},{"onScreen":true,"x":737.4759331548776,"y":263.3184526863105,"ex":737.4759331548776,"ey":263.3184526863105,"dirDeg":0,"distM":762.4550573722598,"locked":false,"nearest":false}]
+2026-12-12T04:46:31.188Z PASS indicator-behind-left ex=52 ey=528 deg=254 d=345
+2026-12-12T04:46:33.841Z SHOT ind-behind-right.png
+2026-12-12T04:46:33.841Z IND behind-right repinId=0 indicators=[{"onScreen":false,"x":343.619901958173,"y":312.3066567642275,"ex":1228,"ey":528.2145386679268,"dirDeg":105.96472133356747,"distM":345.71242101017674,"locked":false,"nearest":true,"behind":true},{"onScreen":true,"x":753.2114538619173,"y":376.77413603981955,"ex":753.2114538619173,"ey":376.77413603981955,"dirDeg":0,"distM":663.1620337498272,"locked":false,"nearest":false},{"onScreen":true,"x":731.5907023949237,"y":265.6431660805804,"ex":731.5907023949237,"ey":265.6431660805804,"dirDeg":0,"distM":723.8851914934049,"locked":true,"nearest":false}]
+2026-12-12T04:46:33.841Z PASS indicator-behind-right ex=1228 ey=528 deg=106 d=346
+2026-12-12T04:46:36.430Z SHOT ind-above.png
+2026-12-12T04:46:36.430Z IND above repinId=0 indicators=[{"onScreen":false,"x":651.968456781051,"y":-3111.891016994972,"ex":640.5972350880736,"ey":52,"dirDeg":0.11110067219425446,"distM":324.50991141983,"locked":false,"nearest":true,"behind":false},{"onScreen":true,"x":744.111836481936,"y":381.14143217771084,"ex":744.111836481936,"ey":381.14143217771084,"dirDeg":0,"distM":620.684307914772,"locked":false,"nearest":false},{"onScreen":true,"x":723.737561033229,"y":269.27971471925383,"ex":723.737561033229,"ey":269.27971471925383,"dirDeg":0,"distM":681.2513393372805,"locked":true,"nearest":false}]
+2026-12-12T04:46:36.430Z PASS indicator-above ex=641 ey=52 deg=0 d=325
+2026-12-12T04:46:39.099Z SHOT ind-below.png
+2026-12-12T04:46:39.099Z IND below repinId=0 indicators=[{"onScreen":false,"x":648.5981453420511,"y":2153.679067631976,"ex":640.8304878544839,"ey":668,"dirDeg":179.8455086568812,"distM":323.953717396422,"locked":false,"nearest":true,"behind":false},{"onScreen":true,"x":731.4933197134013,"y":388.44580933826626,"ex":731.4933197134013,"ey":388.44580933826626,"dirDeg":0,"distM":577.4985020051631,"locked":false,"nearest":false},{"onScreen":true,"x":713.6716207352208,"y":274.14012563128045,"ex":713.6716207352208,"ey":274.14012563128045,"dirDeg":0,"distM":633.9855353951515,"locked":true,"nearest":false}]
+2026-12-12T04:46:39.099Z PASS indicator-below ex=641 ey=668 deg=180 d=324
+2026-12-12T04:46:46.438Z PASS auto-level-recovery startUpY=0.839 upY=0.906 after 3.6s
+2026-12-12T04:46:48.085Z SHOT level-recovered.png
+2026-12-12T04:46:48.406Z PASS powerup-overcharge collect=1 expr=true
+2026-12-12T04:46:48.716Z PASS powerup-aegis collect=1 expr=true
+2026-12-12T04:46:49.035Z PASS powerup-salvo collect=1 expr=true
+2026-12-12T04:46:49.344Z PASS powerup-repair collect=1 expr=true
+2026-12-12T04:46:49.657Z PASS powerup-magnet collect=1 expr=true
+2026-12-12T04:46:51.779Z SHOT powerups.png
+2026-12-12T04:47:37.580Z FAIL powerup-expiry all timed buffs expired within 45s=false
+2026-12-12T04:47:43.096Z SHOT cruiser-25.png
+2026-12-12T04:47:46.787Z SHOT cruiser-50.png
+2026-12-12T04:47:51.890Z SHOT cruiser-100.png
+2026-12-12T04:47:51.895Z PASS cruiser-emerged {"hp":940,"max":940,"zones":[{"id":"bow","hp":220,"maxHp":220},{"id":"hangarL","hp":260,"maxHp":260},{"id":"hangarR","hp":260,"maxHp":260},{"id":"engines","hp":200,"maxHp":200}],"alive":true,"mesh":140}
+2026-12-12T04:47:52.501Z PASS cruiser-zone-damage hp 940 -> 820 bow=100
+2026-12-12T04:47:54.707Z SHOT cruiser-damaged.png
+2026-12-12T04:47:54.715Z broadside-place={"ok":true}
+2026-12-12T04:47:58.926Z SHOT cruiser-broadside.png
+2026-12-12T04:48:02.345Z SHOT fx-phaser.png
+2026-12-12T04:48:06.077Z SHOT fx-missile.png
+2026-12-12T04:48:09.733Z SHOT cruiser-death.png
+2026-12-12T04:49:10.186Z FAIL wave-advance-4 wave after cruiser kill reached 4=false
+2026-12-12T04:49:13.154Z SHOT wave4.png
+2026-12-12T04:49:15.160Z after restart state=1
+2026-12-12T04:49:15.160Z PASS zero-exceptions exceptions=0 consoleErrs=0
+2026-12-12T04:49:15.161Z ROUND3 RESULT 17/19 PASS

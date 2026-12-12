@@ -74,24 +74,30 @@ async function main() {
   const tFirst = await evl("(()=>{const R=window.__RR;return R.enemiesAlive>0||R.indicators.length>0})()");
   verdict('first-target-indicated', !!tFirst, 'indicators present after spawn');
   await shot('02-chase.png');
-  // --- A1: edge indicators. Place enemies: behind-left, behind-right, above, below, on-screen. ---
+  // --- A1: edge indicators. Each case REPOSITIONS one specific placed
+  // enemy (repinEnemy) — placing 5 extras would exhaust the 5-slot pool.
+  // The placed enemy is matched by its indicator distM (≈placement range).
   async function indicatorCheck(name, dist, offR, offUp, expect) {
-    const r = await evl(`(()=>{const R=window.__RR; R.enemies.forEach((e,i)=>{}); const id=R.placeEnemyAhead(${dist},${offR},${offUp}); return id;})()`).catch(()=>-1);
+    const r = await evl(`window.__RR.repinEnemy(0, ${dist}, ${offR}, ${offUp})`).catch(()=>-1);
     await sleep(900);
     const ind = await evl("(()=>{const R=window.__RR; return R.indicators;})()").catch(()=>[]);
     await shot('ind-' + name + '.png');
-    log('IND ' + name + ' id=' + r + ' indicators=' + JSON.stringify(ind));
-    let pass = false, detail = '';
-    if (expect === 'onscreen') { const f = ind.find(i => i.onScreen); pass = !!f; detail = f ? 'onScreen x=' + Math.round(f.x) + ' y=' + Math.round(f.y) : 'none'; }
-    else if (expect === 'behind-left') { const f = ind.find(i => !i.onScreen); pass = f && f.ex < 200; detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) : 'none'; }
-    else if (expect === 'behind-right') { const f = ind.find(i => !i.onScreen); pass = f && f.ex > 1080; detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) : 'none'; }
-    else if (expect === 'above') { const f = ind.find(i => !i.onScreen); pass = f && f.ey < 160; detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) : 'none'; }
-    else if (expect === 'below') { const f = ind.find(i => !i.onScreen); pass = f && f.ey > 560; detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) : 'none'; }
+    log('IND ' + name + ' repinId=' + r + ' indicators=' + JSON.stringify(ind));
+    const wantD = Math.hypot(dist, offR, offUp);
+    const mine = ind.filter(i => Math.abs(i.distM - wantD) < 90);
+    let pass = false, detail = 'no indicator near ' + Math.round(wantD) + 'm';
+    if (expect === 'onscreen') { const f = mine.find(i => i.onScreen); pass = !!f; detail = f ? 'onScreen x=' + Math.round(f.x) + ' y=' + Math.round(f.y) + ' d=' + Math.round(f.distM) : 'placed not on-screen (' + JSON.stringify(mine) + ')'; }
+    else if (expect === 'behind-left') { const f = mine.find(i => !i.onScreen); pass = !!(f && f.ex < 200); detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) + ' d=' + Math.round(f.distM) : 'none'; }
+    else if (expect === 'behind-right') { const f = mine.find(i => !i.onScreen); pass = !!(f && f.ex > 1080); detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) + ' d=' + Math.round(f.distM) : 'none'; }
+    else if (expect === 'above') { const f = mine.find(i => !i.onScreen); pass = !!(f && f.ey < 160); detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) + ' d=' + Math.round(f.distM) : 'none'; }
+    else if (expect === 'below') { const f = mine.find(i => !i.onScreen); pass = !!(f && f.ey > 560); detail = f ? 'ex=' + Math.round(f.ex) + ' ey=' + Math.round(f.ey) + ' deg=' + Math.round(f.dirDeg) + ' d=' + Math.round(f.distM) : 'none'; }
     verdict('indicator-' + name, pass, detail);
     return ind;
   }
   // park player throttle low for stable placement
   await evl("window.__RR.setThrottle(40,1); window.__RR.parkPlayer();");
+  // Ensure slot 0 is a live enemy we can repin (wave-1 spawns are active by now)
+  await evl("(()=>{const R=window.__RR; if(!R.enemies[0].active) R.placeEnemyAhead(600,0,0);})()");
   await indicatorCheck('onscreen', 300, 0, 0, 'onscreen');
   await indicatorCheck('behind-left', -300, -160, 0, 'behind-left');
   await indicatorCheck('behind-right', -300, 160, 0, 'behind-right');
@@ -118,7 +124,7 @@ async function main() {
     ['aegis', "window.__RR.aegisT>0 && window.__RR.shield>0.99"],
     ['salvo', "window.__RR.salvoArmed===true"],
     ['repair', "window.__RR.repairT>0"],
-    ['magnet', "window.__RR.magpetT>0 || window.__RR.magnetT>0"],
+    ['magnet', "window.__RR.magnetT>0"],
   ];
   for (const [type, expr] of ptests) {
     const r = await evl(`window.__RR.collectPowerupAt('${type}')`);
@@ -127,9 +133,31 @@ async function main() {
     verdict('powerup-' + type, !!ok, 'collect=' + r + ' expr=' + ok);
   }
   await shot('powerups.png');
+  // --- B2 expiry: every timed buff runs out (no perpetual effects) ---
+  // Salvo is DISARMED by firing (proves the fan path); timers decay on dt.
+  // The player is far from pickups here (parked flight) so nothing re-arms.
+  {
+    const fired = await evl("(()=>{const R=window.__RR; R.setAmmo(6); R.setInput({missile:true}); return R.missilesFired;})()").catch(()=>-1);
+    await sleep(400);
+    await evl("window.__RR.setInput({missile:false});");
+    const both = await evl("(()=>{const R=window.__RR; return {salvo:R.salvoArmed, active:R.activeMissiles, fired:R.missilesFired};})()");
+    log('salvo-fire before=' + fired + ' after=' + JSON.stringify(both));
+    const t0 = Date.now(); let expired = false, lastSnap = '';
+    // Headless SwiftShader runs at a low FPS (dt clamped to 0.05s while real
+    // frames take longer), so sim-seconds run slower than wall-seconds.
+    // OVERCHARGE is 12 sim-s — allow up to 90 wall-s for full decay.
+    while (Date.now() - t0 < 90000) {
+      const snap = await evl("(()=>{const R=window.__RR; return {oc:R.overchargeT,aeg:R.aegisT,salvo:R.salvoArmed,rep:R.repairT,mag:R.magnetT};})()").catch(()=>null);
+      if (snap) lastSnap = JSON.stringify(snap);
+      if (snap && snap.oc <= 0 && snap.aeg <= 0 && snap.salvo === false && snap.rep <= 0 && snap.mag <= 0) { expired = true; break; }
+      await sleep(800);
+    }
+    verdict('powerup-expiry', expired, 'salvo fired+disarmed=' + (both && both.salvo === false) + ' all expired=' + expired + ' last=' + lastSnap);
+  }
   // --- D cruiser wave 3 ---
   await evl("window.__RR.setHull(1); window.__RR.setShield(1);");
   await evl("window.__RR.skipToWave(3);");
+  await evl("window.__RR.setHull(1); window.__RR.setShield(1);");
   await sleep(1500);
   await evl("window.__RR.setCruiserEmergence(0.25);");
   await sleep(1200); await shot('cruiser-25.png');
@@ -146,13 +174,39 @@ async function main() {
   const cz2 = await evl("(()=>{const c=window.__RR.cruiser; return {hp:c.hp, bow:(c.zones.find(z=>z.id==='bow')||{}).hp};})()");
   verdict('cruiser-zone-damage', cz2.hp < hpBefore, 'hp ' + hpBefore + ' -> ' + cz2.hp + ' bow=' + cz2.bow);
   await shot('cruiser-damaged.png');
-  // destroy cruiser + escorts -> wave 4
-  await evl("window.__RR.damageCruiser(99999);");
+  // --- Broadside + weapon-FX stills (player repositioned off cruiser's beam) ---
+  {
+    const placed = await evl(`(()=>{const R=window.__RR; const T=R.THREE; const cp=new T.Vector3().fromArray(R.cruiser.pos);
+      const old=new T.Vector3().copy(R.shipPos); const bow=old.clone().sub(cp).normalize();
+      const right=new T.Vector3().crossVectors(bow,new T.Vector3(0,1,0)).normalize();
+      const np=cp.clone().addScaledVector(right,680).addScaledVector(bow,-140); np.y+=60;
+      R.shipPos.copy(np);
+      // aim the ship (and camera via updateCamera next frame) at the cruiser center
+      const m=new T.Matrix4().lookAt(np, cp, new T.Vector3(0,1,0));
+      R.shipQuat.setFromRotationMatrix(m);
+      R.setThrottle(30,1); R.parkPlayer();
+      return {ok:true};})()`).catch(e=>'ERR '+e.message);
+    log('broadside-place=' + JSON.stringify(placed));
+    await sleep(1800); await shot('cruiser-broadside.png');
+    // phaser stream mid-flight (hold S via real key for 1.4s)
+    await key('KeyS', true); await sleep(900); await shot('fx-phaser.png'); await sleep(500); await key('KeyS', false);
+    // missile with trail (hold D briefly; unlocked still shows plume+smoke)
+    await evl("window.__RR.setInput({missile:true});"); await sleep(260); await evl("window.__RR.setInput({missile:false});");
+    await sleep(500); await shot('fx-missile.png');
+    await evl("window.__RR.setHull(1); window.__RR.setShield(1);");
+  }
+  // destroy cruiser + escorts -> wave 4 (kill every zone via the probe path)
+  await evl("(()=>{const R=window.__RR; ['bow','hangarL','hangarR','engines'].forEach(z=>R.damageCruiser(99999,z)); return R.cruiser.hp;})()");
   await sleep(1500); await shot('cruiser-death.png');
-  // kill remaining escorts honestly via damage probe loop
+  // Kill remaining escorts via damage probe loop. Wave 3 ends only when
+  // cruiser AND escorts are dead (updateWaves guard) — loop kills fighters;
+  // cruiser already destroyed above. If the wave somehow still sits at 3
+  // after escorts are gone, finish the cruiser via the __RR path too.
   const wt0 = Date.now(); let wave4 = false;
   while (Date.now() - wt0 < 60000) {
-    const st = await evl("(()=>{const R=window.__RR; R.enemies.forEach(e=>{ if(e.active&&!e.dead) R.damageEnemyById(e.id,999); }); return {wave:R.wave, alive:R.enemiesAlive, cruiser:R.cruiserAlive};})()").catch(()=>null);
+    // NOTE: __RR.enemies is a SNAPSHOT [{id,active,dead,...}] — use e.id.
+    const st = await evl("(()=>{const R=window.__RR; R.enemies.forEach(e=>{ if(e.active&&!e.dead) R.damageEnemyById(e.id,999); }); if(R.cruiserAlive){ ['bow','hangarL','hangarR','engines'].forEach(z=>R.damageCruiser(99999,z)); } return {wave:R.wave, alive:R.enemiesAlive, cruiser:R.cruiserAlive, spawned:R.waveSpawned, killed:R.waveKilled};})()").catch(err=>{ log('wave-loop eval ERR ' + err.message); return null; });
+    log('wave-loop ' + JSON.stringify(st) + ' state=' + await evl("window.__RR.state()").catch(()=>'?'));
     if (st && st.wave >= 4) { wave4 = true; break; }
     if (await evl("window.__RR.state()") !== 2) break;
     await sleep(1200);
