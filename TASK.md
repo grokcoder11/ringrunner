@@ -1,143 +1,146 @@
-# Long-horizon mission: Ringrunner round 3 — FUN, flight readability, AAA-procedural visuals, wormhole battlecruiser (Wave 3)
+# TASK: Finish Round 3 Verification (C1/C3/C4) + Visual Polish Pass + Gameplay Depth (Cruiser / FOV / Variety)
 
-Start from the current combat game in `game/` on this branch (tip `26d16e5`, Run #7 complete; regression 21/21, combat 24/25 with only the headless-FPS floor failing, organic 5/5, pixel 5/5). This is a major polish/content round ON TOP of a working, booting game — do not rebuild from scratch, do not discard anything that works. Read `CONTROL_RULES.md` before touching flight, camera, or input code.
+## Objective
+1. Complete the unfinished Round 3 visual verification tiers (`C1/C3/C4`) and finalize the `phdiag` convergence fix entry in `CRITIC_LOG.md`.
+2. Execute a focused 3D graphics polish pass on `Ringrunner` (thruster plumes, ship hull weathering, nebula skybox, and selective bloom) while keeping all Round 3 gameplay, flight physics, wave progression, and HUD elements intact.
+3. Make the Wave 3 wormhole battlecruiser a properly in-depth boss kill — multi-phase, subsystem-gated, telegraphed — instead of something that melts.
+4. Fix the "stuck in a corner / 60% of my time hunting for enemies to get them into my field of view" feeling: an active wave must keep the fight in front of the player, with fast, readable re-engagement.
+5. Kill the repetitiveness: distinct enemy archetypes and behaviors, wave compositions that vary in kind (not just count), and powerups the player actually encounters in normal play.
 
-## What the user actually feels (your design brief — solve THESE feelings, not just metrics)
+## Operator feedback driving Parts 3–5 (verbatim)
+- "the battle cruiser is too easily killed make it more in depth to kill it"
+- "I still get that feeling of being stuck in a corner when I fly into a certain area or angle or something the red arrows do help me find enemies faster but still spend 60% of my time trying to fight to get them onto my screen in field of view not fun"
+- "it's repetitive the same thing just more of them but same enemies same behaviors no powerups like I asked for"
 
-1. **"The computer AI is good now — it actually hits me, I can lose, hitting them is no longer a sure thing. Good."** Preserve this balance. Do NOT nerf enemy aim back to harmless, and do NOT make player weapons auto-win.
-2. **"I spend most of my time trying to get enemy ships within my view, chasing the red circle on my radar. It's not fun and disorienting."** This is the #1 problem. Roughly 80% of play time must NOT be spent hunting off-screen enemies. You must figure out the fix(es) yourself (see §A — off-screen indicators, spawn/AI placement, camera awareness), and prove with probes + screenshots that a player can always answer "where is the nearest enemy, in which direction, how far?" at a glance.
-3. **"Flight can get upside down / in a glitch state, the background does weird things, feels like being stuck in a corner even though I'm in space."** The ship accumulates roll/pitch with no horizon reference, and the chase camera partially follows ship-up, so the world can end up sideways/inverted and unreadable. Flight must always feel oriented and intentional (see §A).
-4. **"FUN/dopamine/playability is ~5/10; we want 8/10 minimum, 10/10 ideally."** Treat fun as a deliverable with a harsh-critic checklist (§B), not a vibe.
-5. **Visuals:** player ship, solar-system environment, asteroids, and especially missiles + phasers should step up as close to AAA/photoreal as procedural code on bundled Three.js r128 can get (§C). It is all code-drawn (canvas textures + primitives) — do your best anyway.
-6. **New content:** cool new powerups (§B) and, in **Wave 3**, a **wormhole + massive battlecruiser** matching `refs/wormhole-battlecruiser/` (see §D — read those image files AND the text spec; the text spec is binding even if you cannot view images).
+Treat all three as defects to reproduce, measure, fix, and verify — not as flavor text. Log baseline-vs-after evidence for each in `CRITIC_LOG.md`.
 
-## CRITICAL EXECUTION LAW — persistence (previous runs quit in 6–45 min; that is THE failure mode)
+## Strict Guardrails
+- Follow all rules in `CONTROL_RULES.md`. Screen-space Euler signs remain FROZEN; no flight-model sign changes.
+- **DO NOT** alter, reposition, or redesign the 2D HUD overlay (gauges, layout, radar, bars). Functional tuning of the existing off-screen indicator behavior (Part 4) and world-space boss markers (Part 3) are allowed; a HUD redesign is not.
+- **DO NOT** break existing enemy ships, weapons/missiles, auto-leveling, bolt convergence (the `phdiag` min(700, in-cone dist) fix must be retained), wave progression (5 waves, Wave 3 cruiser gate), or the Wave 3 wormhole/battlecruiser's existence and ref-matched look. Part 3 deepens the cruiser fight; it does not remove or replace the cruiser.
+- Preserve the established balance identity: phaser crosshair-true with no magnetism/leading, dodgeable missiles (turn cap ~2.6 rad/s), enemy lead-aim.
+- New content must be r128-safe, no build step, pooled/no per-frame allocation, and the cruiser stays <150 meshes.
+- Verify the build runs cleanly in a headless browser with zero console errors, update `CRITIC_LOG.md`, and capture verification screenshots in `shots/`.
 
-1. **NEVER abort yourself.** Do not kill the run, do not submit_and_exit early, do not end with "fixing and restarting". If you hit a boot error, a Playwright/CDP timeout, or any failure: FIX IT IN PLACE and continue. The workflow treats any abort as FAILURE.
-2. **Runtime floors — ALL must be true before you may submit:**
-   - **Elapsed effort ≥ 3 hours** of real work (record start time in `game/CRITIC_LOG.md` Round 1 header; this mission is sized for ~4 hours).
-   - **≥ 3 full rounds** of Build → Playtest (real CDP keys + screenshots) → Harsh Critique → Fix → Re-verify. Continue to a 4th/5th round if the critic still finds P0/P1 issues.
-   - **Every Tier A/B/C checklist item PASS** in `game/CRITIC_LOG.md` (honest PASS/FAIL per round; never weaken an assertion to force green — if a check must change, say why and keep an equivalent-strength replacement).
-   - "Checklist looks done" before 3h is **not** permission to stop: continue into Tier D (§E stretch backlog) — more visual-comparison rounds against the refs, more juice/balance/performance polish — until the time floor is met. Extra time must produce improvements, never idle waiting or re-running identical tests to burn clock.
-   - **Ceiling discipline:** target ~4h total. Extend toward ~5h ONLY if the critic still finds P0/P1 or a Tier D item is actively mid-improvement at a checkpoint commit. When everything passes and a full critic round is clean, STOP — do not pad to 8h "because night". Begin final submit sequence by ~4h45m elapsed at the latest, so final verification + commits finish inside the runner/CLI timeout.
-   - Suggested pacing: by ~60–90 min Tier A (flight/targeting) playable; by ~2h Tier B/C (fun, powerups, visuals); by ~3h boss/wormhole integrated; beyond 3h = critic rounds + Tier D.
-   - Only acceptable early stop: hard OpenRouter 429 rate-limit — then commit a working, bootable checkpoint + handoff notes in CRITIC_LOG.md listing exactly what remains.
-   - **RESUME NOTE (run 48930086009 aborted at ~5 min):** that attempt already landed partial Round-3 work on this branch (off-screen indicators, auto-level, horizon aid, `game/js/cruiser.js` start, texture/world tweaks, `tools/round3-probe.js`, 2 screenshots). AUDIT it first (boot gate + probe), keep what works, fix what doesn't — do NOT restart from scratch. Your elapsed-effort clock starts fresh on this run.
-3. **LONG-PROBE EXECUTION LAW (this exact trap killed run 48930086009 at 5 min — obey it literally):**
-   - Your `run_commands` tool **hard-kills any foreground command after ~30 seconds** ("Command timed out after 30000ms"). Every probe/suite here (control-regression, combat-gauntlet, organic-play, pixel-probe, polish-probe, round3-probe) takes LONGER than that — in headless runs, often minutes. `timeout 420 node tools/xxx.js` in the foreground WILL be killed at 30s and the partial output lost.
-   - **Always launch long probes detached, then poll:** `nohup node tools/round3-probe.js r3probe1 > /tmp/r3p1.out 2>&1 & echo $! > /tmp/r3p1.pid` in one short call, then poll with short calls (`sleep 20; tail -30 /tmp/r3p1.out`, repeat until the probe prints its PASS/FAIL summary). Never `sleep` more than ~25s in one call.
-   - **NEVER use `pkill -f <pattern>`** (e.g. `pkill -f google-chrome`): the pattern matches your OWN shell's command line, so you kill your own shell → "Command was aborted" → `run_aborted` → whole run FAILED. To stop a stray probe/Chrome, kill by saved PID only (`kill $(cat /tmp/r3p1.pid)`) or by exact PID from `ps`. If a probe hangs >10 min, kill its PID, fix the probe, relaunch — do not touch anything matching by name.
-   - A tool-command timeout or a failed probe is NEVER a reason to abort: read the partial `/tmp/*.out`, fix in place, continue. "Command was aborted" after a `pkill -f` is self-inflicted — the law above exists so it never happens again.
-4. **Checkpoint commits:** commit after every round (and at least hourly), each leaving the game bootable. Push-ready state must always boot.
-5. **Verified-boot gate (release-blocking):** before submitting you MUST serve `game/`, load in headless Chrome, ZERO uncaught exceptions, click LAUNCH, show title → countdown → combat, save screenshots. A dead LAUNCH button is an automatic FAIL.
-6. **API ceiling — bundled Three.js is r128.** No CapsuleGeometry (r131+), no outputColorSpace/SRGBColorSpace (r152+), no post-r128 API. `new THREE.X ? ...` does NOT guard — `new undefined()` throws. Use `if (THREE.CapsuleGeometry) {...}` feature checks. No new dependencies, no build step, no external assets — everything procedural, classic scripts.
-7. **You run on GitHub's runner — use its Chrome.** `tools/*.js` spawn `google-chrome` (Linux name) — correct HERE. Do not "fix" tool Chrome paths for Windows.
-8. **Performance honesty:** headless SwiftShader FPS is not representative of a real GPU (known). Still: no per-frame allocations in hot loops, pool particles/projectiles, cap live rocks/effects, and note any real-browser smoothness risk in CRITIC_LOG.
+---
 
-## §A — Tier A (BLOCKING): find enemies fast + always know which way is up (flight & camera)
+## Part 1: Finish Round 3 Verification (`C1/C3/C4`) & `CRITIC_LOG.md`
+- Inspect the current `CRITIC_LOG.md` and `TASK.md` from Round 3 (`cline/combat-gauntlet`, now merged to `main` at `216b71c`).
+- Complete the remaining Round 3 visual tier checks (`C1`, `C3`, `C4`) and verify the `phdiag` bolt-convergence fix in headless browser runs.
+- Write the final Round 3 critic summary in `CRITIC_LOG.md`. R1/R2 logged Fun 5.5/10 → 6.5/10; Part 2–5 work must be critiqued to the same standard, including the three operator complaints above.
 
-### A1. Off-screen target indicators (the "chasing the red radar dot" fix)
-Today `game/js/game.js:updateTargetHUD`/`projectToScreen` + `hud.js:setTargets` only show a bracket when an enemy is on-screen; off-screen enemies get NO on-screen cue (the radar is the only hint). Fix so the player never has to hunt:
-- Every live enemy gets a persistent screen-space cue: on-screen = existing bracket (keep dist + hull bar); off-screen or behind = an **edge arrow/chevron** clamped to the screen edge, pointing toward the enemy (horizontally AND vertically — enemies below/above must indicate down/up), tinted red (gold when missile-locked), with distance text. Direction must be computed correctly for targets BEHIND the camera (projected x/y flip — handle the w<0 case properly; this is the classic bug).
-- **Nearest-enemy emphasis:** the nearest hostile's indicator is larger/brighter (or has a distinct marker) so "what do I chase first" is instant. Optional but encouraged: a subtle screen-center-facing hint (e.g. small diamond above crosshair) when a hostile is within ~20° of nose but off-center.
-- Radar stays as-is (it's good) — this is additive. Keep pooled DOM (reuse `targetBox` elements; grow an `edgeArrow` pool the same way). Update `game/index.html`/`css/style.css` as needed.
-- **Probe (required):** place an enemy behind-left, behind-right, above, below the player (use `__RR.placeEnemyAhead` offsets / direct placement) and screenshot each: indicator visible at the correct edge pointing the correct way. Also screenshot the normal on-screen bracket unchanged.
+---
 
-### A2. Orientation: no more "upside-down glitch state"
-Today `updateFlight` applies pitch/yaw as local Euler deltas to a free quaternion — roll/pitch accumulate forever, and `updateCamera` uses world-up only as a fallback when |fwd.y|>0.97, so the horizon itself rolls with the ship and the background "does weird things." Fix the FEEL while preserving the proven screen-space law:
-- **Auto-level / horizon stabilization:** bleed ship roll back toward wings-level gradually (arcade "auto-level") — e.g. slerp the ship's up-vector toward world +Y at a gentle rate whenever the player is NOT deliberately rolling (there is no roll input — bank is visual only — so level continuously, stronger when no yaw input, weaker/almost-off during hard turns and during the F-flip). Same for extreme pitch: no hard clamp that breaks loops/flips, but recovery must always be smooth. The F-flip maneuver (pure pitch about start right-axis) must still work exactly (its probe asserts dot≈−1).
-- **Camera:** keep the chase lag, but make world-up the steady reference (camera.up = world +Y with a smooth fallback blend near vertical flight instead of the hard |fwd.y|>0.97 switch, which can snap). Add a slight camera roll INTO turns (small fraction of bank) for feel — never full ship roll. Kill any snap/pop: smooth all transitions.
-- **Horizon reference aid:** add a subtle artificial-horizon cue (tiny HUD horizon line/roll ladder in `hud.js`, or equivalent) so "which way is up" is glanceable even mid-dogfight. Keep it unobtrusive.
-- **PROVEN LAW — DO NOT VIOLATE:** `CONTROL_RULES.md` screen-space signs stay exactly as-is. ArrowLeft = turn screen-left + bank into it; ArrowRight = screen-right; ArrowUp = nose up/climb; ArrowDown = nose down/dive (toggles OFF). Invert toggles (`rrInvertYaw`/`rrInvertPitch`) layer on top at input reading — NEVER flip Euler signs in `updateFlight` again. If leveling changes any probe's screen-space deltas, re-derive and update `tools/control-regression.js` honestly (same-strength assertions measured on CAMERA axes with real CDP keys, per CONTROL_RULES.md verification rule) and document in CRITIC_LOG.
-- **Probes (required):** (i) after 10s of mixed maneuvers incl. pitches past vertical, ship up-vector returns near world-up (dot > 0.9 within ~2s of hands-off) and screenshots show a sane horizon; (ii) full control-regression suite still passes; (iii) F-flip probe still passes (heading dot ≈ −1, speed dip/recovery).
+## Part 2: Visual Polish Pass — Thruster Plumes, Ship Hull, Nebula & Bloom
 
-### A3. Enemy placement & flow (stop making the player search)
-- `spawnEnemy` already spawns in the front hemisphere at 700–1000u — good; generalize: enemies should bias re-engagement into the player's forward hemisphere (their orbit/pressure AI in `updateEnemy` already strafes relative to player view — verify they don't drift behind for long stretches; if they do, add gentle repositioning toward the player's front quarter when unseen/off-screen > a few seconds, without teleporting on-screen).
-- Reduce dead-air: trickle spawns in `updateWaves` should keep pressure without overwhelming (respect `WAVE_CAPS`). Keep the >2600u rubber-band re-insertion.
-- **Player-feel probe:** scripted "new player" bot (existing `tools/organic-play.js` style): from LAUNCH, with zero radar-watching, first enemy is on-screen or edge-indicated within ~3s of each spawn; time-to-first-shot-on-target is measured and reported.
+### 1. Volumetric Thruster Plumes & Spark Streaks
+Replace solid, sharp-edged blue thruster ribbons with organic, feathered volumetric exhaust:
+- **Custom GLSL Thruster Shader:**
+  - Use multi-layered tapered cones/ribbons extending from both rear engine nozzles with `THREE.AdditiveBlending` and `depthWrite: false`.
+  - Write a fragment shader combining animated vertical FBM/Simplex noise turbulence, a white-hot core near the nozzle transitioning to vibrant cyan-blue mid-plume, and **smooth radial + longitudinal alpha falloff** so the edges and tail dissolve seamlessly into space (zero hard polygonal edges or solid blue bars).
+  - Scale plume length and brightness dynamically with player throttle/boost (`THR` / `BOOST`).
+- **Exhaust Spark Particles:**
+  - Add a `THREE.Points` particle emitter spawning fast-moving, stretched glowing embers (warm white-orange and cyan) trailing backward from both nozzles.
 
-## §B — Tier B (BLOCKING): FUN 5/10 → 8+/10, dopamine, new powerups
+### 2. Player Starfighter Hull Weathering, Panel Seams & Gull-Wing Proportions
+Upgrade the player ship's surface detail so it reads as weathered aerospace hardware rather than smooth untextured polygons:
+- **Procedural Hull Textures (`<canvas>` 1024×1024):**
+  - Generate a high-detail procedural hull texture set (`map`, `bumpMap`, and `roughnessMap`) featuring dark etched panel seams, subtle hull plating variation, micro-scratches, and rivet lines.
+  - Apply `MeshStandardMaterial` (`metalness: 0.72`, `roughness: 0.36`, `bumpScale: 0.03`) to the primary white/light-gray armor plates so directional sunlight catches the panel edges.
+- **Silhouette & Contrast Refinements:**
+  - Emphasize the wide **swept gull-wing silhouette** with distinct upward-angled wingtips and crisp red navigation accents.
+  - Deepen the contrast on the recessed dark gunmetal mechanical spine, dorsal intakes, and turbine nozzle interiors so the bright white armor plating pops against dark machinery.
 
-Keep Run #7 balance: enemy lead-aim hits a stationary/slow player (≥1 hit in 20s soak), a jinking player takes noticeably fewer, phasers are crosshair-true (8° off-target = miss), missiles dodgeable (reacting target escapes often). Tune AROUND that, never through it.
+### 3. Layered Teal & Amber Nebula Skybox
+Ensure deep-space atmosphere matches the concept art:
+- **Procedural Nebula Sky Sphere:**
+  - Render a large inverted sky sphere (`THREE.BackSide`, `depthWrite: false`) using a custom GLSL FBM nebula shader blending **deep teal/cyan cosmic dust clouds** with **warm amber/gold illuminated nebula clouds** radiating from the top-left directional light source.
+- **Multi-Scale Starfield & Sun Glow:**
+  - Layer crisp stars of varying sizes, brightness, and subtle cool-white/warm-amber tints over the nebula, plus a soft radial sun corona/lens flare in the top-left sky matching the scene's key light direction.
 
-### B1. Juice & feedback pass (tasteful, performant — codify constants in `TUN`, prove each with a screenshot)
-Extend what exists (hitstop, streaks, near-miss, wave-clear, low-hull) — audit what's already there first, then add/strengthen:
-- Weapon feel: phaser muzzle flash + recoil kick (tiny camera/ship impulse), brighter tracer core with trail; missile launch whoosh + smoke trail + lock-on tone ramp; hit sparks + damage popups (exist — verify readability at combat range).
-- Explosion escalation by target size (fighter pop vs asteroid smash vs cruiser-grade), shockwave ring, brief light flash (`explodeFX` exists — tune, pool every new effect).
-- Momentum feel: speed lines / FOV kick already partial — add subtle starfield streaking or vignette pulse at boost; engine audio pitch follows boost (exists) — add doppler-ish whoosh on near-miss passes.
-- Kill dopamine: score popups, streak banners (exist) — add kill-streak multiplier display persistence and a wave-start "incoming" sting. Everything pooled; no per-frame allocations; M mute must keep working.
-- **Harsh-critic fun checklist (score it honestly 1–10 in CRITIC_LOG each round):** first-10-seconds hook (title→countdown→first enemy contact fast and readable); always-a-target (never >5s with nothing to shoot/chase); risk/reward (close passes pay, camping doesn't); escalating waves feel different (not just more HP); death feels fair (telegraphed danger received — keep enemy telegraph bursts).
+### 4. Selective Post-Processing Bloom (`UnrealBloomPass`)
+Add subtle cinematic light bleed without washing out the ship or HUD:
+- Wire `EffectComposer` + `RenderPass` + `UnrealBloomPass` (with `OutputPass` / proper color space handling).
+- Tune bloom parameters conservatively (`threshold: 0.85`, `strength: 0.55`, `radius: 0.45`) so **only** high-intensity emissives (white-hot thruster cores, weapon/missile effects, and the sunlit rim of the gas giant) produce a soft halo while preserving crisp hull panel details.
 
-### B2. NEW powerups (collect by flying through; also drop from kills/asteroids)
-Existing: shield, missile pack, rapid-fire, boost (respawn near player; asteroid smallest-size ~20% drop). ADD at least 4 of these (pick the most fun, implement fully: 3D pickup visual in the same octahedron/halo/ring language, HUD flash + label, audio cue, timed effect with HUD timer where timed, touch/screen instructions updated):
-- **OVERCHARGE / SUPER PHASERS** (timed ~12s): phasers fire faster AND bolts bigger/hotter (more dmg), visible tint change.
-- **SHIELD SURGE / AEGIS**: instant shield refill + brief invulnerability bubble (visual exists for shield-hit) — distinct from the +50% shield cell.
-- **MISSILE SALVO / SWARM**: next missile launches a fan of 3 (reduced dmg each) — spectacular vs groups/asteroids.
-- **REPAIR NANOBOTS**: hull +35% over 3s with sparkle trail.
-- **TIME DILATION / SLO-MO** (timed ~5s): world/enemies slow, player retains speed (sim dt scale — careful with probes; expose via `__RR` for tests). Only if it doesn't destabilize the gauntlet; otherwise pick another.
-- **MAGNET / SALVAGE**: pulls nearby pickups/score toward player for ~8s.
-Drop rules: kills ~12% chance to drop a random new-type pickup at the wreck (drifts, expires ~20s); asteroid smallest-size drop chance split across types. All effects must be probe-able via `__RR` (expose active timers). Update title controls/foot text + README.
+---
 
-## §C — Tier B (BLOCKING): procedural visual step-up (Three.js r128, canvas textures only)
+## Part 3: Battlecruiser Depth — a Real Boss Kill, Not a Melt
 
-### C1. Player ship (`game/js/ship.js:RRShip.build`, `game/js/textures.js:hullTexture`)
-Current: lathe fuselage + twin nacelles + greebles, decent silhouette. Push toward AAA-read:
-- Richer hull texture: layered panel lines at multiple scales, subtle weathering streaks/grime, stenciled markings/decals away from the salmon-smear zone (wings keep dedicated material — do not reintroduce the bug), roughness/metalness variation via texture channels available on MeshStandardMaterial (map + roughnessMap from a second canvas if cheap).
-- Silhouette/detail: panel-gap bevel feel via texture, engine nozzle interior depth (inner glow veins), canopy frame struts + reflection streak, wingtip running-light bloom sprites, heat shimmer fake (skip if perf-risky), subtle clearcoat-ish specular via envmap-less tricks (MeshPhysicalMaterial is r128-available — use sparingly).
-- Keep `opts.hostile` palette swap working; keep NOZZLE/SHIP_SCALE anchors valid (trails/muzzles depend on them). Before/after screenshots from chase view mandatory.
+The cruiser must become an in-depth, multi-phase fight. This is mechanical depth, not a raw HP sponge. Keep the ref-matched silhouette, wormhole emergence, zones, and Wave 3 → Wave 4 progression.
 
-### C2. Environment (`game/js/world.js`, `textures.js:nebulaTexture/planetTexture/planetRingTexture`, lighting in `game.js`)
-- Nebula: more depth layers (near dust wisps), richer teal/blue + amber balance matching refs (teal-dominant), finer star cores (3D points layer already); planet: stronger terminator/rim (fresnel shell exists — tune), ring shadow fake (dark band texture offset) if cheap; add distant secondary planet/moon sprite for parallax depth; sun glare sprite exists — add subtle lens-ghost sprites.
-- Lighting: tune sun/rim/hemisphere for ship readability (hero ship must never go muddy-black); ACES + sRGB already set — balance exposure, note any change in CRITIC_LOG with screenshots.
+### 1. Layered defenses (gated subsystems, in order)
+- **Deflector shield shell first:** cruiser is shield-protected on emergence. Shielded hits spark/flash and deal no hull damage (clear "SHIELDED" feedback). Shield HP is probe-readable (`__RR` hooks) and regenerates slowly **only while its shield generators are alive**.
+- **Subsystem zones gate the kill sequence**, e.g.: shield generators → weapon turrets/broadside batteries (killing them measurably reduces cruiser fire) → hangar bay (killing it stops escort launches) → engines → exposed reactor/core as the only hull-kill target. Enforce the order with telegraphs: locked zones immune + visibly shielded, the currently-exposed weak point glows/pulses.
+- **Phases at hull thresholds** (e.g. 75% / 50% / 25%): behavior changes per phase — repositioning/broadside turns presenting different zones, escort waves, repair activity, movement/fire patterns escalate. Damage states escalate visually (smoke, fires, secondary explosions, list/roll).
 
-### C3. Asteroids (`textures.js:asteroidGeometry/rockTexture`, `world.js:buildAsteroids`)
-- More shape variety (elongated shards, clustered double-rocks via merged geometry), crisper rock texture (cracks, facet shading, mineral glints), catch-light tuning so rocks read at distance against nebula. Keep HP/debris/drop behavior from Run #7; keep live-cap perf.
+### 2. Pressure and counterplay
+- Escort fighters and/or repair drones that the player must peel off (repair drones targetable; if ignored, shield/generator repair undoes progress — no unwinnable soft-locks).
+- Cruiser firepower must be dodgeable and readable (existing bolt/missile dodgeability identity preserved); the fight is won by working the subsystem sequence, not by tanking.
+- No soft-lock: player death/restart resets Wave 3 cleanly; cruiser death still completes the wave and advances to Wave 4; debug/probe damage paths keep working.
 
-### C4. Phasers & missiles (the shots must LOOK amazing)
-- Phasers (`initBolts` cylinders+halo): layered core (white-hot center, colored sheath), elongated glow trail, muzzle flash sprite + light tick, impact sparks exist — add impact flash scaling by dmg. Enemy bolts stay orange-readable.
-- Missiles (`initMissiles`): shaped body (ogive nose, banding stripes texture), distinct fins, bright exhaust plume + generous smoke trail (pooled particles), lock-on reticle already — add launch shake/whoosh juice. Enemy missiles (probe-fired) must read hostile at a glance.
-- Screenshots: phaser stream mid-flight, missile in pursuit with trail, impacts — each before/after.
+### 3. Balance proof (report numbers, before/after)
+- Extend `tools/round3-probe.js` (or add `tools/cruiser-probe.js`): scripted deterministic damage reporting **shots/time per phase and total time-to-kill** with normal weapons, before vs after. Target a several-fold increase in engaged time-to-kill driven by phases/gating — if the only change is a bigger HP pool, it fails this part.
+- Organic-play kill must be feasible by a real player without debug damage or exploits. Capture stills per phase (shielded, generators down, broadside phase, core exposed, death) in `shots/`.
 
-## §D — Tier B (BLOCKING): Wave 3 wormhole + massive battlecruiser (refs in `refs/wormhole-battlecruiser/`)
+---
 
-Read ALL FOUR ref images (`01-emergence-wide.jpg`, `02-capital-ship-firing.jpg`, `03-broadside-hangars.jpg`, `04-hull-detail-closeup.jpg`) AND this binding text spec (if you cannot view images, the text governs):
-- **Battlecruiser:** enormous capital ship (8–12× fighter length), dark charcoal-grey layered slab hull with gold/brass trim stripes along the prow and edges, a broad flat wedge/bow, stepped superstructure blocks, vents/grilles/radiator slats, rows of tiny lit windows, and **large glowing orange hangar bays / lit interior decks** on the broadside (layered frames, interior lights, visible bay depth). Dense greeble detail (pipes, tanks, antennae, panel layering) at every scale. Engines: blue-white glow at the stern. Silhouette must read instantly as "capital ship" from 1000u.
-- **Wormhole:** vertical electric-blue rift ring behind/above the cruiser — crackling lightning filaments around a glowing rim, concentric energy waves radiating outward, deep blue core glow. It should look like the ship is emerging THROUGH it (bow first). Animated: rim flicker, rotating energy rings, particle sparks streaming inward/outward.
-- **Scene:** teal-blue nebula backdrop, planet limb glow along the horizon (bright cyan atmosphere rim — refs show planet curve below), escorts (normal fighters) around the cruiser, laser exchanges. Match this mood in our arena when Wave 3 starts (you can't rebuild the whole sky for one wave — blend: wormhole+cruiser placed against existing nebula/planet is fine).
+## Part 4: Kill the "Stuck Hunting for FOV" Feeling
 
-### D1. Build (procedural, r128-safe; new file `game/js/cruiser.js` encouraged, wired in `index.html` before `game.js`)
-- `RRcruiser.build(glowTex)` returning a group: layered box/prism hull from primitives (no external models), canvas texture(s) in `textures.js` for armor panelling + window rows + gold trim (reuse panel language from `hullTexture`, darker palette + orange bay glow via emissive canvas texture). Hangar bays: recessed emissive boxes with frame pillars + interior light strips (emissive material + glow sprites).
-- `RRcruiser.buildWormhole(glowTex)`: torus/ring rim + additive shader-free tricks (canvas lightning texture on ring geometry, layered additive rings rotating, sprite glows, pooled spark particles). r128 only — no custom postprocessing passes.
-- Perf: static geometry merged where easy (BufferGeometryUtils NOT bundled — just keep mesh count sane, <~150 meshes), no per-frame allocations.
+Operator symptom: at certain areas/angles the player feels cornered; red arrows help locate enemies, but most playtime is spent maneuvering just to get hostiles onto the screen. Diagnose first, then fix all three suspected contributors: (a) nothing to shoot at in the front view, (b) turns are hard to reverse, (c) boundary/geometry traps.
 
-### D2. Behavior — Wave 3 set-piece (integrate with `startWave/updateWaves`, waves stay 5 total: `WAVE_TOTALS=[3,3,4,4,5]`)
-- On Wave 3 start: wormhole tears open ahead of the player (banner + sound sting), cruiser emerges bow-first over ~4–6s (slow forward drift, rim crackle peaks), then takes station at long range (slow strafing patrol, never rams). Escort fighters (normal pool) trickle around it per existing caps.
-- **Boss fight:** cruiser is a destructible target with multi-part HP: shield/hull segments (e.g. 3–4 targetable zones: bow guns, hangar bays, engine block) — damage zones via existing bolt/missile collision (add cruiser hit-sphere(s) checked in `updateBolts/updateMissiles`; bolts already segment-test — reuse). Visual damage states: smoke/fire particles, flickering bay lights, final multi-explosion. Returns fire with telegraphed heavy bolts/turret bursts (reuse enemy bolt path, bigger glow) — deadly but dodgeable, consistent with Run #7 fairness. On destroy: spectacular explosion chain + huge score + guaranteed juicy powerup drops; wave-clear flow must still work (wave 3 counts cleared when cruiser + escorts dead — define `aliveEnemies` equivalent carefully so `updateWaves` doesn't soft-lock).
-- Collision: cruiser hull is solid (bounce + damage like asteroids, generous radius), wormhole is non-solid scenery. Planet-avoidance: place emergence fully inside arena, clear of planet body.
-- Waves 1,2,4,5 unchanged except difficulty already scales. Victory/grade flow (`TOTAL_WAVES=5`) untouched.
-- **Probes (required):** scripted run to Wave 3 (`__RR` helpers — add a `skipToWave(3)`-style debug or drive kills honestly; document which): screenshots of emergence (25/50/100%), cruiser broadside vs refs side-by-side in CRITIC_LOG, zone-damage state change, cruiser death, wave advances to 4. Zero exceptions throughout.
+### 1. Measure the baseline (before changing anything)
+- Instrument an organic-play probe run (real keys, no teleports): % of combat time with ≥1 hostile on-screen, longest continuous no-on-screen-hostile stretch, time-to-first-engagement and time-to-first-hit, and any play-boundary encounters. Log the baseline in `CRITIC_LOG.md`.
 
-## §E — Tier C/D: verification suites + stretch backlog (use remaining time here)
+### 2. Engagement director — keep the fight in front of the player
+- While a wave is active, guarantee action in view: spawn/reposition replacements in the **front hemisphere / front-quarter** (strengthen the existing A3 repin logic), and rubber-band/re-engage any hostile that drifts far behind the player back into the front-quarter (telegraphed by the existing arrows, not a silent teleport onto the player's nose).
+- Enemy attack passes must end in a **front-quarter re-approach** (break-off → turn back in), never endless orbiting behind the player outside FOV. Limit simultaneous off-screen hostiles; stagger attackers so there is rarely a moment with zero engageable targets in view.
+- Tune (do not redesign) the edge arrows: nearest/pulsing emphasis for the closest off-screen hostile must make the correct turn obvious within ~1 s, including behind-left/right disambiguation.
 
-### E1. Existing suites must pass (fix harness bugs in place; NEVER weaken assertions)
-`tools/control-regression.js`, `tools/combat-gauntlet.js`, `tools/organic-play.js`, `tools/pixel-probe.js`, `tools/polish-probe.js` — all on THIS runner, real CDP keys + screenshots. Baselines from Run #7: regression 21/21, combat 24/25 (headless FPS floor only — report honestly, don't chase), organic 5/5, pixel 5/5. Document every suite result per round in CRITIC_LOG.
+### 3. Turn-to-target feel
+- Add camera look-ahead into turns: chase camera offsets/rotates slightly toward current yaw/pitch input (and/or lateral velocity) so the direction of travel reveals the target you are turning toward; preserve screen-space law and control-regression PASS.
+- Reversal must be satisfying, not a fight: F-flip and brake entries make a 180° reversal fast and readable; auto-level must never trap the heading (verify steep-pitch / near-pole recovery: climb steeply, loop, and confirm up/horizon readability recovers — the "certain angle" corner feeling may be polar, boundary, or both; cover both and say which it was).
+- Verify the first-10-seconds hook: first hostile engaged on-screen and hittable quickly after countdown (preserve Round 3 time-to-first-hit target), every run, headless and organic.
 
-### E2. NEW probes this round (add to `tools/` + wire `__RR` like existing helpers)
-1. Off-screen indicator directions (behind-left/right/above/below + on-screen bracket unchanged).
-2. Auto-level recovery (hands-off 2s → up·worldUp > 0.9) + horizon screenshots.
-3. New-player time-to-first-target (spawn → on-screen/indicated ≤3s; time-to-first-hit reported).
-4. Each new powerup: collect → effect active (probe numbers) → expires.
-5. Cruiser: emergence stills, zone HP damage, death → wave 4 advance, no soft-lock; full 5-wave playthrough bot reaches victory or death without exceptions (organic-style).
+### 4. No invisible corners
+- Audit play-area bounds and any large geometry: remove invisible-wall corner traps. Approaching the boundary must produce an early, readable warning and gentle turn-back guidance well before the edge — never a dead-end pocket or a sudden stop facing a wall.
+- After fixes, re-run the measurement probe: report on-screen-time %, longest no-target stretch, and boundary behavior. Target: a clear majority of combat time with a hostile on-screen and no multi-second dead hunting stretches during an active wave. Report honest numbers even if the target is missed, with the critic's fun-score impact stated.
 
-### E3. Tier D stretch (ONLY after Tier A/B/C PASS and ≥3h elapsed — this is what hours 3–5 are for)
-In priority order, stop mid-item only at a checkpoint commit: more ref-matching rounds on cruiser/wormhole (lighting, greeble density); secondary visuals (distant traffic sprites, planet city-lights texture side); extra juice (kill-cam micro shake tuning, combo timer bar); balance fine-tuning waves 4–5; perf pass (draw calls, particle budgets); README/CONTROL_RULES updates; title-screen wormhole teaser backdrop. Document chosen Tier D work in CRITIC_LOG — never pad.
+---
 
-## Documentation & submission
-- Update `game/README.md` (new powerups, off-screen indicators, horizon aid, Wave 3 cruiser) and `CONTROL_RULES.md` (leveling/camera doctrine — signs unchanged) every round they change.
-- `game/CRITIC_LOG.md`: Round headers with elapsed-time stamps, per-round checklist (Tier A/B/C/D items PASS/FAIL), suite results, fun score 1–10 with justification, before/after screenshot paths.
-- Commit checkpoints each round (feature + evidence + round in message). Submit only when: ≥3h elapsed AND ≥3 full rounds AND Tier A/B/C all PASS AND verified-boot gate green AND final clean-boot screenshots saved. Clean up stray logs (runner keeps them out of commits anyway).
+## Part 5: Variety — Enemies, Behaviors, Waves, and Powerups You Actually Get
 
+Operator symptom: "repetitive — same thing just more of them, same enemies, same behaviors, no powerups." Nine powerup types exist in code after Round 3, yet the operator never encountered them in normal play. Find out why and fix the experience, not just the code listing.
 
+### 1. Powerups: audit, then guarantee a visible cadence
+- **Audit first:** instrument an organic run counting powerup spawns by type, pickups by type, and despawns unclaimed. Log drop chance, spawn sources (kills/rocks), pickup radius, visible lifetime, and size/rendering. State the root cause of "never saw one" in `CRITIC_LOG.md`.
+- **Guaranteed encounters:** early game must showcase pickups (e.g. first kills drop visibly), drops continue at a reported cadence from kills and rocks so a pickup is available in normal play most of the time, and **all 9 types** (shield, missiles, rapid-fire, boost, overcharge, aegis, salvo, repair, magnet) are obtainable in an ordinary run — cycle/guarantee types instead of pure RNG starvation. Elite kills (Part 5.2) drop guaranteed powerups.
+- **Readable pickups:** large spinning labeled pickups (distinct color/shape per type, existing palette), generous pickup radius, pickup banner + sound + HUD timer readout on collection, every pickup effect probe-verified (not just spawned). Title screen continues to list powerups.
 
+### 2. Enemy archetypes with distinct behaviors (at least 3 new)
+Add archetypes that demand different responses — distinct silhouette/colorway, weapons, tells, and `__RR`-probeable type/behavior state:
+- **Interceptor/darter:** fast, fragile; makes high-speed strafe passes and re-approaches from the front-quarter.
+- **Heavy gunship:** slow, tanky; burst cannon and/or missile volleys, holds standoff range, punishes close hovering.
+- **Lancer/missile boat (pick one, implement well):** e.g. keeps distance and fires a telegraphed charged lance or long-range missiles that must be baited/dodged.
+- Plus per-instance/wave variation on existing chasers: wing pairs/formations, staggered attack passes, varied aggression/jink/lead per wave, and **elite variants** (tougher, distinct color, guaranteed powerup drop).
 
+### 3. Wave director: vary kind, not just count
+- Compose waves thematically (e.g. W1 intro chasers + first interceptor + guaranteed powerup; W2 mixed interceptors/heavies; W3 cruiser + escorts per Part 3; W4 mixed elites + new archetypes; W5 combined finale), keeping 5-wave progression and the Wave 3 cruiser gate intact.
+- No wave may be passed by the existing probe wave-loop only via debug-kill shortcuts without exercising the new compositions at least once in organic/probe runs (`shots/` stills per archetype + powerup pickup stills required).
 
+### 4. Anti-repetition verification
+- Organic/gauntlet probe logs must list, per run: archetypes encountered, behaviors observed (passes, re-approaches, formation), and powerups picked up by type. The critic pass must explicitly judge "would a player call this repetitive after 10 minutes?" and score it.
+
+---
+
+## Verification & Gauntlet Checklist
+Before finishing, run the game in a headless browser, capture screenshots in `shots/`, and verify every item:
+1. [ ] **Round 3 Complete:** `C1/C3/C4` visual checks and `phdiag` convergence verification are finished and logged in `CRITIC_LOG.md`.
+2. [ ] **No Solid Blue Bars:** Thruster exhaust has soft, feathered, turbulent edges and trailing sparks rather than hard-edged translucent polygons.
+3. [ ] **Hull Detail Visible:** Ship wings and fuselage clearly show etched panel seams, metallic specular highlights, and upward-angled gull-wing tips with red accents.
+4. [ ] **Rich Space Backdrop:** Background displays layered teal and warm amber nebula clouds instead of empty black space.
+5. [ ] **Balanced Bloom & Intact HUD:** Thruster cores and weapon/engine glows bloom softly without blowing out the ship's white armor, and all HUD gauges remain sharp and legible.
+6. [ ] **Cruiser Depth:** Probe reports shots/time per phase and total time-to-kill (before/after) showing a multi-phase, subsystem-gated fight — not an HP sponge; shielded/weak-point feedback readable; per-phase stills captured; Wave 3 → 4 progression intact with 0 exceptions.
+7. [ ] **FOV Hunting Fixed:** Baseline vs after metrics logged (% combat time with a hostile on-screen, longest no-target stretch, time-to-first-hit); behind-target and boundary cases probed; no invisible corner traps; steep-angle recovery verified.
+8. [ ] **Variety You Can See:** Organic/probe run logs enumerate archetypes encountered and powerups picked up by type (all 9 types obtainable in normal play, guaranteed early drop); audit root-cause for the earlier "no powerups" report stated in `CRITIC_LOG.md`; archetype and pickup stills captured.
+9. [ ] **No Regressions:** Existing suites still pass — control-regression (screen-space law, 21/21), combat, organic, pixel, polish, round3 probes — with **zero console errors/exceptions** in every run, and the boot flow title → LAUNCH → countdown → combat verified clean.
