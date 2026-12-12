@@ -100,6 +100,10 @@ jobs:
 
       - name: Commit and push results
         run: |
+          # Preserve the run log for the artifact upload below: save a copy
+          # outside the tree before deleting the in-tree copies, restore it
+          # after the push (restoring before git-add would commit the log).
+          cp .cline-run.log /tmp/cline-run.log.saved 2>/dev/null || cp cline-run.log /tmp/cline-run.log.saved 2>/dev/null || true
           rm -f cline-run.log .cline-run.log
           git add -A
           if ! git diff --cached --quiet; then
@@ -113,6 +117,7 @@ jobs:
           else
             git push -u origin "${{ inputs.branch }}"
           fi
+          cp /tmp/cline-run.log.saved cline-run.log 2>/dev/null || true
         if: always()
 
       - name: Verify branch pushed

@@ -1,5 +1,26 @@
 # TASK: Finish Round 3 Verification (C1/C3/C4) + Visual Polish Pass + Gameplay Depth (Cruiser / FOV / Variety)
 
+## 0. CRITICAL EXECUTION LAW — read this first, obey it literally (this exact trap killed the last three runs)
+
+Runs 48930086009 (~5 min), 48931677001 (~87 min) and 48942065485 (~16 min) all died the same way: **the agent aborted itself**, the workflow recorded a self-abort, and the run went red despite landed work. The wording of this section is the fix. Do not skip it.
+
+1. **NEVER abort yourself.** The only permitted exit is the completed final submit in Rule 8, inside the pacing window in Rule 3. Do not end the run early for any reason — not a boot error, not a probe failure, not a tool timeout, not a tool-reported abort, not a 429 (see Rule 3 exception). A tool failure is a local obstacle: read the partial output, fix it in place, relaunch, and continue. If a command returns a timeout/aborted result, your next action is a short diagnostic (`tail` of the partial output file), never submission and never stopping.
+2. **LONG-PROBE LAW — detached launch + poll, always.** Your command tool hard-kills foreground commands after roughly 30 seconds, and every probe/suite here (control-regression, combat-gauntlet, organic, pixel, polish, round3 probes, cruiser/r4 probes, any local server, any headless Chrome) takes longer than that in the foreground. Therefore:
+   - **Never run any probe, suite, server, or browser in the foreground.** Launch detached in one short call, saving the PID, e.g.: `nohup node tools/PROBE.js PREFIX > /tmp/PROBE.out 2>&1 & echo $! > /tmp/PROBE.pid`
+   - Poll with short calls only, e.g.: `sleep 15; tail -50 /tmp/PROBE.out; kill -0 $(cat /tmp/PROBE.pid) 2>/dev/null && echo STILL_RUNNING || echo PROBE_DONE` — repeat until a PASS/FAIL summary appears. Never sleep more than ~20 seconds in one call.
+   - **Never use pattern-matching process kills** (the pkill/killall family matched by name/pattern): your own Cline shell's command line contains the task text, so a name pattern can match and kill your own shell, which the workflow records as a self-abort and a red run. To stop a stray probe, kill **only** the exact PID saved in its pidfile (`kill $(cat /tmp/PROBE.pid)`) or an exact PID printed by a `ps` call you just ran. If a probe hangs >10 minutes, kill its pidfile PID, read the partial output, fix the probe, relaunch detached.
+   - A failed or timed-out probe is never a reason to stop: fix in place and continue.
+3. **Runtime pacing (aligned to the workflow ceilings: CLI timeout 18000s = 5h, job timeout 360m).** Record your start epoch in the first header you write in `game/CRITIC_LOG.md` and track elapsed time in every checkpoint.
+   - **Floor:** at least 3 hours of real work before submitting. A clean checklist before 3h is not permission to stop — continue with the next priority part (Rule 4), critic rounds, or stretch polish. Extra time must produce improvements; idle waiting and re-running identical tests to burn clock are forbidden.
+   - **Target submit window:** begin the wrap-up sequence (Rule 8) at 3h45m–4h15m elapsed; **hard deadline 4h30m elapsed** — at 4h30m start no new work and no new probes, go straight to wrap-up. Hitting the CLI timeout without a completed finish is an abort and a red run; the deadline overrides the floor and the checklist.
+   - Suggested pacing: by ~60–90 min resume audit + boot gate (P0); by ~2h Part 3 cruiser depth; by ~3h Parts 2/4/5 core; beyond 3h critic rounds, verification gates, stretch.
+   - Sole early-wrap exception: repeated hard OpenRouter 429 rate-limit errors. Then commit a bootable checkpoint, write handoff notes in `CRITIC_LOG.md` (exactly what remains), and still finish with a completed wrap-up submit per Rule 8 — a clean completed finish with honestly-marked partial items, never an abort.
+4. **Priority order if behind pace — finish in this order, time-box each part:** P0 resume audit of the landed partial work (see Resume Note) + verified-boot gate → P1 Part 3 cruiser depth + its probe → P2 Part 4 baseline-vs-after FOV metrics + engagement fixes → P3 Part 2 visual polish completion → P4 Part 5 archetypes/powerup cadence core. Stretch items may be left honestly PARTIAL in `CRITIC_LOG.md`; **PARTIAL + completed in-window submit is success, abort is failure.** Never weaken an assertion to force a green check; if a check must change, say why and keep an equivalent-strength replacement.
+5. **Checkpoint commits:** commit after every part/round and at least hourly, each leaving the game bootable, with elapsed time noted in the commit message or log header. Never leave long stretches of uncommitted work.
+6. **Verified-boot gate before submitting (release-blocking):** serve `game/`, load in headless Chrome (detached + poll per Rule 2), click LAUNCH, show title → countdown → combat, zero uncaught exceptions, save screenshots.
+7. **Output/context discipline:** keep every tool output short (tails, ranges, filtered greps; roughly <100 lines). Never dump whole logs, whole large files, or the whole `CRITIC_LOG.md` repeatedly — read ranges, grep with limits. Context exhaustion also kills runs.
+8. **Wrap-up sequence — the only permitted exit, in this order, no new features:** (a) poll any running probe to completion or kill it by pidfile; (b) verified-boot gate; (c) write the final `CRITIC_LOG.md` summary (elapsed time, per-part PASS/PARTIAL with evidence, baseline-vs-after metrics for Parts 3–5, list of checkpoint commits); (d) final checkpoint commit; (e) only then submit your final completed summary. That completed submit, inside the Rule 3 window, is what makes the run green.
+
 ## Objective
 1. Complete the unfinished Round 3 visual verification tiers (`C1/C3/C4`) and finalize the `phdiag` convergence fix entry in `CRITIC_LOG.md`.
 2. Execute a focused 3D graphics polish pass on `Ringrunner` (thruster plumes, ship hull weathering, nebula skybox, and selective bloom) while keeping all Round 3 gameplay, flight physics, wave progression, and HUD elements intact.
@@ -14,6 +35,12 @@
 
 Treat all three as defects to reproduce, measure, fix, and verify — not as flavor text. Log baseline-vs-after evidence for each in `CRITIC_LOG.md`.
 
+## Resume Note — run 48942065485 partial work is already on this branch: audit it, do not restart from scratch
+That run aborted itself at ~16 minutes, but the workflow's always-push step landed its work as commit `f750217` (now merged into `main`): vendored bloom post-processing (`game/vendor/postprocessing/`, `game/vendor/shaders/`), ship/texture/world/cruiser/game changes, `tools/cruiser-probe.js`, `tools/r4-baseline-probe.js`, and stills/logs under `shots/r4base1*`, `shots/r4cruiser1*`, `shots/r4cruiser2*`, `shots/r4smoke*`. No `CRITIC_LOG.md` entry was written. Your Section 0 clock starts fresh on this run.
+- **Baseline already measured — reuse it:** `shots/r4base1.log` RESULT reports pctOnScreen 47.4%, longestNoTargetSec 17.3, timeToFirstEngagementSec 3.8, archetypesSeen only `fighter`, and `powerupStats: null` at baseline time (the probe expected a `__RR.powerupStats` hook — verify whether the later game changes added it). Do not redo the baseline unless game code changed materially; then rerun the same probe (detached, Rule 2) as the after-measurement and compare like-for-like.
+- **Audit first (P0):** verified-boot gate plus the cruiser/baseline probes (detached). Keep whatever works — bloom wiring, cruiser shield/subsystem changes, archetype spawn hooks the cruiser probe expects (e.g. gunship/elite/drone spawns) — and fix what is broken. Unverified or unfinished areas almost certainly include: thruster shader/sparks completion, hull texture quality, nebula/bloom tuning, archetypes beyond `fighter`, powerup drop cadence, Part 4 after-metrics, and all of Part 1 (`C1/C3/C4` + `phdiag` entry) still owed.
+- Finish the remaining parts in the Section 0 priority order. Do not delete the landed probe tools or stills; extend them.
+
 ## Strict Guardrails
 - Follow all rules in `CONTROL_RULES.md`. Screen-space Euler signs remain FROZEN; no flight-model sign changes.
 - **DO NOT** alter, reposition, or redesign the 2D HUD overlay (gauges, layout, radar, bars). Functional tuning of the existing off-screen indicator behavior (Part 4) and world-space boss markers (Part 3) are allowed; a HUD redesign is not.
@@ -25,7 +52,7 @@ Treat all three as defects to reproduce, measure, fix, and verify — not as fla
 ---
 
 ## Part 1: Finish Round 3 Verification (`C1/C3/C4`) & `CRITIC_LOG.md`
-- Inspect the current `CRITIC_LOG.md` and `TASK.md` from Round 3 (`cline/combat-gauntlet`, now merged to `main` at `216b71c`).
+- Inspect the current `CRITIC_LOG.md` and `TASK.md` from Round 3 (`cline/combat-gauntlet`, now merged to `main` at `f750217`, including run 48942065485's landed partial work — see Resume Note).
 - Complete the remaining Round 3 visual tier checks (`C1`, `C3`, `C4`) and verify the `phdiag` bolt-convergence fix in headless browser runs.
 - Write the final Round 3 critic summary in `CRITIC_LOG.md`. R1/R2 logged Fun 5.5/10 → 6.5/10; Part 2–5 work must be critiqued to the same standard, including the three operator complaints above.
 
@@ -144,3 +171,4 @@ Before finishing, run the game in a headless browser, capture screenshots in `sh
 7. [ ] **FOV Hunting Fixed:** Baseline vs after metrics logged (% combat time with a hostile on-screen, longest no-target stretch, time-to-first-hit); behind-target and boundary cases probed; no invisible corner traps; steep-angle recovery verified.
 8. [ ] **Variety You Can See:** Organic/probe run logs enumerate archetypes encountered and powerups picked up by type (all 9 types obtainable in normal play, guaranteed early drop); audit root-cause for the earlier "no powerups" report stated in `CRITIC_LOG.md`; archetype and pickup stills captured.
 9. [ ] **No Regressions:** Existing suites still pass — control-regression (screen-space law, 21/21), combat, organic, pixel, polish, round3 probes — with **zero console errors/exceptions** in every run, and the boot flow title → LAUNCH → countdown → combat verified clean.
+10. [ ] **Execution & Pacing (Section 0):** Every probe/suite/server was launched detached and polled by pidfile (zero foreground long commands, zero pattern-matching kills); checkpoint commits at least hourly leaving a bootable tree; elapsed runtime ≥3h with the completed final submit inside the 3h45m–4h30m window; unfinished stretch items, if any, are honestly marked PARTIAL in `CRITIC_LOG.md` — the run finishes completed, never aborted.
