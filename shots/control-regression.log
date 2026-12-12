@@ -1,34 +1,34 @@
-2026-12-12T04:56:56.430Z BOOT {"state":0,"rr":true}
-2026-12-12T04:57:15.913Z SHOT combat-01-chase.png
-2026-12-12T04:57:15.916Z BASE fwd=[-0.153,0.079,0.985] screenRight=[0.988,0,0.154] throttle=62 dir=1
-2026-12-12T04:57:19.058Z SHOT combat-02-left.png
-2026-12-12T04:57:19.584Z PASS ctl-left veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-332 (bank-in)
-2026-12-12T04:57:22.875Z SHOT combat-03-right.png
-2026-12-12T04:57:23.401Z PASS ctl-right veerVsScreenRight(plus=RIGHT,pixel-verified)=484 climb B=67 A=19 (Up must rise) modelTopVsScreenRight B=-44 A=411 (bank-in)
-2026-12-12T04:57:26.780Z SHOT combat-04-up.png
-2026-12-12T04:57:27.309Z PASS ctl-up veerVsScreenRight(plus=RIGHT,pixel-verified)=-21 climb B=82 A=637 (Up must rise) modelTopVsScreenRight B=-10 A=-61 (bank-in)
-2026-12-12T04:57:30.751Z SHOT combat-05-down.png
-2026-12-12T04:57:31.276Z PASS ctl-down veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=53 A=-643 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)
-2026-12-12T04:57:39.522Z SHOT combat-06-phaser.png
-2026-12-12T04:57:41.141Z PASS phaser-s-damage enemyHull 75->-6 boltsFired=20 activeBolts@after=19
-2026-12-12T04:57:51.369Z PASS missile-d-lock-fire lockState=locked lockTargetId=4 want=4
-2026-12-12T04:57:51.369Z PASS missile-d-ammo-cd ammo 6->5 cd@mid=1.05 activeMissiles@mid=1 shots=1
-2026-12-12T04:57:51.369Z PASS missile-d-damage targetHull 75->15 escapesBeforeHit=0/1 kills=1 (polish (c): dodges are legitimate; damage must still land within 3 locked shots)
-2026-12-12T04:57:53.414Z SHOT combat-07-missile.png
-2026-12-12T04:57:54.372Z PASS throttle-repeat-safe afterRepeatEvent dir=1 thr=62.0
-2026-12-12T04:57:54.626Z PASS throttle-repeat-flip-once dirAfterSingleRelease=-1 (want -1, flipped exactly once)
-2026-12-12T04:57:59.403Z SHOT combat-08-throttle-up.png
-2026-12-12T04:58:00.911Z PASS throttle-up-hold thr while held=108.8 held=true
-2026-12-12T04:58:00.911Z PASS throttle-release-holds-flips thr@release=138.5 thr@+1.2s=138.5 dir=-1 speed@rel=138.5
-2026-12-12T04:58:04.842Z SHOT combat-09-throttle-down.png
-2026-12-12T04:58:05.157Z PASS throttle-down-hold thr 138.5->100.3 dirWhileHeld=-1
-2026-12-12T04:58:05.157Z PASS throttle-release-holds-2 dirAfterRelease2=1 thr=70.5 (flipped back to UP)
-2026-12-12T04:58:06.228Z PASS throttle-endpoint-loop reversedWhileHolding=true thr=207.8 dir=-1 dirAfterRelease=1
-2026-12-12T04:58:11.155Z SHOT combat-10-boost.png
-2026-12-12T04:58:11.559Z PASS boost-space-1p6 thr=100 target=160 boosting=true speed=160.0 fov=78.6
-2026-12-12T04:58:11.559Z PASS boost-release-returns afterRelease target=100 thr=100 boosting=false
-2026-12-12T04:58:11.984Z PASS pause-p state=3
-2026-12-12T04:58:12.399Z PASS resume-p state=2
-2026-12-12T04:58:24.760Z PASS restart-r state=2 wave=1 kills=0 thr=62 dir=1
-2026-12-12T04:58:26.434Z SHOT combat-11-restart.png
-2026-12-12T04:58:26.434Z PASS console-zero-exceptions exceptions=0 consoleErrors=0
+2026-12-12T13:24:11.276Z BOOT {"state":0,"rr":true}
+2026-12-12T13:24:36.620Z SHOT combat-01-chase.png
+2026-12-12T13:24:36.623Z BASE fwd=[-0.153,0.079,0.985] screenRight=[0.988,0,0.154] throttle=62 dir=1
+2026-12-12T13:24:39.862Z SHOT combat-02-left.png
+2026-12-12T13:24:40.391Z PASS ctl-left veerVsScreenRight(plus=RIGHT,pixel-verified)=-415 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-535 (bank-in)
+2026-12-12T13:24:43.567Z SHOT combat-03-right.png
+2026-12-12T13:24:44.105Z PASS ctl-right veerVsScreenRight(plus=RIGHT,pixel-verified)=405 climb B=68 A=18 (Up must rise) modelTopVsScreenRight B=-108 A=632 (bank-in)
+2026-12-12T13:24:47.802Z SHOT combat-04-up.png
+2026-12-12T13:24:48.328Z PASS ctl-up veerVsScreenRight(plus=RIGHT,pixel-verified)=-24 climb B=88 A=576 (Up must rise) modelTopVsScreenRight B=42 A=-100 (bank-in)
+2026-12-12T13:24:51.714Z SHOT combat-05-down.png
+2026-12-12T13:24:52.243Z PASS ctl-down veerVsScreenRight(plus=RIGHT,pixel-verified)=-3 climb B=37 A=-419 (Up must rise) modelTopVsScreenRight B=-1 A=-2 (bank-in)
+2026-12-12T13:25:00.671Z SHOT combat-06-phaser.png
+2026-12-12T13:25:02.299Z PASS phaser-s-damage enemyHull 75->3 boltsFired=18 activeBolts@after=16
+2026-12-12T13:25:15.407Z PASS missile-d-lock-fire lockState=locked lockTargetId=4 want=4
+2026-12-12T13:25:15.407Z PASS missile-d-ammo-cd ammo 6->5 cd@mid=1.05 activeMissiles@mid=1 shots=1
+2026-12-12T13:25:15.407Z PASS missile-d-damage targetHull 75->15 escapesBeforeHit=0/1 kills=1 (polish (c): dodges are legitimate; damage must still land within 3 locked shots)
+2026-12-12T13:25:17.334Z SHOT combat-07-missile.png
+2026-12-12T13:25:18.251Z PASS throttle-repeat-safe afterRepeatEvent dir=1 thr=62.0
+2026-12-12T13:25:18.506Z PASS throttle-repeat-flip-once dirAfterSingleRelease=-1 (want -1, flipped exactly once)
+2026-12-12T13:25:23.872Z SHOT combat-08-throttle-up.png
+2026-12-12T13:25:25.392Z PASS throttle-up-hold thr while held=108.8 held=true
+2026-12-12T13:25:25.392Z PASS throttle-release-holds-flips thr@release=138.5 thr@+1.2s=138.5 dir=-1 speed@rel=138.5
+2026-12-12T13:25:30.010Z SHOT combat-09-throttle-down.png
+2026-12-12T13:25:30.317Z PASS throttle-down-hold thr 138.5->100.3 dirWhileHeld=-1
+2026-12-12T13:25:30.317Z PASS throttle-release-holds-2 dirAfterRelease2=1 thr=74.8 (flipped back to UP)
+2026-12-12T13:25:31.592Z PASS throttle-endpoint-loop reversedWhileHolding=true thr=207.8 dir=-1 dirAfterRelease=1
+2026-12-12T13:25:36.774Z SHOT combat-10-boost.png
+2026-12-12T13:25:37.183Z PASS boost-space-1p6 thr=100 target=160 boosting=true speed=160.0 fov=78.3
+2026-12-12T13:25:37.183Z PASS boost-release-returns afterRelease target=100 thr=100 boosting=false
+2026-12-12T13:25:37.611Z PASS pause-p state=3
+2026-12-12T13:25:38.030Z PASS resume-p state=2
+2026-12-12T13:25:57.224Z PASS restart-r state=2 wave=1 kills=0 thr=62 dir=1
+2026-12-12T13:25:59.108Z SHOT combat-11-restart.png
+2026-12-12T13:25:59.108Z PASS console-zero-exceptions exceptions=0 consoleErrors=0

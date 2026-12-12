@@ -1,0 +1,11 @@
+2026-12-12T12:37:56.568Z BOOT {"state":0,"rr":true,"rev":"128"}
+2026-12-12T12:37:58.459Z SHOT 01-title.png
+2026-12-12T12:38:18.797Z RACE ok=true
+2026-12-12T12:38:23.673Z SHOT 02-chase.png
+2026-12-12T12:38:26.598Z SHOT 03-combat.png
+2026-12-12T12:38:29.169Z SHOT 04-combat.png
+2026-12-12T12:38:32.973Z SHOT 05-combat.png
+2026-12-12T12:38:37.249Z SHOT 06-combat.png
+2026-12-12T12:42:26.121Z SHOT 07-end.png
+2026-12-12T12:42:26.123Z RESULT {"prefix":"r4after3","samples":890,"onScreenSamples":652,"pctOnScreen":73.3,"longestNoTargetSec":5.8,"longestNoTargetSimSec":1.1,"pctSamplesOffScreen1Plus":79,"pctSamplesOffScreen2Plus":55.7,"simMissionTimeAtEnd":44.49799999999973,"timeToFirstEngagementSec":189.3,"timeToFirstKillSec":null,"archetypesSeen":["fighter","interceptor"],"activeMaxByType":{"fighter":2,"interceptor":1},"powerupTypesSeenActive":["shield","missile","rapid","boost","overcharge","aegis","salvo","repair","magnet"],"final":{"state":2,"kills":0,"score":0,"hull":1,"wave":1,"powerupStats":{"spawns":{"shield":2,"missile":2,"rapid":2,"boost":2,"overcharge":1,"aegis":1,"salvo":1,"repair":1,"magnet":1},"pickups":{},"despawns":{},"activeAtEnd":["shield","shield","missile","missile","rapid","rapid","boost","boost","overcharge","aegis","salvo","repair","magnet"]}},"exceptions":0,"consoleErrs":0}
+2026-12-12T12:42:26.123Z exceptions=0 consoleErrs=0

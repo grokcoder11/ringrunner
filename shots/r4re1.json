@@ -1,0 +1,96 @@
+{
+  "results": {
+    "phdiag-on-target": {
+      "pass": false,
+      "detail": "hull 75->75 (convergence min(cd,700) retained; was 75->75 pre-fix)"
+    },
+    "phdiag-off-target-miss": {
+      "pass": true,
+      "detail": "off-axis hull 75->75 (8deg off must miss: no magnetism)"
+    },
+    "cruiser-shield-up": {
+      "pass": true,
+      "detail": "{\"alive\":true,\"hp\":1660,\"maxHp\":1660,\"shieldHp\":231.79999999999984,\"shieldMaxHp\":420,\"phase\":1,\"exposed\":\"genL\",\"drones\":0,\"zones\":[\"genL:150/150*\",\"genR:150/150*\",\"bow:260/260\",\"hangarL:240/240\",\"hangarR:240/240\",\"engines:220/220\",\"core:400/400\"]}"
+    },
+    "shielded-no-hull-dmg": {
+      "pass": true,
+      "detail": "hp 1660->1660 shield 231.79999999999984->143.19999999999982"
+    },
+    "locked-core-immune": {
+      "pass": true,
+      "detail": "core zone unchanged while locked: core:400/400"
+    },
+    "weapons-down-stops-fire": {
+      "pass": true,
+      "detail": "hostile bolts before=0 after6s=0"
+    },
+    "cruiser-ttk-report": {
+      "pass": true,
+      "detail": "totalDmg=1891.7999999999997 phaserShots~213 sec~23 ttk=[{\"phase\":\"P0 deflector shield (420 total, 90 already spent)\",\"damage\":231.79999999999984,\"phaserShots\":26,\"secondsAtCadence\":2.9},{\"phase\":\"zone genL\",\"damage\":150,\"phaserShots\":17,\"secondsAtCadence\":1.9},{\"phase\":\"zone genR\",\"damage\":150,\"phaserShots\":17,\"secondsAtCadence\":1.9},{\"phase\":\"zone bow\",\"damage\":260,\"phaserShots\":29,\"secondsAtCadence\":3.2},{\"phase\":\"zone hangarL\",\"damage\":240,\"phaserShots\":27,\"secondsAtCadence\":3},{\"phase\":\"zone hangarR\",\"damage\":240,\"phaserShots\":27,\"secondsAtCadence\":3},{\"phase\":\"zone engines\",\"damage\":220,\"phaserShots\":25,\"secondsAtCadence\":2.8},{\"phase\":\"zone core\",\"damage\":400,\"phaserShots\":45,\"secondsAtCadence\":5}]"
+    },
+    "wave-advance-4": {
+      "pass": true,
+      "detail": "reached wave 4=true"
+    },
+    "powerup-pickups-counted": {
+      "pass": true,
+      "detail": "{\"shield\":1,\"overcharge\":1,\"aegis\":1}"
+    },
+    "zero-exceptions": {
+      "pass": true,
+      "detail": "exceptions=0 consoleErrs=0"
+    }
+  },
+  "ttk": [
+    {
+      "phase": "P0 deflector shield (420 total, 90 already spent)",
+      "damage": 231.79999999999984,
+      "phaserShots": 26,
+      "secondsAtCadence": 2.9
+    },
+    {
+      "phase": "zone genL",
+      "damage": 150,
+      "phaserShots": 17,
+      "secondsAtCadence": 1.9
+    },
+    {
+      "phase": "zone genR",
+      "damage": 150,
+      "phaserShots": 17,
+      "secondsAtCadence": 1.9
+    },
+    {
+      "phase": "zone bow",
+      "damage": 260,
+      "phaserShots": 29,
+      "secondsAtCadence": 3.2
+    },
+    {
+      "phase": "zone hangarL",
+      "damage": 240,
+      "phaserShots": 27,
+      "secondsAtCadence": 3
+    },
+    {
+      "phase": "zone hangarR",
+      "damage": 240,
+      "phaserShots": 27,
+      "secondsAtCadence": 3
+    },
+    {
+      "phase": "zone engines",
+      "damage": 220,
+      "phaserShots": 25,
+      "secondsAtCadence": 2.8
+    },
+    {
+      "phase": "zone core",
+      "damage": 400,
+      "phaserShots": 45,
+      "secondsAtCadence": 5
+    }
+  ],
+  "exceptions": [],
+  "consoleErrs": []
+}

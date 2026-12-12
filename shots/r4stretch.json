@@ -1,0 +1,18 @@
+{
+  "results": {
+    "steep-pitch-recovery": {
+      "pass": true,
+      "detail": "maxFwdY=0.94 upY@release=0.34 upYrecovered=0.86"
+    },
+    "boundary-warn-and-plateau": {
+      "pass": false,
+      "detail": "maxBfrac=0.91 sawWarn=false maxCenterDist=3125 nan=false"
+    },
+    "zero-exceptions": {
+      "pass": true,
+      "detail": "exceptions=0 consoleErrs=0"
+    }
+  },
+  "exceptions": [],
+  "consoleErrs": []
+}

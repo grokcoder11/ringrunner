@@ -1,0 +1,8 @@
+2026-12-12T13:21:41.584Z RACE ok=true
+2026-12-12T13:21:53.752Z SHOT pitch-steep.png
+2026-12-12T13:21:58.589Z PASS steep-pitch-recovery maxFwdY=0.94 upY@release=0.34 upYrecovered=0.86
+2026-12-12T13:22:00.623Z SHOT pitch-recovered.png
+2026-12-12T13:22:20.822Z SHOT boundary.png
+2026-12-12T13:22:20.822Z FAIL boundary-warn-and-plateau maxBfrac=0.91 sawWarn=false maxCenterDist=3125 nan=false
+2026-12-12T13:22:20.822Z PASS zero-exceptions exceptions=0 consoleErrs=0
+2026-12-12T13:22:20.823Z STRETCH RESULT 2/3 PASS

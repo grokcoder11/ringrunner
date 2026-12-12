@@ -1,23 +1,23 @@
 {
   "ctl-left": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-332 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-415 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-535 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=484 climb B=67 A=19 (Up must rise) modelTopVsScreenRight B=-44 A=411 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=405 climb B=68 A=18 (Up must rise) modelTopVsScreenRight B=-108 A=632 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-21 climb B=82 A=637 (Up must rise) modelTopVsScreenRight B=-10 A=-61 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-24 climb B=88 A=576 (Up must rise) modelTopVsScreenRight B=42 A=-100 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=53 A=-643 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-3 climb B=37 A=-419 (Up must rise) modelTopVsScreenRight B=-1 A=-2 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
-    "detail": "enemyHull 75->-6 boltsFired=20 activeBolts@after=19"
+    "detail": "enemyHull 75->3 boltsFired=18 activeBolts@after=16"
   },
   "missile-d-lock-fire": {
     "pass": true,
@@ -53,7 +53,7 @@
   },
   "throttle-release-holds-2": {
     "pass": true,
-    "detail": "dirAfterRelease2=1 thr=70.5 (flipped back to UP)"
+    "detail": "dirAfterRelease2=1 thr=74.8 (flipped back to UP)"
   },
   "throttle-endpoint-loop": {
     "pass": true,
@@ -61,7 +61,7 @@
   },
   "boost-space-1p6": {
     "pass": true,
-    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.6"
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.3"
   },
   "boost-release-returns": {
     "pass": true,

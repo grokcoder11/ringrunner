@@ -1,11 +1,11 @@
-2026-12-12T05:15:17.006Z BOOT {"state":0,"rr":true}
-2026-12-12T05:15:38.360Z BASE fwd=[-0.153,0.079,0.985] screenRight=[0.988,0,0.154]
-2026-12-12T05:15:43.868Z SHOT pixel-left.png
-2026-12-12T05:15:44.275Z PASS px-left veerVsFrozenRight=-453 climb B=73 A=66 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
-2026-12-12T05:15:48.605Z SHOT pixel-right.png
-2026-12-12T05:15:49.013Z PASS px-right veerVsFrozenRight=538 climb B=65 A=-3 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
-2026-12-12T05:15:52.672Z SHOT pixel-up.png
-2026-12-12T05:15:53.089Z PASS px-up veerVsFrozenRight=-29 climb B=82 A=629 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
-2026-12-12T05:15:56.699Z SHOT pixel-down.png
-2026-12-12T05:15:57.110Z PASS px-down veerVsFrozenRight=-3 climb B=31 A=-621 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
-2026-12-12T05:15:57.110Z PASS console-zero-exceptions exceptions=0
+2026-12-12T12:54:13.652Z BOOT {"state":0,"rr":true}
+2026-12-12T12:54:37.654Z BASE fwd=[-0.153,0.079,0.985] screenRight=[0.988,0,0.154]
+2026-12-12T12:54:42.847Z SHOT pixel-left.png
+2026-12-12T12:54:43.261Z PASS px-left veerVsFrozenRight=-467 climb B=73 A=66 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
+2026-12-12T12:54:47.334Z SHOT pixel-right.png
+2026-12-12T12:54:47.741Z PASS px-right veerVsFrozenRight=559 climb B=62 A=-6 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
+2026-12-12T12:54:51.491Z SHOT pixel-up.png
+2026-12-12T12:54:51.918Z PASS px-up veerVsFrozenRight=-3 climb B=90 A=551 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
+2026-12-12T12:54:55.763Z SHOT pixel-down.png
+2026-12-12T12:54:56.171Z PASS px-down veerVsFrozenRight=-3 climb B=20 A=-498 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)
+2026-12-12T12:54:56.171Z PASS console-zero-exceptions exceptions=0

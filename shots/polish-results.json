@@ -14,5 +14,49 @@
   "phaser-offtarget-miss": {
     "pass": true,
     "detail": "enemyHull 75->75 (8deg off-target; want 0 damage)"
+  },
+  "phaser-ontarget-hit": {
+    "pass": false,
+    "detail": "enemyHull 75->75 (dead-ahead control)"
+  },
+  "flip-heading-180": {
+    "pass": true,
+    "detail": "dot=-0.953 flips 0->1 activeAfter=false cd=0.95"
+  },
+  "flip-speed-profile": {
+    "pass": true,
+    "detail": "before=45 minMid=26 after=54 samples=0.00:45 0.03:29 0.03:29 0.03:29 0.07:26 0.07:26 0.10:26 0.10:26 0.10:26 0.13:26 0.13:26 0.17:26 0.17:26 0.17:26 0.20:26 0.20:26 0.20:26 0.23:26 0.23:26 0.27:26 0.50:51 0.73:95 0.77:102 0.00:50"
+  },
+  "flip-stills": {
+    "pass": true,
+    "detail": "25=true 50=true 75=true"
+  },
+  "asteroid-destruction": {
+    "pass": true,
+    "detail": "hp0=16 midHp=-2 dead=true chipped=true parentDead=true debrisAdded=0 rockCount=154"
+  },
+  "asteroid-collision-kept": {
+    "pass": true,
+    "detail": "hull 1->1"
+  },
+  "soak-stationary-hit": {
+    "pass": true,
+    "detail": "stationary hits=4 bolts=29 hullEnd=0.75 stateEnd=2"
+  },
+  "soak-jinking-fewer": {
+    "pass": true,
+    "detail": "jinking hits=2 vs stationary hits=4 jinkHull=0.92"
+  },
+  "missile-escape-rate": {
+    "pass": false,
+    "detail": "controlHitRate=67% (2/3) reactingEscapeRate=0% (0/8) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)"
+  },
+  "juice-hud-live": {
+    "pass": true,
+    "detail": "juiceState={\"streak\":0,\"nearMiss\":0,\"flipCdText\":\"F — FLIP TURN READY\",\"settings\":{\"invertYaw\":false,\"invertPitch\":false}}"
+  },
+  "console-zero-exceptions": {
+    "pass": true,
+    "detail": "exceptions=0 consoleErrors=0"
   }
 }

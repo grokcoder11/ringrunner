@@ -1,0 +1,92 @@
+2026-12-12T12:46:49.575Z PASS boot-title {"rr":true,"state":0,"title":true}
+2026-12-12T12:46:52.410Z SHOT 01-title.png
+2026-12-12T12:47:12.145Z PASS launch-to-combat state=2 reached=true
+2026-12-12T12:47:14.489Z PASS first-target-indicated indicators present after spawn
+2026-12-12T12:47:17.549Z SHOT 02-chase.png
+2026-12-12T12:47:20.261Z SHOT ind-onscreen.png
+2026-12-12T12:47:20.261Z IND onscreen repinId=0 indicators=[{"onScreen":true,"x":638.4132464349153,"y":328.979251071611,"ex":638.4132464349153,"ey":328.979251071611,"dirDeg":0,"distM":298.62031988878726,"locked":false,"nearest":true},{"onScreen":true,"x":735.1142886410178,"y":307.44061224200595,"ex":735.1142886410178,"ey":307.44061224200595,"dirDeg":0,"distM":591.3712805847473,"locked":false,"nearest":false},{"onScreen":true,"x":505.1017421061714,"y":315.01526851502865,"ex":505.1017421061714,"ey":315.01526851502865,"dirDeg":0,"distM":758.2657700611687,"locked":false,"nearest":false}]
+2026-12-12T12:47:20.261Z PASS indicator-onscreen onScreen x=638 y=329 d=299
+2026-12-12T12:47:22.881Z SHOT ind-behind-left.png
+2026-12-12T12:47:22.881Z IND behind-left repinId=0 indicators=[{"onScreen":false,"x":938.933865400394,"y":311.87747856606694,"ex":52,"ey":528.2782767738958,"dirDeg":254.0295379187148,"distM":344.4020860570732,"locked":false,"nearest":true,"behind":true},{"onScreen":true,"x":748.5513128247119,"y":302.15370410451817,"ex":748.5513128247119,"ey":302.15370410451817,"dirDeg":0,"distM":571.1746129212708,"locked":false,"nearest":false},{"onScreen":true,"x":514.1219445486479,"y":318.08951610500776,"ex":514.1219445486479,"ey":318.08951610500776,"dirDeg":0,"distM":728.8315203284435,"locked":false,"nearest":false}]
+2026-12-12T12:47:22.881Z PASS indicator-behind-left ex=52 ey=528 deg=254 d=344
+2026-12-12T12:47:25.836Z SHOT ind-behind-right.png
+2026-12-12T12:47:25.836Z IND behind-right repinId=0 indicators=[{"onScreen":false,"x":342.27050084953333,"y":312.0389742515958,"ex":1228,"ey":528.391976806866,"dirDeg":105.98070196980979,"distM":345.7153809207485,"locked":false,"nearest":true,"behind":true},{"onScreen":true,"x":770.9416095033127,"y":292.558744306948,"ex":770.9416095033127,"ey":292.558744306948,"dirDeg":0,"distM":544.7007595739506,"locked":false,"nearest":false},{"onScreen":true,"x":529.4742403614023,"y":322.34929990779256,"ex":529.4742403614023,"ey":322.34929990779256,"dirDeg":0,"distM":686.3782225391387,"locked":false,"nearest":false}]
+2026-12-12T12:47:25.836Z PASS indicator-behind-right ex=1228 ey=528 deg=106 d=346
+2026-12-12T12:47:28.713Z SHOT ind-above.png
+2026-12-12T12:47:28.716Z IND above repinId=0 indicators=[{"onScreen":false,"x":630.8480602104095,"y":-3041.722875428252,"ex":639.5338910232813,"ey":52,"dirDeg":-0.08670797653167028,"distM":324.6616074483319,"locked":false,"nearest":true,"behind":false},{"onScreen":true,"x":799.546819990785,"y":279.7814663108967,"ex":799.546819990785,"ey":279.7814663108967,"dirDeg":0,"distM":518.3380135050901,"locked":false,"nearest":false},{"onScreen":true,"x":549.9902642479074,"y":326.3772213819963,"ex":549.9902642479074,"ey":326.3772213819963,"dirDeg":0,"distM":640.3645749216369,"locked":true,"nearest":false}]
+2026-12-12T12:47:28.716Z PASS indicator-above ex=640 ey=52 deg=0 d=325
+2026-12-12T12:47:31.387Z SHOT ind-below.png
+2026-12-12T12:47:31.388Z IND below repinId=0 indicators=[{"onScreen":false,"x":635.3580643886962,"y":2109.1350697458897,"ex":639.5402211306784,"ey":668,"dirDeg":180.0855304193293,"distM":324.4089323772082,"locked":false,"nearest":true,"behind":false},{"onScreen":true,"x":830.6452693695506,"y":266.10929541212806,"ex":830.6452693695506,"ey":266.10929541212806,"dirDeg":0,"distM":494.98169817919637,"locked":false,"nearest":false},{"onScreen":true,"x":572.4690056194879,"y":328.91919362661713,"ex":572.4690056194879,"ey":328.91919362661713,"dirDeg":0,"distM":597.5183738044274,"locked":true,"nearest":false}]
+2026-12-12T12:47:31.388Z PASS indicator-below ex=640 ey=668 deg=180 d=324
+2026-12-12T12:47:39.164Z PASS auto-level-recovery startUpY=0.858 upY=0.903 after 4.1s
+2026-12-12T12:47:41.029Z SHOT level-recovered.png
+2026-12-12T12:47:41.338Z PASS powerup-overcharge collect=1 expr=true
+2026-12-12T12:47:41.647Z PASS powerup-aegis collect=1 expr=true
+2026-12-12T12:47:41.954Z PASS powerup-salvo collect=1 expr=true
+2026-12-12T12:47:42.258Z PASS powerup-repair collect=1 expr=true
+2026-12-12T12:47:42.578Z PASS powerup-magnet collect=1 expr=true
+2026-12-12T12:47:44.612Z SHOT powerups.png
+2026-12-12T12:47:45.027Z salvo-fire before=0 after={"salvo":false,"active":3,"fired":3}
+2026-12-12T12:49:08.015Z PASS powerup-expiry salvo fired+disarmed=true all expired=true last={"oc":0,"aeg":0,"salvo":false,"rep":0,"mag":0}
+2026-12-12T12:49:12.655Z SHOT cruiser-25.png
+2026-12-12T12:49:15.677Z SHOT cruiser-50.png
+2026-12-12T12:49:20.408Z SHOT cruiser-100.png
+2026-12-12T12:49:20.410Z PASS cruiser-emerged {"hp":1660,"max":1660,"zones":[{"id":"genL","hp":150,"maxHp":150,"kind":"shieldgen","exposed":true},{"id":"genR","hp":150,"maxHp":150,"kind":"shieldgen","exposed":true},{"id":"bow","hp":260,"maxHp":260,"kind":"weapons","exposed":false},{"id":"hangarL","hp":240,"maxHp":240,"kind":"hangar","exposed":false},{"id":"hangarR","hp":240,"maxHp":240,"kind":"hangar","exposed":false},{"id":"engines","hp":220,"maxHp":220,"kind":"engines","exposed":false},{"id":"core","hp":400,"maxHp":400,"kind":"core","exposed":false}],"alive":true,"mesh":148}
+2026-12-12T12:49:21.017Z FAIL cruiser-zone-damage hp 1660 -> 1660 bow=260
+2026-12-12T12:49:22.906Z SHOT cruiser-damaged.png
+2026-12-12T12:49:22.911Z broadside-place={"ok":true}
+2026-12-12T12:49:26.672Z SHOT cruiser-broadside.png
+2026-12-12T12:49:29.414Z SHOT fx-phaser.png
+2026-12-12T12:49:32.851Z SHOT fx-missile.png
+2026-12-12T12:49:36.529Z SHOT cruiser-death.png
+2026-12-12T12:49:36.551Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":3} state=2
+2026-12-12T12:49:40.082Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":2,"killed":5} state=2
+2026-12-12T12:49:42.840Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:44.055Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:45.271Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:46.478Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:47.684Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:48.888Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:50.096Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:51.672Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:53.199Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:54.408Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:55.615Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:56.820Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:58.025Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":7} state=2
+2026-12-12T12:49:59.237Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:00.446Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:01.662Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:02.871Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:04.081Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:05.294Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:06.504Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:07.710Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:08.921Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:10.138Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:11.347Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:12.552Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:13.759Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:14.974Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:16.184Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:17.393Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:18.600Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:19.812Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:21.028Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:22.241Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:23.444Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:24.652Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:25.862Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:27.072Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:28.281Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:29.486Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:30.691Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:31.904Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:33.113Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:34.319Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:35.533Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":4,"killed":8} state=2
+2026-12-12T12:50:36.736Z FAIL wave-advance-4 wave after cruiser kill reached 4=false
+2026-12-12T12:50:39.733Z SHOT wave4.png
+2026-12-12T12:50:41.741Z after restart state=1
+2026-12-12T12:50:41.741Z PASS zero-exceptions exceptions=0 consoleErrs=0
+2026-12-12T12:50:41.741Z ROUND3 RESULT 17/19 PASS

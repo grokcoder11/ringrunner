@@ -1,0 +1,19 @@
+2026-12-12T13:13:58.796Z state=2
+2026-12-12T13:14:06.382Z trial-invert combo off-off done settings={"invertYaw":false,"invertPitch":false}
+2026-12-12T13:14:10.425Z trial-invert combo yaw-on done settings={"invertYaw":true,"invertPitch":false}
+2026-12-12T13:14:14.458Z trial-invert combo pitch-on done settings={"invertYaw":false,"invertPitch":true}
+2026-12-12T13:14:18.491Z trial-invert combo on-on done settings={"invertYaw":true,"invertPitch":true}
+2026-12-12T13:14:24.072Z trial-invert eidOn=4 hull0=75 settings={"invertYaw":false,"invertPitch":false}
+2026-12-12T13:14:26.320Z trial-invert {"hull":75,"perp":0.2,"dist":220,"speed":5,"boltsFired":10,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:27.337Z trial-invert {"hull":75,"perp":1,"dist":219,"speed":14,"boltsFired":12,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:28.345Z trial-invert {"hull":75,"perp":1.5,"dist":218,"speed":18,"boltsFired":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:29.356Z trial-invert {"hull":75,"perp":0.9,"dist":219,"speed":14,"boltsFired":16,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:30.362Z trial-invert {"hull":75,"perp":1.5,"dist":218,"speed":18,"boltsFired":20,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:31.366Z trial-invert {"hull":75,"perp":0.9,"dist":219,"speed":14,"boltsFired":22,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:32.378Z trial-invert {"hull":75,"perp":1.5,"dist":218,"speed":18,"boltsFired":24,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:33.383Z trial-invert {"hull":75,"perp":0.9,"dist":219,"speed":14,"boltsFired":26,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:34.397Z trial-invert {"hull":75,"perp":1.5,"dist":218,"speed":18,"boltsFired":28,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:35.400Z trial-invert {"hull":75,"perp":0.9,"dist":219,"speed":14,"boltsFired":30,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:36.404Z trial-invert {"hull":75,"perp":0.9,"dist":219,"speed":14,"boltsFired":32,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:14:36.757Z trial-invert RESULT hull 75->75
+2026-12-12T13:14:36.759Z SUMMARY exceptions=0 consoleErrs=0

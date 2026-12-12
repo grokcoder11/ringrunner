@@ -1,12 +1,55 @@
-2026-12-12T05:42:50.932Z BOOT {"state":0,"rr":true}
-2026-12-12T05:42:55.575Z PASS invert-title-defaults-off settings={"invertYaw":false,"invertPitch":false} yawBtn="Invert Left/Right: OFF" pitchBtn="Invert Up/Down: OFF"
-2026-12-12T05:42:57.753Z SHOT polish-00-title-settings.png
-2026-12-12T05:42:58.058Z PASS invert-click-persists settings={"invertYaw":true,"invertPitch":false} lsYaw=1 lsPitch=0 pauseBtn="Invert Left/Right: ON"
-2026-12-12T05:43:01.751Z PASS invert-survives-reload after reload settings={"invertYaw":true,"invertPitch":false}
-2026-12-12T05:43:23.364Z SHOT polish-01-combat.png
-2026-12-12T05:43:31.116Z SHOT polish-02-offtarget.png
-2026-12-12T05:43:31.117Z PASS phaser-offtarget-miss enemyHull 75->75 (8deg off-target; want 0 damage)
-2026-12-12T05:44:37.258Z FATAL Error: timeout Input.dispatchKeyEvent
-    at Timeout._onTimeout (/home/runner/work/ringrunner/ringrunner/tools/polish-probe.js:16:236)
-    at listOnTimeout (node:internal/timers:585:17)
-    at process.processTimers (node:internal/timers:521:7)
+2026-12-12T12:55:00.680Z BOOT {"state":0,"rr":true}
+2026-12-12T12:55:05.808Z PASS invert-title-defaults-off settings={"invertYaw":false,"invertPitch":false} yawBtn="Invert Left/Right: OFF" pitchBtn="Invert Up/Down: OFF"
+2026-12-12T12:55:08.495Z SHOT polish-00-title-settings.png
+2026-12-12T12:55:08.802Z PASS invert-click-persists settings={"invertYaw":true,"invertPitch":false} lsYaw=1 lsPitch=0 pauseBtn="Invert Left/Right: ON"
+2026-12-12T12:55:12.996Z PASS invert-survives-reload after reload settings={"invertYaw":true,"invertPitch":false}
+2026-12-12T12:55:37.480Z SHOT polish-01-combat.png
+2026-12-12T12:55:44.651Z SHOT polish-02-offtarget.png
+2026-12-12T12:55:44.651Z PASS phaser-offtarget-miss enemyHull 75->75 (8deg off-target; want 0 damage)
+2026-12-12T12:55:47.269Z PHASER_ON hb=75 {"perp":0.5,"dist":219,"speed":9,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:48.284Z PHASER_ON hb=75 {"perp":1.1,"dist":219,"speed":15,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:49.297Z PHASER_ON hb=75 {"perp":1.5,"dist":218,"speed":18,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:50.308Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:51.319Z PHASER_ON hb=75 {"perp":1.5,"dist":218,"speed":18,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:52.325Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:53.331Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:54.340Z PHASER_ON hb=75 {"perp":1.5,"dist":218,"speed":18,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:55.350Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:56.355Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:57.361Z PHASER_ON hb=75 {"perp":0.9,"dist":219,"speed":14,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false},"state":2}
+2026-12-12T12:55:57.717Z PHASER_ON_DIAG eidOn=4 input={"pitch":0,"yaw":0,"boost":false,"phaser":false,"missile":false} boltsFired=32
+2026-12-12T12:55:57.719Z FAIL phaser-ontarget-hit enemyHull 75->75 (dead-ahead control)
+2026-12-12T12:56:04.920Z SHOT polish-flip-25.png
+2026-12-12T12:56:06.979Z SHOT polish-flip-50.png
+2026-12-12T12:56:09.194Z SHOT polish-flip-75.png
+2026-12-12T12:56:09.624Z PASS flip-heading-180 dot=-0.953 flips 0->1 activeAfter=false cd=0.95
+2026-12-12T12:56:09.624Z PASS flip-speed-profile before=45 minMid=26 after=54 samples=0.00:45 0.03:29 0.03:29 0.03:29 0.07:26 0.07:26 0.10:26 0.10:26 0.10:26 0.13:26 0.13:26 0.17:26 0.17:26 0.17:26 0.20:26 0.20:26 0.20:26 0.23:26 0.23:26 0.27:26 0.50:51 0.73:95 0.77:102 0.00:50
+2026-12-12T12:56:09.624Z PASS flip-stills 25=true 50=true 75=true
+2026-12-12T12:56:11.448Z SHOT polish-flip-after.png
+2026-12-12T12:56:14.718Z SHOT polish-rock-before.png
+2026-12-12T12:56:20.058Z SHOT polish-rock-mid.png
+2026-12-12T12:56:23.036Z SHOT polish-rock-after.png
+2026-12-12T12:56:23.040Z PASS asteroid-destruction hp0=16 midHp=-2 dead=true chipped=true parentDead=true debrisAdded=0 rockCount=154
+2026-12-12T12:56:23.800Z PASS asteroid-collision-kept hull 1->1
+2026-12-12T12:57:54.610Z SOAK stationary {"hits":4,"bolts":29,"hull":0.7460000000000001,"state":2}
+2026-12-12T12:57:56.539Z SHOT polish-soak-stationary.png
+2026-12-12T12:57:56.539Z PASS soak-stationary-hit stationary hits=4 bolts=29 hullEnd=0.75 stateEnd=2
+2026-12-12T12:59:27.035Z SOAK jinking {"hits":2,"bolts":42,"hull":0.92,"state":2}
+2026-12-12T12:59:28.883Z SHOT polish-soak-jinking.png
+2026-12-12T12:59:28.883Z PASS soak-jinking-fewer jinking hits=2 vs stationary hits=4 jinkHull=0.92
+2026-12-12T12:59:58.622Z MISSILE trial ctrl0 reacting=false outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:00:28.042Z MISSILE trial ctrl1 reacting=false outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:01:32.487Z MISSILE trial ctrl2 reacting=false outcome=escape hullB=75 hullEnd=75
+2026-12-12T13:02:02.570Z MISSILE trial react0 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:02:32.526Z MISSILE trial react1 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:03:02.374Z MISSILE trial react2 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:03:32.227Z MISSILE trial react3 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:04:02.346Z MISSILE trial react4 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:04:31.853Z MISSILE trial react5 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:05:01.586Z MISSILE trial react6 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:05:31.420Z MISSILE trial react7 reacting=true outcome=hit hullB=75 hullEnd=15
+2026-12-12T13:05:31.421Z MISSILE_RATES controlHits=2/3 (67%) reactingEscapes=0/8 (0%) reactHits=8 timeouts=0
+2026-12-12T13:05:31.421Z FAIL missile-escape-rate controlHitRate=67% (2/3) reactingEscapeRate=0% (0/8) timeouts=0 (targets: control ~70-80% hit, reacting ~30-50% escape; honest measured rates)
+2026-12-12T13:05:31.421Z JUICE {"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:05:31.421Z PASS juice-hud-live juiceState={"streak":0,"nearMiss":0,"flipCdText":"F — FLIP TURN READY","settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T13:05:31.421Z PASS console-zero-exceptions exceptions=0 consoleErrors=0
