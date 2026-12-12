@@ -13,7 +13,7 @@
   },
   "organic-weapons-used": {
     "pass": true,
-    "detail": "phaserTicks=4596 missileUsed=true boostUsed=true"
+    "detail": "phaserTicks=4625 missileUsed=true boostUsed=true"
   },
   "console-zero-exceptions": {
     "pass": true,

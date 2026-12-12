@@ -32,9 +32,9 @@ async function main() {
   server = spawn('node', [path.join(ROOT, 'game', 'serve.js'), '8108'], { stdio: ['ignore', 'ignore', 'ignore'] });
   const t0s = Date.now();
   while (Date.now() - t0s < 10000) { try { if ((await fetch('http://127.0.0.1:8108/')).ok) break; } catch (_) {} await sleep(250); }
-  chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars', '--window-size=1280,720', '--remote-debugging-port=9246', '--user-data-dir=/tmp/rr-cdp-r4end2', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
+  chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars', '--window-size=1280,720', '--remote-debugging-port=9248', '--user-data-dir=/tmp/rr-cdp-r4end3', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
   let list = null; const c0 = Date.now();
-  while (Date.now() - c0 < 15000) { try { list = await getJson('http://127.0.0.1:9246/json/list'); if (list && list.length && list.find(t=>t.type==='page')) break; } catch (_) {} await sleep(300); }
+  while (Date.now() - c0 < 15000) { try { list = await getJson('http://127.0.0.1:9248/json/list'); if (list && list.length && list.find(t=>t.type==='page')) break; } catch (_) {} await sleep(300); }
   const page = list.find(t => t.type === 'page');
   if (!page) throw new Error('no page target');
   ws = new WebSocket(page.webSocketDebuggerUrl);
