@@ -606,3 +606,4 @@ Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after prob
 - Endurance (r4endurance, 20-min wall pilot): 5/5 PASS, kills=2 score=1300 hullMin=1.00, phaserTicks=4729, missile+boost used, 0 exceptions. No soft-lock, no NaN, director holds the fight in view over a long session.
 - Third pure-organic sample r4after5 (300s): 81.1% on-screen, longestNoSim 3.3s, 1117 samples, 0 exceptions. Director fix is stable across samples (87.5/73.3/83.4/81.1%).
 - Final suite pass (r4final): control-regression 21/21, round3 19/19, combat 24/25 (fps floor), pixel 5/5, polish 14/15 (phaser-ontarget stochastic only; missile-escape-rate PASS this pass: control 3/3 hits, reacting escapes 1/8). Zero exceptions throughout.
+- Endurance #2 (r4endurance rerun): 5/5 PASS, kills=3 score=2250 hullMin=1.00, 0 exceptions.
