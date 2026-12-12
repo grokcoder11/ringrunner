@@ -2679,6 +2679,9 @@
     else if (shieldFrac <= 0) warn = '⚠ SHIELD DOWN — HULL EXPOSED';
     else if (boostLocked) warn = 'BOOST DEPLETED — GRAB CELLS';
     else if (missileAmmo <= 0) warn = 'MISSILES EMPTY — FIND ✦ GOLD';
+    // Boundary warning outranks generic hints while in the warn band (the
+    // LEAVING COMBAT ZONE flash is one-shot; keep the readable text up).
+    if (boundaryFracCache > 0) warn = '⚠ LEAVING COMBAT ZONE — TURN BACK';
     hud.setWarning(warn);
     hud.setLowShield((shieldFrac < 0.25 || hullFrac < TUN.lowHullAt) && state === ST.RACE);
     // Low-hull heartbeat: vignette pulses via hud.setLowShield; alarm tick here.
