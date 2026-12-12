@@ -607,3 +607,4 @@ Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after prob
 - Third pure-organic sample r4after5 (300s): 81.1% on-screen, longestNoSim 3.3s, 1117 samples, 0 exceptions. Director fix is stable across samples (87.5/73.3/83.4/81.1%).
 - Final suite pass (r4final): control-regression 21/21, round3 19/19, combat 24/25 (fps floor), pixel 5/5, polish 14/15 (phaser-ontarget stochastic only; missile-escape-rate PASS this pass: control 3/3 hits, reacting escapes 1/8). Zero exceptions throughout.
 - Endurance #2 (r4endurance rerun): 5/5 PASS, kills=3 score=2250 hullMin=1.00, 0 exceptions.
+- Cruiser organic sample (r4corpha, skipToWave(3) + real keys 180s): 91% on-screen (488/536), cruiser alive in 340 samples then dead (kills=1 incl. cruiser), hull=1, wave stayed 3 with escorts remaining at capture, 0 exceptions. Organic cruiser kill feasible without debug damage.
