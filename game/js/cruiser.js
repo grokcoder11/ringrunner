@@ -66,17 +66,17 @@ window.RRcruiser = (function () {
       });
     });
     [-1, 1].forEach(function (s) {
-      for (var r2 = 0; r2 < 5; r2++) B(darker, 3, 16, 26, s * 50, 14, -90 + r2 * 34);
+      for (var r2 = 0; r2 < 4; r2++) B(darker, 3, 16, 26, s * 50, 14, -90 + r2 * 40);
       B(gold, 4, 3, 170, s * 50, 22, -20);
     });
-    for (var r3 = 0; r3 < 7; r3++) B(darker, 46, 3, 8, 0, 36, -80 + r3 * 26);
+    for (var r3 = 0; r3 < 5; r3++) B(darker, 46, 3, 8, 0, 36, -80 + r3 * 34);
     var i;
-    for (i = 0; i < 14; i++) {
+    for (i = 0; i < 10; i++) {
       var side = i % 2 ? 1 : -1;
       var tank = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 14, 8), i % 3 ? dark : gold);
       tank.rotation.x = Math.PI / 2; tank.position.set(side * (30 + (i % 4) * 4), 20 + (i % 3) * 4, -90 + i * 13); g.add(tank); count++;
     }
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 5; i++) {
       var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, 14 + (i % 3) * 5, 5), darker);
       ant.position.set(-30 + i * 7, 52, -60 + (i % 4) * 40); g.add(ant); count++;
       var tip2 = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 5), bayDeep); tip2.position.set(-30 + i * 7, 60 + (i % 3) * 5, -60 + (i % 4) * 40); g.add(tip2); count++;
@@ -90,13 +90,42 @@ window.RRcruiser = (function () {
       var strip = new THREE.Mesh(new THREE.PlaneGeometry(150, 4), bayDeep);
       strip.position.set(s * 53.5, 12, -20); strip.rotation.y = s * Math.PI / 2; g.add(strip); count++;
     });
+    // R4 Part 3 gated zones (order enforced in game.js): shield generators
+    // first (drops the deflector), then weapons, then hangars, then engines,
+    // then the exposed core. Legacy R3 ids (bow/hangarL/hangarR/engines) are
+    // kept and re-pointed: bow = weapon batteries, engines = propulsion.
     var zones = [
-      { id: 'bow', local: new THREE.Vector3(0, 8, -125), radius: 58, hp: 220, maxHp: 220 },
-      { id: 'hangarL', local: new THREE.Vector3(-52, 2, -10), radius: 62, hp: 260, maxHp: 260 },
-      { id: 'hangarR', local: new THREE.Vector3(52, 2, -10), radius: 62, hp: 260, maxHp: 260 },
-      { id: 'engines', local: new THREE.Vector3(0, 0, 95), radius: 55, hp: 200, maxHp: 200 }
+      { id: 'genL', local: new THREE.Vector3(-38, 26, -46), radius: 34, hp: 150, maxHp: 150, kind: 'shieldgen' },
+      { id: 'genR', local: new THREE.Vector3(38, 26, -46), radius: 34, hp: 150, maxHp: 150, kind: 'shieldgen' },
+      { id: 'bow', local: new THREE.Vector3(0, 8, -125), radius: 58, hp: 260, maxHp: 260, kind: 'weapons' },
+      { id: 'hangarL', local: new THREE.Vector3(-52, 2, -10), radius: 62, hp: 240, maxHp: 240, kind: 'hangar' },
+      { id: 'hangarR', local: new THREE.Vector3(52, 2, -10), radius: 62, hp: 240, maxHp: 240, kind: 'hangar' },
+      { id: 'engines', local: new THREE.Vector3(0, 0, 95), radius: 55, hp: 220, maxHp: 220, kind: 'engines' },
+      { id: 'core', local: new THREE.Vector3(0, 0, 10), radius: 40, hp: 400, maxHp: 400, kind: 'core' }
     ];
-    return { group: g, zones: zones, bays: bays, engGlows: engGlows, mats: { armor: armor, gold: gold, dark: dark }, meshCount: count };
+    // Zone marker sprites (pulsing gold = exposed weak point, dim cyan = locked).
+    var zoneMarkers = {};
+    zones.forEach(function (z) {
+      var gold2 = z.kind === 'core' || z.kind === 'shieldgen';
+      var sm = new THREE.SpriteMaterial({
+        map: glowTex, color: gold2 ? 0xffd27d : 0x7df9ff, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      var sp = new THREE.Sprite(sm);
+      sp.position.copy(z.local);
+      sp.scale.set(z.kind === 'core' ? 90 : 60, z.kind === 'core' ? 90 : 60, 1);
+      sp.renderOrder = 8;
+      g.add(sp); count++;
+      zoneMarkers[z.id] = sp;
+    });
+    // Deflector shield shell (transparent fresnel-ish sphere, scaled to hull).
+    var shieldShell = new THREE.Mesh(new THREE.SphereGeometry(145, 32, 22),
+      new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    shieldShell.scale.set(0.85, 0.5, 1.55);
+    shieldShell.position.set(0, 2, -10);
+    shieldShell.renderOrder = 7;
+    g.add(shieldShell); count++;
+    return { group: g, zones: zones, bays: bays, engGlows: engGlows, zoneMarkers: zoneMarkers, shieldShell: shieldShell, mats: { armor: armor, gold: gold, dark: dark }, meshCount: count };
   }
   function buildWormhole(glowTex) {
     var g = new THREE.Group();

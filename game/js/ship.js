@@ -206,7 +206,9 @@ window.RRShip = (function () {
     opts = opts || {};
     var hostile = !!opts.hostile;
     var hullMat = new THREE.MeshStandardMaterial({
-      map: hostile ? RRTex.hullHostile() : RRTex.hull(), roughnessMap: RRTex.hullRough(), metalness: 0.55, roughness: 0.42,
+      map: hostile ? RRTex.hullHostile() : RRTex.hull(), roughnessMap: RRTex.hullRough(),
+      bumpMap: hostile ? null : RRTex.hullBump(), bumpScale: 0.03,
+      metalness: hostile ? 0.55 : 0.72, roughness: hostile ? 0.42 : 0.36,
       color: hostile ? 0xffffff : 0xffffff, emissive: 0x000000
     });
     var darkMat = new THREE.MeshStandardMaterial({ color: hostile ? 0x33222a : 0x232a33, metalness: 0.7, roughness: 0.5, emissive: 0x000000 });
@@ -216,9 +218,13 @@ window.RRShip = (function () {
       transparent: true, opacity: 0.85, emissive: hostile ? 0x3d0d05 : 0x0a2e40
     });
     var redMat = new THREE.MeshStandardMaterial({ color: hostile ? 0xd8341e : 0xc03424, metalness: 0.4, roughness: 0.5, emissive: hostile ? 0x260500 : 0x000000 });
-    // Wings get a dedicated pale material — the hull texture's orange bands
-    // UV-smeared across the extruded wing faces (the "salmon wing" bug).
-    var wingMat = new THREE.MeshStandardMaterial({ color: hostile ? 0x8a6a5e : 0xd6dde3, metalness: 0.5, roughness: 0.45, emissive: 0x000000 });
+    // Wings: dedicated weathered plate texture (R4) — the hull texture's
+    // orange bands UV-smeared across the extruded faces (the "salmon wing"
+    // bug), so wings carry their own seam/scratch map instead.
+    var wingMat = new THREE.MeshStandardMaterial({
+      map: hostile ? null : RRTex.wing(), bumpMap: hostile ? null : RRTex.hullBump(), bumpScale: 0.02,
+      color: hostile ? 0x8a6a5e : 0xe8edf0, metalness: hostile ? 0.5 : 0.66, roughness: hostile ? 0.45 : 0.38, emissive: 0x000000
+    });
 
     var ship = new THREE.Group();
 
@@ -302,12 +308,76 @@ window.RRShip = (function () {
         grp.add(ribMesh);
       }
 
-      // exhaust flame cone (additive, scaled by thrust at runtime)
+      // exhaust flame cone (additive, scaled by thrust at runtime) — R4:
+      // volumetric GLSL plume (2 crossed feathered cones, FBM turbulence,
+      // white-hot core -> cyan mid -> dissolving tail) replaces the solid cone.
       var flame = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.6, 18, 1, true), flameMat);
       flame.rotation.x = Math.PI / 2; // cone tip toward +Z? cone apex +Y -> rotateX(+90): +Y -> +Z... apex goes backward, base at nozzle. Good.
       flame.position.z = 2.35;
       flame.renderOrder = 6;
+      flame.visible = false; // superseded by plume below; kept for setThrust scale compat
       grp.add(flame);
+      var plumeGroup = new THREE.Group();
+      plumeGroup.position.z = 1.62;
+      grp.add(plumeGroup);
+      var plumeMats = [];
+      for (var pli = 0; pli < 2; pli++) {
+        var pgeo = new THREE.CylinderGeometry(0.10, 0.42, 3.4, 14, 6, true); // narrow nozzle -> wide tail
+        pgeo.translate(0, -1.7, 0); // origin at nozzle, extends -Y (top/radiusTop end at origin)
+        pgeo.rotateX(-Math.PI / 2); // -Y -> +Z: exhaust trails BACKWARD from nozzle
+        var pmat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 }, uThrust: { value: 0.4 },
+            uHot: { value: new THREE.Color(hostile ? 0xffd9a8 : 0xeafcff) },
+            uMid: { value: new THREE.Color(hostile ? 0xff7a2a : 0x2fb9ff) },
+            uTail: { value: new THREE.Color(hostile ? 0x8a2a08 : 0x0a4a8a) },
+            uSeed: { value: side * 3.7 + pli * 5.1 }
+          },
+          vertexShader: [
+            'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+            'void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }'
+          ].join('\n'),
+          fragmentShader: [
+            'uniform float uTime; uniform float uThrust; uniform vec3 uHot; uniform vec3 uMid; uniform vec3 uTail; uniform float uSeed;',
+            'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+            RRTex.glslNoise,
+            'void main(){',
+            '  float axial = 1.0 - vUv.y; // cylinder uv.y=1 at the nozzle (top) .. 0 at tail',
+            '  float ang = vUv.x * 6.2831;',
+            '  float turb = fbm(vec3(cos(ang) * 1.6, sin(ang) * 1.6, axial * 3.2 - uTime * 5.5 + uSeed));',
+            '  float turb2 = snoise(vec3(cos(ang) * 3.2, sin(ang) * 3.2, axial * 6.0 - uTime * 9.0 + uSeed * 2.0));',
+            '  vec3 V = normalize(vV); float fres = abs(dot(normalize(vN), V));',
+            '  float radial = pow(fres, 1.6); // soft silhouette dissolve (no hard edge)',
+            '  float longitudinal = smoothstep(0.0, 0.10, axial) * (1.0 - smoothstep(0.45, 1.0, axial));',
+            '  float body = 0.55 + turb * 0.55 + turb2 * 0.30;',
+            '  float a = clamp(body * radial, 0.0, 1.0) * longitudinal * (0.25 + uThrust * 0.85);',
+            '  vec3 col = mix(uHot, uMid, smoothstep(0.0, 0.35, axial));',
+            '  col = mix(col, uTail, smoothstep(0.35, 0.95, axial));',
+            '  col *= (1.6 - axial * 0.9) * (0.55 + uThrust * 1.15);',
+            '  gl_FragColor = vec4(col, a);',
+            '}'
+          ].join('\n'),
+          transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        var pm = new THREE.Mesh(pgeo, pmat);
+        pm.rotation.z = pli * Math.PI / 2; // crossed layers for volume from all angles
+        pm.renderOrder = 6;
+        plumeGroup.add(pm);
+        plumeMats.push(pmat);
+      }
+      // Exhaust spark emitter: fast embers trailing from the nozzle (pooled).
+      var SPN = 60;
+      var spPos = new Float32Array(SPN * 3), spCol = new Float32Array(SPN * 3);
+      var spVel = new Float32Array(SPN * 3), spLife = new Float32Array(SPN), spSeed = new Float32Array(SPN);
+      for (var spi = 0; spi < SPN; spi++) { spPos[spi * 3 + 1] = -9999; spLife[spi] = 0; spSeed[spi] = Math.random(); }
+      var spGeo = new THREE.BufferGeometry();
+      spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage));
+      spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3).setUsage(THREE.DynamicDrawUsage));
+      var spMat = new THREE.PointsMaterial({ size: 0.55, map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true });
+      var sparksPts = new THREE.Points(spGeo, spMat);
+      sparksPts.frustumCulled = false; sparksPts.renderOrder = 7;
+      plumeGroup.add(sparksPts);
+      var sparkState = { pos: spPos, col: spCol, vel: spVel, life: spLife, seed: spSeed, geo: spGeo, mat: spMat, cursor: 0, t: 0 };
 
       // pylon strut connecting nacelle to fuselage
       var strut = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 1.1), darkMat);
@@ -338,26 +408,35 @@ window.RRShip = (function () {
       grp.add(pipe);
 
       ship.add(grp);
-      nacelles.push({ group: grp, halo: halo, flame: flame, disc: disc, disc2: disc2, side: side });
+      nacelles.push({ group: grp, halo: halo, flame: flame, disc: disc, disc2: disc2, side: side, plumeGroup: plumeGroup, plumeMats: plumeMats, sparkState: sparkState });
     });
 
-    // --- Wings: swept, with red tips (like the concept) ---
+    // --- Wings: swept GULL-WING (R4: upward-angled tips), red tips ---
     [-1, 1].forEach(function (side) {
       var pts = [
         [side * 0.55, -1.15], [side * 2.30, 0.30], [side * 2.48, 0.85],
         [side * 1.4, 1.15], [side * 0.55, 0.95]
       ];
       // Ensure CCW in XZ (shape uses x,y where y will map to -Z after rotateX(+90)).
+      var wingPivot = new THREE.Group();
+      wingPivot.position.set(side * 0.55, -0.10, 0.45);
+      wingPivot.rotation.z = side * 0.20; // gull-wing cant: tips rise ~11.5deg
+      ship.add(wingPivot);
       var wing = new THREE.Mesh(wingGeom(pts, 0.16), wingMat);
-      wing.position.set(0, -0.10, 0.45);
-      ship.add(wing);
-      // Red tip cap
+      wing.position.set(-side * 0.55, 0, 0);
+      wingPivot.add(wing);
+      // Wingtip upturn finlet (crisp red-accented tip plate angled up)
+      var finlet = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.9), wingMat);
+      finlet.position.set(side * 1.72, 0.14, 0.25);
+      finlet.rotation.z = side * 0.55;
+      wingPivot.add(finlet);
+      // Red tip cap (moves with the canted wing)
       var tipPts = [
         [side * 2.02, 0.52], [side * 2.30, 0.30], [side * 2.48, 0.85], [side * 1.4, 1.15], [side * 1.95, 1.08]
       ];
       var tip = new THREE.Mesh(wingGeom(tipPts, 0.175), redMat);
-      tip.position.set(0, -0.10, 0.45);
-      ship.add(tip);
+      tip.position.set(-side * 0.55, 0, 0);
+      wingPivot.add(tip);
       // Wingtip light emitter (small cyan dot + halo)
       var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8),
         new THREE.MeshBasicMaterial({ color: side > 0 ? 0xff5a4a : 0x52ff9a }));
@@ -463,12 +542,50 @@ window.RRShip = (function () {
       setThrust: function (thrust, t) {
         // thrust 0..1. Flame flickers with time so the exhaust feels alive.
         var fs = 0.42 + thrust * 0.95;
+        var dtS = Math.min(0.05, Math.max(0, t - (this._lastT || t)));
+        this._lastT = t;
         nacelles.forEach(function (n, i) {
           var fl = 1 + 0.14 * Math.sin(t * 23 + i * 2.4) + 0.07 * Math.sin(t * 41 + i);
           n.flame.scale.set((0.8 + thrust * 0.35) * (2 - fl) * 0.85, (0.8 + thrust * 0.35) * (2 - fl) * 0.85, fs * fl);
           n.halo.material.opacity = 0.16 + thrust * 0.18 + 0.03 * Math.sin(t * 19 + i * 1.7);
           var hs = 0.70 + thrust * 0.30;
           n.halo.scale.set(hs, hs, 1);
+          // R4 volumetric plume: length/brightness follow thrust; FBM scrolls.
+          n.plumeMats.forEach(function (pm) { pm.uniforms.uTime.value = t; pm.uniforms.uThrust.value = thrust; });
+          var plen = 0.55 + thrust * 1.15;
+          n.plumeGroup.scale.set(0.8 + thrust * 0.45, 0.8 + thrust * 0.45, plen * fl);
+          // Spark embers: spawn rate + speed scale with thrust (pooled Points).
+          var ss = n.sparkState;
+          ss.acc = (ss.acc || 0) + dtS * (10 + thrust * 46);
+          var spawnN = Math.min(6, Math.floor(ss.acc));
+          ss.acc -= spawnN;
+          for (var sn = 0; sn < spawnN; sn++) {
+            var si = ss.cursor; ss.cursor = (ss.cursor + 1) % 60;
+            var so = si * 3;
+            var sa2 = Math.random() * Math.PI * 2, sr = Math.random() * 0.14;
+            ss.pos[so] = Math.cos(sa2) * sr; ss.pos[so + 1] = Math.sin(sa2) * sr; ss.pos[so + 2] = 0.3;
+            var spd = (1.6 + thrust * 4.2) * (0.6 + Math.random() * 0.8);
+            ss.vel[so] = Math.cos(sa2) * spd * 0.35; ss.vel[so + 1] = Math.sin(sa2) * spd * 0.35; ss.vel[so + 2] = spd;
+            ss.life[si] = 0.25 + Math.random() * 0.5;
+            var warm = Math.random() > 0.5;
+            ss.col[so] = warm ? 1.0 : 0.55; ss.col[so + 1] = warm ? 0.62 : 0.85; ss.col[so + 2] = warm ? 0.22 : 1.0;
+          }
+          var dragF = Math.max(0, 1 - 0.8 * dtS);
+          for (var sj = 0; sj < 60; sj++) {
+            if (ss.life[sj] <= 0) continue;
+            ss.life[sj] -= dtS;
+            var jo = sj * 3;
+            if (ss.life[sj] <= 0) { ss.pos[jo + 1] = -9999; ss.col[jo] = ss.col[jo + 1] = ss.col[jo + 2] = 0; continue; }
+            ss.vel[jo] *= dragF; ss.vel[jo + 1] *= dragF; ss.vel[jo + 2] *= dragF;
+            ss.pos[jo] += ss.vel[jo] * dtS; ss.pos[jo + 1] += ss.vel[jo + 1] * dtS; ss.pos[jo + 2] += ss.vel[jo + 2] * dtS;
+            var lf = Math.max(0, Math.min(1, ss.life[sj] / 0.6));
+            var bb = lf * (0.4 + thrust * 0.8);
+            // keep hue, scale brightness by life
+            ss.col[jo] *= (0.92 + 0.08 * lf); ss.col[jo + 1] *= (0.92 + 0.08 * lf); ss.col[jo + 2] *= (0.92 + 0.08 * lf);
+            void bb;
+          }
+          ss.geo.attributes.position.needsUpdate = true;
+          ss.geo.attributes.color.needsUpdate = true;
         });
         engLight.intensity = 0.8 + thrust * 1.5;
       }

@@ -5,19 +5,59 @@
 window.RRWorld = (function () {
   'use strict';
 
+  /* R4 Part 2: GLSL FBM nebula sky — deep teal/cyan dust + warm amber/gold
+     clouds radiating from the sun dir (top-left key light), sun corona in-shader.
+     The canvas nebula texture remains the fallback if the shader fails. */
+  var NEBULA_FRAG = [
+    'uniform float uTime;',
+    'uniform vec3 uSunDir;',
+    'varying vec3 vDir;',
+    RRTex.glslNoise,
+    'void main(){',
+    '  vec3 d = normalize(vDir);',
+    '  float n1 = fbm(d * 2.1 + vec3(0.0, 0.0, uTime * 0.004));',
+    '  float n2 = fbm(d * 4.3 - vec3(0.0, uTime * 0.006, 1.7));',
+    '  float n3 = snoise(d * 9.0 + vec3(3.1, 1.2, 0.0));',
+    '  float dust = clamp(0.52 + n1 * 0.85 + n2 * 0.35, 0.0, 1.0);',
+    '  float sunAmt = pow(max(dot(d, uSunDir), 0.0), 2.4);',
+    '  vec3 deep = vec3(0.004, 0.018, 0.036);',
+    '  vec3 teal = vec3(0.02, 0.20, 0.23);',
+    '  vec3 cyan = vec3(0.04, 0.30, 0.34);',
+    '  vec3 amber = vec3(0.42, 0.22, 0.08);',
+    '  vec3 gold = vec3(0.55, 0.38, 0.16);',
+    '  vec3 col = deep + teal * dust * dust * 0.9 + cyan * pow(dust, 3.0) * 0.5;',
+    '  float warm = clamp(sunAmt * 1.5 + n2 * 0.22 * sunAmt + 0.10 * pow(max(d.y, 0.0), 2.0) * sunAmt, 0.0, 1.0);',
+    '  col = mix(col, amber * (0.30 + dust * 0.85), warm * 0.65);',
+    '  col += gold * pow(max(dot(d, uSunDir), 0.0), 18.0) * 0.45;',
+    '  col += vec3(1.0, 0.88, 0.66) * pow(max(dot(d, uSunDir), 0.0), 90.0) * 1.1;',
+    '  col += vec3(0.65, 0.85, 1.0) * smoothstep(0.55, 0.95, n3) * 0.05; // cold pockets',
+    '  col *= 0.92 + 0.08 * n3;',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+  var NEBULA_VERT = 'varying vec3 vDir; void main(){ vDir = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; }';
+
   function makeSky(scene) {
     var tex = RRTex.nebula();
-    var mat = new THREE.MeshBasicMaterial({
-      map: tex, side: THREE.BackSide, depthWrite: false, fog: false
-    });
+    var mat;
+    try {
+      mat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0.42, 0.5, 0.76).normalize() } },
+        vertexShader: NEBULA_VERT, fragmentShader: NEBULA_FRAG,
+        side: THREE.BackSide, depthWrite: false, fog: false
+      });
+    } catch (e) {
+      mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false });
+    }
     var sky = new THREE.Mesh(new THREE.SphereGeometry(9000, 32, 20), mat);
     sky.renderOrder = -10;
+    sky.userData.shaderMat = mat;
     scene.add(sky);
     // Near dust-wisps (Round 3 C2): a nearer, slowly-rotating transparent
     // shell with its own nebula puffs gives parallax depth against the far
     // sky. Same texture family, lower opacity, depthWrite off.
     var nearMat = new THREE.MeshBasicMaterial({
-      map: RRTex.nebulaNear(), transparent: true, opacity: 0.55,
+      map: RRTex.nebulaNear(), transparent: true, opacity: 0.16,
       side: THREE.BackSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
     });
     var nearSky = new THREE.Mesh(new THREE.SphereGeometry(7000, 24, 16), nearMat);
@@ -52,7 +92,8 @@ window.RRWorld = (function () {
     }
     var far = layer(2600, 8200, 1.8, 0xcfe9ff, 0.8);
     var near = layer(900, 7800, 2.6, 0xffffff, 0.9);
-    return [far, near];
+    var warm = layer(420, 8000, 2.2, 0xffd9a0, 0.75); // R4: warm-amber tinted stars
+    return [far, near, warm];
   }
 
   // Distant banded ringed planet scenery (kept from the racer; the cyan

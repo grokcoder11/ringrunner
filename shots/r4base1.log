@@ -1,0 +1,11 @@
+2026-12-12T06:35:13.697Z BOOT {"state":0,"rr":true,"rev":"128"}
+2026-12-12T06:35:14.972Z SHOT 01-title.png
+2026-12-12T06:35:31.233Z RACE ok=true
+2026-12-12T06:35:35.015Z SHOT 02-chase.png
+2026-12-12T06:35:37.066Z SHOT 03-combat.png
+2026-12-12T06:35:41.141Z SHOT 04-combat.png
+2026-12-12T06:35:43.947Z SHOT 05-combat.png
+2026-12-12T06:35:45.696Z SHOT 06-combat.png
+2026-12-12T06:38:07.340Z SHOT 07-end.png
+2026-12-12T06:38:07.344Z RESULT {"prefix":"r4base1","samples":559,"onScreenSamples":265,"pctOnScreen":47.4,"longestNoTargetSec":17.3,"timeToFirstEngagementSec":3.8,"timeToFirstKillSec":null,"archetypesSeen":["fighter"],"activeMaxByType":{"fighter":3},"powerupTypesSeenActive":["shield","missile","rapid","boost","overcharge","aegis","salvo","repair","magnet"],"final":{"state":2,"kills":0,"score":0,"hull":1,"wave":1,"powerupStats":null},"exceptions":0,"consoleErrs":0}
+2026-12-12T06:38:07.344Z exceptions=0 consoleErrs=0

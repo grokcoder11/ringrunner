@@ -1,0 +1,36 @@
+{
+  "prefix": "r4base1",
+  "samples": 559,
+  "onScreenSamples": 265,
+  "pctOnScreen": 47.4,
+  "longestNoTargetSec": 17.3,
+  "timeToFirstEngagementSec": 3.8,
+  "timeToFirstKillSec": null,
+  "archetypesSeen": [
+    "fighter"
+  ],
+  "activeMaxByType": {
+    "fighter": 3
+  },
+  "powerupTypesSeenActive": [
+    "shield",
+    "missile",
+    "rapid",
+    "boost",
+    "overcharge",
+    "aegis",
+    "salvo",
+    "repair",
+    "magnet"
+  ],
+  "final": {
+    "state": 2,
+    "kills": 0,
+    "score": 0,
+    "hull": 1,
+    "wave": 1,
+    "powerupStats": null
+  },
+  "exceptions": 0,
+  "consoleErrs": 0
+}

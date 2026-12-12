@@ -272,22 +272,56 @@
     return tex(c, true);
   }
 
-  /* Fighter hull: light grey paneling, dark intakes, orange accents, decals. */
+  /* Fighter hull (R4 Part 2): 1024 procedural weathering set — etched panel
+     seams, plating variation, micro-scratches, rivet lines. map/bump/rough
+     all generated together in hullSet(); hullTexture() stays as the color leg
+     for back-compat. */
   function hullTexture() {
-    var W = 512, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    var W = 1024, H = 1024, c = cnv(W, H), x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, W, 0);
     g.addColorStop(0, '#8d9399'); g.addColorStop(0.28, '#c3c9cd');
     g.addColorStop(0.5, '#aab1b6'); g.addColorStop(0.72, '#c9ced1'); g.addColorStop(1, '#878e94');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    var i;
-    x.strokeStyle = 'rgba(18,24,32,0.85)'; x.lineWidth = 3;
-    for (i = 1; i < 8; i++) {
-      x.beginPath(); x.moveTo(0, (H / 8) * i); x.lineTo(W, (H / 8) * i); x.stroke();
-      x.beginPath(); x.moveTo((W / 8) * i, 0); x.lineTo((W / 8) * i, H); x.stroke();
+    var i, px, py;
+    // Plating variation: large soft tonal tiles so armor reads as fitted plates.
+    for (i = 0; i < 90; i++) {
+      px = Math.random() * W; py = Math.random() * H;
+      var tw = rnd(70, 220), th = rnd(50, 160);
+      var tone = Math.random() > 0.5 ? '255,255,255' : '38,48,58';
+      x.fillStyle = 'rgba(' + tone + ',' + rnd(0.03, 0.11).toFixed(3) + ')';
+      x.fillRect(px, py, tw, th);
     }
-    x.fillStyle = 'rgba(40,46,54,0.65)';
-    for (i = 0; i < 320; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
-    for (i = 0; i < 60; i++) {
+    // Etched panel seams (double-stroke: dark groove + faint top highlight).
+    x.strokeStyle = 'rgba(14,20,28,0.9)'; x.lineWidth = 3;
+    for (i = 1; i < 16; i++) {
+      x.beginPath(); x.moveTo(0, (H / 16) * i); x.lineTo(W, (H / 16) * i); x.stroke();
+      x.beginPath(); x.moveTo((W / 16) * i, 0); x.lineTo((W / 16) * i, H); x.stroke();
+    }
+    x.strokeStyle = 'rgba(235,242,248,0.20)'; x.lineWidth = 1;
+    for (i = 1; i < 16; i++) {
+      x.beginPath(); x.moveTo(0, (H / 16) * i + 2); x.lineTo(W, (H / 16) * i + 2); x.stroke();
+      x.beginPath(); x.moveTo((W / 16) * i + 2, 0); x.lineTo((W / 16) * i + 2, H); x.stroke();
+    }
+    // Rivet lines along the seams.
+    x.fillStyle = 'rgba(24,30,38,0.85)';
+    for (i = 1; i < 16; i++) {
+      for (var rj = 0; rj < 42; rj++) {
+        var rr = (rj + 0.5) * (W / 42);
+        x.beginPath(); x.arc(rr, (H / 16) * i - 5, 1.6, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc((W / 16) * i - 5, rr, 1.6, 0, Math.PI * 2); x.fill();
+      }
+    }
+    x.fillStyle = 'rgba(40,46,54,0.5)';
+    for (i = 0; i < 1400; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    // Micro-scratches + scuffs (weathering).
+    for (i = 0; i < 260; i++) {
+      px = Math.random() * W; py = Math.random() * H;
+      var sl = rnd(6, 46), sa = Math.random() * Math.PI;
+      x.strokeStyle = Math.random() > 0.45 ? 'rgba(232,240,246,' + rnd(0.10, 0.30).toFixed(2) + ')' : 'rgba(30,34,40,' + rnd(0.12, 0.30).toFixed(2) + ')';
+      x.lineWidth = rnd(0.7, 1.6);
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(sa) * sl, py + Math.sin(sa) * sl); x.stroke();
+    }
+    for (i = 0; i < 90; i++) {
       x.fillStyle = 'rgba(52,48,44,' + rnd(0.05, 0.2).toFixed(2) + ')';
       x.fillRect(Math.random() * W, Math.random() * H, rnd(14, 90), rnd(2, 7));
     }
@@ -351,12 +385,54 @@
   }
 
   function hullRoughTexture() {
-    var W = 256, H = 256, c = cnv(W, H), x = c.getContext('2d');
-    x.fillStyle = '#6a6a6a'; x.fillRect(0, 0, W, H);
-    for (var i = 0; i < 900; i++) { var v = (Math.random() * 120 + 60) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(Math.random() * W, Math.random() * H, rnd(3, 22), rnd(2, 8)); }
-    x.strokeStyle = 'rgba(200,200,200,.8)'; x.lineWidth = 2;
-    for (i = 1; i < 6; i++) { x.beginPath(); x.moveTo(0, H / 6 * i); x.lineTo(W, H / 6 * i); x.stroke(); x.beginPath(); x.moveTo(W / 6 * i, 0); x.lineTo(W / 6 * i, H); x.stroke(); }
+    var W = 1024, H = 1024, c = cnv(W, H), x = c.getContext('2d');
+    x.fillStyle = '#5c5c5c'; x.fillRect(0, 0, W, H); // ~0.36 base roughness (matches material scalar)
+    for (var i = 0; i < 2200; i++) { var v = (Math.random() * 110 + 55) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(Math.random() * W, Math.random() * H, rnd(3, 26), rnd(2, 9)); }
+    // Seams rougher (etched), scratches smoother/polished.
+    x.strokeStyle = 'rgba(210,210,210,.85)'; x.lineWidth = 3;
+    for (i = 1; i < 16; i++) { x.beginPath(); x.moveTo(0, H / 16 * i); x.lineTo(W, H / 16 * i); x.stroke(); x.beginPath(); x.moveTo(W / 16 * i, 0); x.lineTo(W / 16 * i, H); x.stroke(); }
+    x.strokeStyle = 'rgba(70,70,70,.5)'; x.lineWidth = 1.2;
+    for (i = 0; i < 180; i++) { var sx = Math.random() * W, sy = Math.random() * H, sa = Math.random() * Math.PI, sl = rnd(8, 44); x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); x.stroke(); }
     return tex(c, false);
+  }
+  /* Hull bump (R4 Part 2): seams recessed dark, panels mid, rivets raised —
+     paired with the color map's seams so directional light catches edges. */
+  function hullBumpTexture() {
+    var W = 1024, H = 1024, c = cnv(W, H), x = c.getContext('2d');
+    x.fillStyle = '#808080'; x.fillRect(0, 0, W, H);
+    var i;
+    for (i = 0; i < 90; i++) {
+      x.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+      x.fillRect(Math.random() * W, Math.random() * H, rnd(70, 220), rnd(50, 160));
+    }
+    x.strokeStyle = 'rgba(0,0,0,0.95)'; x.lineWidth = 4;
+    for (i = 1; i < 16; i++) { x.beginPath(); x.moveTo(0, H / 16 * i); x.lineTo(W, H / 16 * i); x.stroke(); x.beginPath(); x.moveTo(W / 16 * i, 0); x.lineTo(W / 16 * i, H); x.stroke(); }
+    x.fillStyle = 'rgba(255,255,255,0.85)';
+    for (i = 1; i < 16; i++) {
+      for (var rj = 0; rj < 42; rj++) {
+        var rr = (rj + 0.5) * (W / 42);
+        x.beginPath(); x.arc(rr, H / 16 * i - 5, 1.8, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc(W / 16 * i - 5, rr, 1.8, 0, Math.PI * 2); x.fill();
+      }
+    }
+    for (i = 0; i < 200; i++) { var sx = Math.random() * W, sy = Math.random() * H, sa = Math.random() * Math.PI, sl = rnd(6, 42); x.strokeStyle = 'rgba(40,40,40,0.55)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); x.stroke(); }
+    return tex(c, false);
+  }
+  /* Wing armor (R4 Part 2): light-gray plate texture with seams/scratches so
+     the extruded gull wings carry the same weathering (no more flat slab). */
+  function wingTexture() {
+    var W = 512, H = 512, c = cnv(W, H), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#cfd6db'); g.addColorStop(0.5, '#b7bfc6'); g.addColorStop(1, '#ccd2d8');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var i;
+    for (i = 0; i < 50; i++) { x.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(40,50,60,0.06)'; x.fillRect(Math.random() * W, Math.random() * H, rnd(40, 140), rnd(30, 100)); }
+    x.strokeStyle = 'rgba(18,24,32,0.8)'; x.lineWidth = 2.5;
+    for (i = 1; i < 8; i++) { x.beginPath(); x.moveTo(0, H / 8 * i); x.lineTo(W, H / 8 * i); x.stroke(); x.beginPath(); x.moveTo(W / 8 * i, 0); x.lineTo(W / 8 * i, H); x.stroke(); }
+    x.fillStyle = 'rgba(24,30,38,0.8)';
+    for (i = 0; i < 120; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    for (i = 0; i < 110; i++) { var sx = Math.random() * W, sy = Math.random() * H, sa = Math.random() * Math.PI, sl = rnd(6, 38); x.strokeStyle = 'rgba(236,244,250,' + rnd(0.12, 0.3).toFixed(2) + ')'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); x.stroke(); }
+    return tex(c, true);
   }
   function missileTexture() {
     var W = 256, H = 128, c = cnv(W, H), x = c.getContext('2d');
@@ -418,8 +494,40 @@
     return tex(c, false);
   }
 
+  /* --- R4 Part 2 shared GLSL chunks (sky + thruster shaders) --- */
+  var GLSL_NOISE = [
+    'vec3 mod289(vec3 x){return x - floor(x*(1.0/289.0))*289.0;}',
+    'vec4 mod289(vec4 x){return x - floor(x*(1.0/289.0))*289.0;}',
+    'vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}',
+    'vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472090914*r;}',
+    'float snoise(vec3 v){',
+    '  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);',
+    '  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);',
+    '  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);',
+    '  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;',
+    '  i=mod289(i);',
+    '  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));',
+    '  float n_=0.142857142857;',
+    '  vec4 j=p-49.0*floor(p*(n_*n_));',
+    '  vec4 x_=floor(j*n_); vec4 y_=floor(j-7.0*x_);',
+    '  vec4 x=x_*n_+vec4(0.5,0.0,0.5,0.0)+vec4(0.0,0.5,0.0,0.5); vec4 y=y_*n_+vec4(0.5,0.0,0.5,0.0)+vec4(0.0,0.5,0.0,0.5); vec4 h=1.0-abs(x)-abs(y);',
+    '  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);',
+    '  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));',
+    '  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;',
+    '  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);',
+    '  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));',
+    '  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;',
+    '  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;',
+    '  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));',
+    '}',
+    'float fbm(vec3 p){ float f=0.0; float a=0.5; for(int i=0;i<4;i++){ f+=a*snoise(p); p*=2.03; a*=0.55; } return f; }'
+  ].join('\n');
+
   window.RRTex = {
     glow: glowTexture,
+    glslNoise: GLSL_NOISE,
+    hullBump: hullBumpTexture,
+    wing: wingTexture,
     planet: planetTexture,
     planetRing: planetRingTexture,
     nebula: nebulaTexture,
