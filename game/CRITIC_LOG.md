@@ -573,7 +573,8 @@ ship periodically orbits behind the left panel at 960px widths; headless
 SwiftShader fps is not representative of real GPU play.
 
 
-## ROUND 4 — Visual polish + cruiser depth + FOV hunting + variety (run starting 2026-12-12 11:56 UTC, epoch 1797076584; fresh clock)
+## ROUND 4 — Visual polish + cruiser depth + FOV hunting + variety (run starting 2026-12-12 12:29:51 UTC, epoch 1797078591; fresh clock — supersedes the stale 11:56/35-min header from aborted run 48971241333)
+RE-START CORRECTION: the 11:56 line above belongs to the aborted 24-min run; this run's elapsed clock starts at epoch 1797078591. Target submit window 3h45m-4h15m elapsed; hard deadline 4h30m.
 
 Resume audit (P0): landed commit f750217 audited — vendored bloom, archetype table (interceptor/gunship/lancer/elite), powerupStats hook, cruiser TTK probe exist; CRITIC_LOG R4 entry was missing (this section). Baseline reused from shots/r4base1: pctOnScreen 47.4%, longestNoTarget 17.3s, firstEngage 3.8s, archetypesSeen=[fighter] only, powerupStats null THEN (hook since added). Syntax check all game/js OK. Launching cruiser-probe r4audit detached for boot+phdiag+cruiser gate.
 

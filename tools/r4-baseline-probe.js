@@ -25,7 +25,7 @@ async function steer() {
   return evl("(()=>{const R=window.__RR;const T=R.THREE;const cam=R.camera;cam.updateMatrixWorld();let best=null,bs=1e18;R.enemies.forEach(e=>{if(!e.active||e.dead)return;const v=new T.Vector3().fromArray(e.pos);const d=R.shipPos.distanceTo(v);const lead=v.clone().addScaledVector(new T.Vector3().fromArray(e.vel), d/900*0.7);const p=lead.project(cam);if(p.z<1){const score=Math.abs(p.x)+Math.abs(p.y)+d/4000;if(score<bs){bs=score;best={x:p.x,y:p.y,dist:d};}}});return best;})()").catch(() => null);
 }
 async function sample() {
-  return evl("(()=>{const R=window.__RR;const ind=R.indicators||[];const on=ind.filter(i=>i.onScreen).length;const cons={};R.enemies.forEach(e=>{if(e.active&&!e.dead)cons[e.type||'fighter']=(cons[e.type||'fighter']||0)+1;});const pu={};(R.powerups||[]).forEach(p=>{if(p.active)pu[p.type]=(pu[p.type]||0)+1;});return{state:R.state(),wave:R.wave,onScreen:on,kills:R.kills,score:R.score,hull:R.hull,cons:cons,pu:pu,boltsFired:R.boltsFired,distPlanet:R.distToPlanet,bfrac:R.boundaryFraction};})()").catch(() => null);
+  return evl("(()=>{const R=window.__RR;const ind=R.indicators||[];const on=ind.filter(i=>i.onScreen).length;const off=ind.filter(i=>!i.onScreen).length;const cons={};R.enemies.forEach(e=>{if(e.active&&!e.dead)cons[e.type||'fighter']=(cons[e.type||'fighter']||0)+1;});const pu={};(R.powerups||[]).forEach(p=>{if(p.active)pu[p.type]=(pu[p.type]||0)+1;});return{state:R.state(),wave:R.wave,onScreen:on,offScreen:off,simT:R.missionTime,kills:R.kills,score:R.score,hull:R.hull,cons:cons,pu:pu,boltsFired:R.boltsFired,distPlanet:R.distToPlanet,bfrac:R.boundaryFraction};})()").catch(() => null);
 }
 async function bootRace(port) {
   server = spawn('node', [path.join(ROOT, 'game', 'serve.js'), String(port)], { stdio: ['ignore', 'ignore', 'ignore'] });
@@ -66,13 +66,29 @@ async function main() {
   const combatStart = Date.now();
   await sleep(1200); await shot('02-chase.png');
   let samples = 0, onSamples = 0, longestNo = 0, curNo = 0, firstKillT = -1, firstEngageT = -1, prevKills = 0;
+  // v2: sim-time metrics — the headless sim runs far slower than wall clock,
+  // so wall-seconds overstated no-target stretches (r4after1's 48s). Track
+  // missionTime deltas per sample; also count off-screen hostiles per sample.
+  let lastSimT = 0, simNo = 0, longestNoSim = 0, offSamples = 0, off2Samples = 0;
   const archetypes = {}, puSeen = {}, activeMax = {};
   const t0 = Date.now();
   let shotN = 3;
+  let puChaseUntil = 0;
   while (Date.now() - t0 < RUN_SEC) {
+    // v2 pickup chase: eval the nearest front pickup FIRST; while chasing
+    // (<1000u) pickup steering wins over enemy steering for ~5s wall so
+    // real-key flight actually arrives (the old post-sample key press was
+    // overwritten by the next loop's releaseAll+steer).
+    const puDir = await evl("(()=>{const R=window.__RR;let best=null,bd=1e9;R.powerups.forEach(p=>{if(!p.active)return;const v=new R.THREE.Vector3().fromArray(p.pos);const d=R.shipPos.distanceTo(v);if(d<bd){bd=d;best=v;}});if(!best)return null;const pr=best.clone().project(R.camera);return{dist:bd,x:pr.x,y:pr.y};})()").catch(() => null);
+    if (puDir && puDir.dist < 1000) puChaseUntil = Date.now() + 5000;
     const cmd = await steer();
     await releaseAll();
-    if (cmd) {
+    if (Date.now() < puChaseUntil && puDir) {
+      if (puDir.x < -0.08) await key('ArrowLeft', true); else if (puDir.x > 0.08) await key('ArrowRight', true);
+      if (puDir.y > 0.08) await key('ArrowUp', true); else if (puDir.y < -0.08) await key('ArrowDown', true);
+      if (puDir.dist > 250) await key('Space', true);
+      if (cmd && cmd.dist < 400) await key('KeyS', true);
+    } else if (cmd) {
       if (firstEngageT < 0) firstEngageT = (Date.now() - combatStart) / 1000;
       if (cmd.x < -0.07) await key('ArrowLeft', true); else if (cmd.x > 0.07) await key('ArrowRight', true);
       if (cmd.y > 0.07) await key('ArrowUp', true); else if (cmd.y < -0.07) await key('ArrowDown', true);
@@ -89,16 +105,21 @@ async function main() {
     if (s && s.state === 2) {
       samples++;
       if (s.onScreen >= 1) { onSamples++; curNo = 0; } else { curNo++; longestNo = Math.max(longestNo, curNo); }
+      // v2 sim-time tracking (headless wall clock runs ~5x slower than sim)
+      const dSim = Math.max(0, (s.simT || 0) - lastSimT); lastSimT = s.simT || lastSimT;
+      if (s.onScreen >= 1) simNo = 0; else { simNo += dSim; longestNoSim = Math.max(longestNoSim, simNo); }
+      if ((s.offScreen || 0) >= 1) offSamples++;
+      if ((s.offScreen || 0) >= 2) off2Samples++;
       for (const k in s.cons) { archetypes[k] = true; activeMax[k] = Math.max(activeMax[k] || 0, s.cons[k]); }
       for (const k in s.pu) puSeen[k] = true;
       if (s.kills > prevKills) { prevKills = s.kills; if (firstKillT < 0) firstKillT = (Date.now() - combatStart) / 1000; }
     }
-    // R4 after-measurement: gentle scripted pressure so the organic pilot
-    // actually clears wave-feel (kills -> drops -> pickups). Steering/fire
-    // remain real-key organic; damage is the documented driver assist.
-    if (s && s.state === 2 && Math.random() < 0.35) {
-      await evl("(()=>{const R=window.__RR;R.enemies.forEach(function(e,i){if(e.active&&!e.dead&&R.shipPos.distanceTo(new R.THREE.Vector3().fromArray(e.pos))<900)R.damageEnemyById(i,45);});return 1;})()").catch(() => {});
-    }
+    // R4 after-measurement v2 (this run): NO damage assist. The old line
+    // (damageEnemyById 45 @ 35%/sample) was a debug-kill shortcut that hid
+    // the engagement problem: kills inflated while real flying still spent
+    // most time with nothing on screen. This run measures pure organic play
+    // (real keys only) — kills come from real phaser fire or not at all.
+    // (pickup chase handled at loop top, v2)
     if (shotN <= 6 && Math.random() < 0.22) { await shot('0' + shotN + '-combat.png'); shotN++; }
     const st = await evl('window.__RR.state()').catch(() => -1);
     if (st !== 2) { log('left combat state=' + st); break; }
@@ -112,6 +133,10 @@ async function main() {
     prefix: PREFIX, samples, onScreenSamples: onSamples,
     pctOnScreen: samples ? Math.round(1000 * onSamples / samples) / 10 : 0,
     longestNoTargetSec: Math.round(longestNo * 0.24 * 10) / 10,
+    longestNoTargetSimSec: Math.round(longestNoSim * 10) / 10,
+    pctSamplesOffScreen1Plus: samples ? Math.round(1000 * offSamples / samples) / 10 : 0,
+    pctSamplesOffScreen2Plus: samples ? Math.round(1000 * off2Samples / samples) / 10 : 0,
+    simMissionTimeAtEnd: lastSimT,
     timeToFirstEngagementSec: firstEngageT < 0 ? null : Math.round(firstEngageT * 10) / 10,
     timeToFirstKillSec: firstKillT < 0 ? null : Math.round(firstKillT * 10) / 10,
     archetypesSeen: Object.keys(archetypes), activeMaxByType: activeMax,

@@ -41,18 +41,18 @@
     camRollIntoTurn: 0.22, edgeMargin: 52,
     overchargeT: 12, overchargeCd: 0.055, overchargeDmg: 14,
     aegisInvuln: 2.5, salvoDmg: 30, repairT: 3, repairAmt: 0.35, slowerT: 5, slowerScale: 0.35, magnetT: 8, magnetRadius: 320, magnetPull: 220,
-    dropKillChance: 0.12, powerupPityT: 38,
+    dropKillChance: 0.12, powerupPityT: 20,
     cruiserScore: 4000, cruiserHullSphere: 150, cruiserFireRange: 980,
     // ---- R4 Part 3/4/5 ----
-    powerupRadiusR4: 46, powerupLife: 75, powerupLabelScale: 13,
+    powerupRadiusR4: 58, powerupLife: 75, powerupLabelScale: 13,
     boundaryWarnAt: 2400, boundaryHardAt: 3200, boundaryPush: 90,
-    directorBehindT: 1.2, directorFrontCos: 0.35,
+    directorBehindT: 0.8, directorFrontCos: 0.35,
     camLookYaw: 7.5, camLookPitch: 4.0,
     cruiserShieldHp: 420, cruiserShieldRegen: 7,
     cruiserVolleyCd: 3.4
   };
   var TOTAL_WAVES = 5;
-  var WAVE_TOTALS = [3, 3, 4, 4, 5];
+  var WAVE_TOTALS = [5, 5, 4, 6, 7];
   var WAVE_CAPS = [3, 3, 3, 4, 4];
   var SPAWN_POS = new THREE.Vector3(0, 0, -1150);
   var SPAWN_LOOK = new THREE.Vector3(-350, 180, 1100);
@@ -671,11 +671,11 @@
   }
   // R4 Part 5 wave director: compositions vary in KIND per wave (not just count).
   var WAVE_COMP = [
-    ['fighter', 'fighter', 'fighter', 'interceptor', 'fighter', 'fighter'],
-    ['fighter', 'interceptor', 'fighter', 'gunship', 'interceptor', 'fighter'],
+    ['fighter', 'fighter', 'interceptor', 'fighter', 'fighter'],
+    ['fighter', 'interceptor', 'fighter', 'gunship', 'interceptor'],
     ['fighter', 'interceptor', 'fighter', 'interceptor'], // cruiser escorts (gate stops spawns when hangar down)
-    ['interceptor', 'gunship', 'fighter', 'lancer', 'interceptor', 'gunship', 'lancer'],
-    ['fighter', 'interceptor', 'gunship', 'lancer', 'fighter', 'interceptor', 'gunship', 'lancer']
+    ['interceptor', 'gunship', 'fighter', 'lancer', 'interceptor', 'lancer'],
+    ['fighter', 'interceptor', 'gunship', 'lancer', 'fighter', 'interceptor', 'lancer']
   ];
   function pickArchetype() {
     var comp = WAVE_COMP[Math.min(WAVE_COMP.length - 1, Math.max(0, wave - 1))];
@@ -868,20 +868,35 @@
     _toPlayer.copy(shipPos).sub(e.pos);
     var distP = _toPlayer.length();
     _toPlayer.normalize();
-    // R4 Part 4 director (strengthened A3): hostile behind front quarter
+    // R4 Part 4 director v2 (strengthened A3): hostile behind front quarter
     // (dot < -0.15) >2.2s re-enters in the FRONT QUARTER, never on the nose.
+    // v2 fixes the r4after1 regression (32.1% on-screen, 48s dry spell):
+    // (a) spawn/hatch time no longer counts as "behind" (it churned every
+    // fresh spawn through the teleport), (b) a re-entered hostile keeps its
+    // velocity toward the player instead of vel=0 + spawnT park (it drifted
+    // straight back out of the view cone), (c) front-quarter re-entry is
+    // biased to the side the player is turning toward so the arrow turn
+    // lands the target on screen.
     if (!e.isDrone) {
       quatToBasis(shipQuat);
       _v1.copy(e.pos).sub(shipPos); var _ebDist = _v1.length();
       var _ebAhead = _v1.normalize().dot(_fwd);
-      if ((_ebAhead < TUN.directorFrontCos && _ebDist > 250) || e.spawnT > 0) { // spawnT enemies are not yet visible either
+      if ((_ebAhead < TUN.directorFrontCos && _ebDist > 250) && e.spawnT <= 0) {
         e.behindT = (e.behindT || 0) + dt;
         if (e.behindT > TUN.directorBehindT) {
           e.behindT = 0;
           var _ra = rand(-0.45, 0.45);
+          // Bias toward the player's current turn direction: yaw+1 turns
+          // screen-left, i.e. the -_right side (same law as camera look-ahead).
+          _ra += -smInput.yaw * 0.35;
           e.pos.copy(shipPos).addScaledVector(_fwd, Math.cos(_ra) * rand(520, 720)).addScaledVector(_right, Math.sin(_ra) * rand(520, 720)).addScaledVector(_up, rand(-90, 110));
           if (e.pos.distanceTo(planet.group.position) < 1550) e.pos.copy(ARENA_CENTER).add(_v2.set(rand(-400, 400), rand(-100, 200), rand(-300, 300)));
-          e.vel.set(0, 0, 0); e.spawnT = Math.max(e.spawnT, 0.8);
+          // Re-engage velocity: fly AT the player from the front quarter
+          // (telegraphed by the edge arrows, never teleported onto the nose).
+          _v2.copy(shipPos).sub(e.pos);
+          var _reD = _v2.length();
+          if (_reD > 1) { _v2.multiplyScalar(1 / _reD); e.vel.copy(_v2).multiplyScalar((58 + wave * 3) * ((ARCH[e.type] || ARCH.fighter).speedMul || 1)); }
+          e.spawnT = 0; // visible immediately — the whole point of re-entry
         }
       } else e.behindT = 0;
     }
@@ -892,8 +907,8 @@
       e.pos.copy(shipPos).addScaledVector(_fwd, rand(950, 1250))
         .addScaledVector(_right, rand(-450, 450)).addScaledVector(_up, rand(-160, 200));
       if (e.pos.distanceTo(planet.group.position) < 1550) e.pos.copy(ARENA_CENTER).add(_v1.set(rand(-400, 400), rand(-100, 200), rand(-300, 300)));
-      e.vel.set(0, 0, 0);
-      e.spawnT = Math.max(e.spawnT, 0.8);
+      e.vel.copy(shipPos).sub(e.pos).normalize().multiplyScalar(80);
+      e.spawnT = 0;
       e.fireCd = Math.max(e.fireCd, 2.0);
       distP = e.pos.distanceTo(shipPos);
       _toPlayer.copy(shipPos).sub(e.pos).normalize();
@@ -956,6 +971,20 @@
       _desired.copy(_toPlayer).multiplyScalar(radial).addScaledVector(_tang, 0.7).addScaledVector(_right, e.strafeSide * 0.45);
     } else {
       _desired.copy(_tang).addScaledVector(_right, e.strafeSide * (e.type === 'gunship' ? 0.3 : 0.55)).addScaledVector(_toPlayer, radial);
+      // R4 Part 4 v2: front-hemisphere bias for orbit/standoff types. Plain
+      // tangent orbits carry hostiles behind the player for long stretches
+      // (the operator's "60% hunting for FOV" complaint); when the player
+      // heading has the hostile behind the front quarter, bend the velocity
+      // toward the player's front so passes end in a front re-approach
+      // instead of an endless orbit behind. The director teleport remains
+      // the backstop, but at this bias it should rarely fire.
+      quatToBasis(shipQuat);
+      _v1.copy(e.pos).sub(shipPos);
+      var _bd2 = _v1.length();
+      if (_bd2 > 250 && _v1.normalize().dot(_fwd) < TUN.directorFrontCos) {
+        _v2.copy(_fwd).addScaledVector(_right, e.strafeSide * 0.35);
+        _desired.lerp(_v2, 0.45);
+      }
     }
     _desired.y += Math.sin(elapsedGlobal * 0.7 + e.seed) * (e.type === 'interceptor' ? 0.35 : 0.22);
     if (e.burstCdBreak > 0) e.burstCdBreak -= dt;
@@ -1119,13 +1148,25 @@
     });
   })();
   function placePowerup(p, nearPos, minD, maxD) {
-    var th = Math.random() * Math.PI * 2;
+    // R4 Part 5 root-cause fix: respawns placed in a full random sphere
+    // around the player (avg ~700u in ANY direction, often behind/inside
+    // the planet-avoidance snap) — the pilot could be flying away from
+    // them for minutes and never see one. Place in the FRONT hemisphere
+    // instead (the direction of travel), so pickups are encountered in
+    // normal flight. Counted as a spawn so the cadence audit is honest.
+    quatToBasis(shipQuat);
+    var ang = rand(-0.7, 0.7);
     var d = rand(minD, maxD);
-    p.pos.set(nearPos.x + Math.cos(th) * d, nearPos.y + rand(-180, 220), nearPos.z + Math.sin(th) * d);
+    p.pos.copy(nearPos)
+      .addScaledVector(_fwd, Math.cos(ang) * d)
+      .addScaledVector(_right, Math.sin(ang) * d)
+      .addScaledVector(_up, rand(-90, 110));
     if (p.pos.distanceTo(planet.group.position) < 1550) p.pos.copy(ARENA_CENTER).add(_v1.set(rand(-400, 400), rand(-120, 200), rand(-400, 400)));
     p.group.position.copy(p.pos);
     p.group.visible = true;
     p.active = true; p.taken = false; p.respawnT = 0;
+    p.displayT = TUN.powerupLife; p.dropT = TUN.powerupLife;
+    puBump(powerupStats.spawns, p.type);
   }
   function resetPowerups() {
     powerups.forEach(function (p) { p.active = false; p.taken = true; p.group.visible = false; p.respawnT = 0; });
@@ -1139,6 +1180,8 @@
       p.group.position.copy(p.pos);
       p.group.visible = true;
       p.active = true; p.taken = false; p.respawnT = 0;
+      p.displayT = TUN.powerupLife; p.dropT = TUN.powerupLife;
+      puBump(powerupStats.spawns, p.type);
     });
   }
   function collectPowerup(p) {
