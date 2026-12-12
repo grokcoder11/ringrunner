@@ -1,0 +1,57 @@
+{
+  "prefix": "r4after1",
+  "samples": 483,
+  "onScreenSamples": 155,
+  "pctOnScreen": 32.1,
+  "longestNoTargetSec": 48,
+  "timeToFirstEngagementSec": 6.4,
+  "timeToFirstKillSec": 7.5,
+  "archetypesSeen": [
+    "fighter",
+    "interceptor"
+  ],
+  "activeMaxByType": {
+    "fighter": 3,
+    "interceptor": 1
+  },
+  "powerupTypesSeenActive": [
+    "shield",
+    "missile",
+    "rapid",
+    "boost",
+    "overcharge",
+    "aegis",
+    "salvo",
+    "repair",
+    "magnet"
+  ],
+  "final": {
+    "state": 2,
+    "kills": 11,
+    "score": 18250,
+    "hull": 1,
+    "wave": 3,
+    "powerupStats": {
+      "spawns": {},
+      "pickups": {},
+      "despawns": {},
+      "activeAtEnd": [
+        "shield",
+        "shield",
+        "missile",
+        "missile",
+        "rapid",
+        "rapid",
+        "boost",
+        "boost",
+        "overcharge",
+        "aegis",
+        "salvo",
+        "repair",
+        "magnet"
+      ]
+    }
+  },
+  "exceptions": 0,
+  "consoleErrs": 0
+}

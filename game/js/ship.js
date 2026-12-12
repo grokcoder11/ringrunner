@@ -323,6 +323,9 @@ window.RRShip = (function () {
       var plumeMats = [];
       for (var pli = 0; pli < 2; pli++) {
         var pgeo = new THREE.CylinderGeometry(0.10, 0.42, 3.4, 14, 6, true); // narrow nozzle -> wide tail
+        // R4 audit: the plume cylinder was a 14-segment fan whose open seam is
+        // visible as a straight seam stripe. Wind the UVs (spiral) so the
+        // FBM breakup follows the flow and the seam dissolves into turbulence.
         pgeo.translate(0, -1.7, 0); // origin at nozzle, extends -Y (top/radiusTop end at origin)
         pgeo.rotateX(-Math.PI / 2); // -Y -> +Z: exhaust trails BACKWARD from nozzle
         var pmat = new THREE.ShaderMaterial({
@@ -344,16 +347,17 @@ window.RRShip = (function () {
             'void main(){',
             '  float axial = 1.0 - vUv.y; // cylinder uv.y=1 at the nozzle (top) .. 0 at tail',
             '  float ang = vUv.x * 6.2831;',
-            '  float turb = fbm(vec3(cos(ang) * 1.6, sin(ang) * 1.6, axial * 3.2 - uTime * 5.5 + uSeed));',
-            '  float turb2 = snoise(vec3(cos(ang) * 3.2, sin(ang) * 3.2, axial * 6.0 - uTime * 9.0 + uSeed * 2.0));',
+            '  float wt = ang + axial * 9.0 - uTime * 6.0; // wound: spiral breakup, seam-proof',
+            '  float turb = fbm(vec3(cos(wt) * 1.6, sin(wt) * 1.6, axial * 3.2 - uTime * 5.5 + uSeed));',
+            '  float turb2 = snoise(vec3(cos(wt * 2.0) * 3.2, sin(wt * 2.0) * 3.2, axial * 6.0 - uTime * 9.0 + uSeed * 2.0));',
             '  vec3 V = normalize(vV); float fres = abs(dot(normalize(vN), V));',
             '  float radial = pow(fres, 1.6); // soft silhouette dissolve (no hard edge)',
             '  float longitudinal = smoothstep(0.0, 0.10, axial) * (1.0 - smoothstep(0.45, 1.0, axial));',
             '  float body = 0.55 + turb * 0.55 + turb2 * 0.30;',
             '  float a = clamp(body * radial, 0.0, 1.0) * longitudinal * (0.25 + uThrust * 0.85);',
-            '  vec3 col = mix(uHot, uMid, smoothstep(0.0, 0.35, axial));',
+            '  vec3 col = mix(uHot, uMid, smoothstep(0.0, 0.30, axial));',
             '  col = mix(col, uTail, smoothstep(0.35, 0.95, axial));',
-            '  col *= (1.6 - axial * 0.9) * (0.55 + uThrust * 1.15);',
+            '  col *= (1.35 - axial * 0.75) * (0.55 + uThrust * 1.15);',
             '  gl_FragColor = vec4(col, a);',
             '}'
           ].join('\n'),
@@ -373,7 +377,7 @@ window.RRShip = (function () {
       var spGeo = new THREE.BufferGeometry();
       spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage));
       spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3).setUsage(THREE.DynamicDrawUsage));
-      var spMat = new THREE.PointsMaterial({ size: 0.55, map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true });
+      var spMat = new THREE.PointsMaterial({ size: 0.38, map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true });
       var sparksPts = new THREE.Points(spGeo, spMat);
       sparksPts.frustumCulled = false; sparksPts.renderOrder = 7;
       plumeGroup.add(sparksPts);
@@ -552,7 +556,7 @@ window.RRShip = (function () {
           n.halo.scale.set(hs, hs, 1);
           // R4 volumetric plume: length/brightness follow thrust; FBM scrolls.
           n.plumeMats.forEach(function (pm) { pm.uniforms.uTime.value = t; pm.uniforms.uThrust.value = thrust; });
-          var plen = 0.55 + thrust * 1.15;
+          var plen = 0.45 + thrust * 1.55;
           n.plumeGroup.scale.set(0.8 + thrust * 0.45, 0.8 + thrust * 0.45, plen * fl);
           // Spark embers: spawn rate + speed scale with thrust (pooled Points).
           var ss = n.sparkState;
@@ -566,8 +570,8 @@ window.RRShip = (function () {
             ss.pos[so] = Math.cos(sa2) * sr; ss.pos[so + 1] = Math.sin(sa2) * sr; ss.pos[so + 2] = 0.3;
             var spd = (1.6 + thrust * 4.2) * (0.6 + Math.random() * 0.8);
             ss.vel[so] = Math.cos(sa2) * spd * 0.35; ss.vel[so + 1] = Math.sin(sa2) * spd * 0.35; ss.vel[so + 2] = spd;
-            ss.life[si] = 0.25 + Math.random() * 0.5;
-            var warm = Math.random() > 0.5;
+            ss.life[si] = 0.18 + Math.random() * 0.35;
+            var warm = Math.random() > 0.62;
             ss.col[so] = warm ? 1.0 : 0.55; ss.col[so + 1] = warm ? 0.62 : 0.85; ss.col[so + 2] = warm ? 0.22 : 1.0;
           }
           var dragF = Math.max(0, 1 - 0.8 * dtS);

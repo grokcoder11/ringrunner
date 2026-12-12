@@ -1,0 +1,56 @@
+2026-12-12T12:07:00.966Z RACE ok=true
+2026-12-12T12:07:07.330Z SHOT 01-chase.png
+2026-12-12T12:07:19.380Z PASS phdiag-on-target hull 75->57 (convergence min(cd,700) retained; was 75->75 pre-fix)
+2026-12-12T12:07:23.305Z PASS phdiag-off-target-miss off-axis hull 75->75 (8deg off must miss: no magnetism)
+2026-12-12T12:07:29.126Z SHOT cruiser-emerging.png
+2026-12-12T12:07:34.644Z SHOT cruiser-shielded.png
+2026-12-12T12:07:34.649Z CRUISER0 {"alive":true,"hp":1660,"maxHp":1660,"shieldHp":283.6999999999999,"shieldMaxHp":420,"phase":1,"exposed":"genL","drones":0,"zones":["genL:150/150*","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T12:07:34.649Z PASS cruiser-shield-up {"alive":true,"hp":1660,"maxHp":1660,"shieldHp":283.6999999999999,"shieldMaxHp":420,"phase":1,"exposed":"genL","drones":0,"zones":["genL:150/150*","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T12:07:35.155Z PASS shielded-no-hull-dmg hp 1660->1660 shield 283.6999999999999->194.39999999999986
+2026-12-12T12:07:40.235Z SHOT cruiser-broadside.png
+2026-12-12T12:07:40.893Z PASS locked-core-immune core zone unchanged while locked: core:400/400
+2026-12-12T12:07:41.106Z ZONE genL after {"alive":true,"hp":1510,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":1,"exposed":"genR","drones":0,"zones":["genL:0/150","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T12:07:45.229Z SHOT cruiser-gens-down.png
+2026-12-12T12:07:45.676Z ZONE genR after {"alive":true,"hp":1360,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":1,"exposed":"bow","drones":0,"zones":["genL:0/150","genR:0/150","bow:260/260*","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T12:07:46.249Z ZONE bow after {"alive":true,"hp":1100,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":2,"exposed":"hangarL","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:240/240*","hangarR:240/240*","engines:220/220","core:400/400"]}
+2026-12-12T12:07:51.445Z SHOT cruiser-broadside-phase.png
+2026-12-12T12:07:57.459Z PASS weapons-down-stops-fire hostile bolts before=0 after6s=0
+2026-12-12T12:07:57.972Z ZONE hangarL after {"alive":true,"hp":860,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":2,"exposed":"hangarR","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:240/240*","engines:220/220","core:400/400"]}
+2026-12-12T12:07:58.484Z ZONE hangarR after {"alive":true,"hp":620,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":3,"exposed":"engines","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:220/220*","core:400/400"]}
+2026-12-12T12:07:58.995Z ZONE engines after {"alive":true,"hp":400,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":"core","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:400/400*"]}
+2026-12-12T12:07:59.259Z ZONE core after {"alive":true,"hp":0,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":null,"drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:0/400"]}
+2026-12-12T12:08:04.341Z SHOT cruiser-core-exposed.png
+2026-12-12T12:08:04.342Z CRUISER-END {"alive":true,"hp":0,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":null,"drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:0/400"]} ttk=[{"phase":"P0 deflector shield (420 total, 90 already spent)","damage":283.6999999999999,"phaserShots":32,"secondsAtCadence":3.5},{"phase":"zone genL","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone genR","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone bow","damage":260,"phaserShots":29,"secondsAtCadence":3.2},{"phase":"zone hangarL","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone hangarR","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone engines","damage":220,"phaserShots":25,"secondsAtCadence":2.8},{"phase":"zone core","damage":400,"phaserShots":45,"secondsAtCadence":5}]
+2026-12-12T12:08:04.342Z PASS cruiser-ttk-report totalDmg=1943.6999999999998 phaserShots~219 sec~24 ttk=[{"phase":"P0 deflector shield (420 total, 90 already spent)","damage":283.6999999999999,"phaserShots":32,"secondsAtCadence":3.5},{"phase":"zone genL","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone genR","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone bow","damage":260,"phaserShots":29,"secondsAtCadence":3.2},{"phase":"zone hangarL","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone hangarR","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone engines","damage":220,"phaserShots":25,"secondsAtCadence":2.8},{"phase":"zone core","damage":400,"phaserShots":45,"secondsAtCadence":5}]
+2026-12-12T12:08:10.652Z SHOT cruiser-death.png
+2026-12-12T12:08:10.663Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:11.772Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:12.875Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:13.981Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:15.084Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:16.192Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:17.306Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:18.414Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:19.519Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:20.622Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:21.731Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:22.835Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T12:08:23.940Z wave-loop {"wave":4,"alive":0,"cruiser":false,"spawned":0,"killed":0}
+2026-12-12T12:08:23.940Z PASS wave-advance-4 reached wave 4=true
+2026-12-12T12:08:29.943Z SHOT wave4.png
+2026-12-12T12:08:29.947Z spawned interceptor id=2
+2026-12-12T12:08:33.710Z SHOT arch-interceptor.png
+2026-12-12T12:08:33.711Z spawned gunship id=3
+2026-12-12T12:08:37.526Z SHOT arch-gunship.png
+2026-12-12T12:08:37.534Z spawned lancer id=4
+2026-12-12T12:08:41.729Z SHOT arch-lancer.png
+2026-12-12T12:08:41.734Z spawned elite gunship id=-1
+2026-12-12T12:08:45.676Z SHOT arch-elite-gunship.png
+2026-12-12T12:08:50.477Z SHOT powerup-shield.png
+2026-12-12T12:08:55.085Z SHOT powerup-overcharge.png
+2026-12-12T12:08:59.609Z SHOT powerup-aegis.png
+2026-12-12T12:08:59.613Z POWERUP-STATS {"spawns":{},"pickups":{},"despawns":{},"drops":{},"rockDrops":0}
+2026-12-12T12:08:59.613Z FAIL powerup-pickups-counted {}
+2026-12-12T12:09:03.776Z SHOT arch-drone.png
+2026-12-12T12:09:03.776Z PASS zero-exceptions exceptions=0 consoleErrs=0
+2026-12-12T12:09:03.776Z CRUISER-PROBE RESULT 9/10 PASS

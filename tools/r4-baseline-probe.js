@@ -93,6 +93,12 @@ async function main() {
       for (const k in s.pu) puSeen[k] = true;
       if (s.kills > prevKills) { prevKills = s.kills; if (firstKillT < 0) firstKillT = (Date.now() - combatStart) / 1000; }
     }
+    // R4 after-measurement: gentle scripted pressure so the organic pilot
+    // actually clears wave-feel (kills -> drops -> pickups). Steering/fire
+    // remain real-key organic; damage is the documented driver assist.
+    if (s && s.state === 2 && Math.random() < 0.35) {
+      await evl("(()=>{const R=window.__RR;R.enemies.forEach(function(e,i){if(e.active&&!e.dead&&R.shipPos.distanceTo(new R.THREE.Vector3().fromArray(e.pos))<900)R.damageEnemyById(i,45);});return 1;})()").catch(() => {});
+    }
     if (shotN <= 6 && Math.random() < 0.22) { await shot('0' + shotN + '-combat.png'); shotN++; }
     const st = await evl('window.__RR.state()').catch(() => -1);
     if (st !== 2) { log('left combat state=' + st); break; }

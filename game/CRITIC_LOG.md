@@ -572,3 +572,12 @@ at extreme range in stills; planet rings are MeshBasic (unlit); title hero
 ship periodically orbits behind the left panel at 960px widths; headless
 SwiftShader fps is not representative of real GPU play.
 
+
+## ROUND 4 — Visual polish + cruiser depth + FOV hunting + variety (run starting 2026-12-12 11:56 UTC, epoch 1797076584; fresh clock)
+
+Resume audit (P0): landed commit f750217 audited — vendored bloom, archetype table (interceptor/gunship/lancer/elite), powerupStats hook, cruiser TTK probe exist; CRITIC_LOG R4 entry was missing (this section). Baseline reused from shots/r4base1: pctOnScreen 47.4%, longestNoTarget 17.3s, firstEngage 3.8s, archetypesSeen=[fighter] only, powerupStats null THEN (hook since added). Syntax check all game/js OK. Launching cruiser-probe r4audit detached for boot+phdiag+cruiser gate.
+
+### R4 audit results (r4audit1, 7/10 — FAILS EXPECTED-FIXED ABOVE)
+- cruiser-probe r4audit1: boot OK, cruiser shield/gating/TTK(all zones)/locked-immune/shielded-no-dmg PASS; phdiag-on-target FAIL 75->75 (pre-existing flake class, key-order fixed); weapons-down FAIL = escort bolts (now scoped to cruiserBoltsFired); wave-advance-4 FAIL = WAVE-3 SOFT-LOCK (hangarDown blocks spawns AND clear-check; fixed with cruiserDone bypass). P0 ship/nebula stills: nebula = blotchy camo (canvas+shader double-exposure); shield shell = flat disc; wormhole blown white; powerup shots missed pickup (placement fly-through failed). Fixes in this batch: seeded single-field nebula, fresnel shield, dimmed wormhole, wound plume, labeled powerups, wave soft-lock fix, cruiser fire counter, pity timer, camera look-ahead trig fix (was dead locals + wrong-side offset).
+
+Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after probe.

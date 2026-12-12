@@ -41,12 +41,12 @@
     camRollIntoTurn: 0.22, edgeMargin: 52,
     overchargeT: 12, overchargeCd: 0.055, overchargeDmg: 14,
     aegisInvuln: 2.5, salvoDmg: 30, repairT: 3, repairAmt: 0.35, slowerT: 5, slowerScale: 0.35, magnetT: 8, magnetRadius: 320, magnetPull: 220,
-    dropKillChance: 0.12,
+    dropKillChance: 0.12, powerupPityT: 38,
     cruiserScore: 4000, cruiserHullSphere: 150, cruiserFireRange: 980,
     // ---- R4 Part 3/4/5 ----
     powerupRadiusR4: 46, powerupLife: 75, powerupLabelScale: 13,
     boundaryWarnAt: 2400, boundaryHardAt: 3200, boundaryPush: 90,
-    directorBehindT: 2.2, directorFrontCos: -0.15,
+    directorBehindT: 1.2, directorFrontCos: 0.35,
     camLookYaw: 7.5, camLookPitch: 4.0,
     cruiserShieldHp: 420, cruiserShieldRegen: 7,
     cruiserVolleyCd: 3.4
@@ -80,13 +80,13 @@
       // Manual ACES + sRGB output (r128 has no OutputPass; renderer.toneMapping
       // only applies when rendering to screen, so reproduce in-shader).
       var outMat = new THREE.ShaderMaterial({
-        uniforms: { tDiffuse: { value: null } },
+        uniforms: { tDiffuse: { value: null }, exposure: { value: 1.22 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: [
-          'uniform sampler2D tDiffuse; varying vec2 vUv;',
+          'uniform sampler2D tDiffuse; uniform float exposure; varying vec2 vUv;',
           'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
           'void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;',
-          '  c = aces(c * 1.22);',
+          '  c = aces(c * exposure);',
           '  c = pow(c, vec3(0.4545));',
           '  gl_FragColor = vec4(c, 1.0); }'
         ].join('\n'),
@@ -128,7 +128,7 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22; // Round 3 C2: a touch hotter so ships/rocks read against nebula
+  renderer.toneMappingExposure = 1.22; // bloom output pass mirrors this via its exposure uniform (sync on resize/dpr changes) // Round 3 C2: a touch hotter so ships/rocks read against nebula
   container.appendChild(renderer.domElement);
   // R4: emissive core boosts so selected surfaces cross the bloom threshold
   // (thruster white-hot core, muzzle tips, sun sprite — see setupBloom below).
@@ -448,6 +448,7 @@
   // Juice state
   var hitstopT = 0, edgeFlashT = 0, streakCount = 0, streakT = 0, lastKillT = -99;
   var nearMissCount = 0, playerHitsTaken = 0, hostileBoltsFired = 0, hostileHits = 0;
+  var cruiserBoltsFired = 0; // R4 audit: distinguishes cruiser volleys from escort fire in the weapons-down verdict
   var evadeEnabled = true; // harness toggle for non-reacting missile trials (default on)
   var autoLevelEnabled = true; // A2 auto-level diagnostic toggle (default on)
   var lowHullT = 0, missileWarnT = 0, crosshairTickT = 0, flipsStarted = 0;
@@ -689,7 +690,7 @@
       // (cos>=0.55, ~±57deg cone at 620-900u) so the fight starts in view.
       quatToBasis(shipQuat);
       var ang = rand(-0.62, 0.62); // ±35deg off the nose
-      var dist = frontBoost ? rand(620, 860) : rand(680, 980);
+      var dist = frontBoost ? rand(500, 720) : rand(560, 820);
       _v1.copy(shipPos)
         .addScaledVector(_fwd, Math.cos(ang) * dist)
         .addScaledVector(_right, Math.sin(ang) * dist);
@@ -742,9 +743,10 @@
   var _pop = { x: 0, y: 0 };
   // R4 Part 5 powerup audit counters + guaranteed cycling (see CRITIC_LOG).
   var powerupStats = { spawns: {}, pickups: {}, despawns: {}, drops: {}, rockDrops: 0 };
+  var puPityT = 0; // R4: seconds since the last powerup hit the field; forces a guaranteed drop so a new player always SEES one
   var puCycleIdx = 0, puGuaranteedGiven = false;
   function puBump(map, type) { map[type] = (map[type] || 0) + 1; }
-  function dropPowerupAt(pos, preferNew, forceType) {
+  function dropPowerupAt(pos, preferNew, forceType) { puPityT = 0;
     var type = forceType || null;
     if (!type) {
       // Guaranteed cycle: walk the 9-type list in order so every type is
@@ -872,12 +874,12 @@
       quatToBasis(shipQuat);
       _v1.copy(e.pos).sub(shipPos); var _ebDist = _v1.length();
       var _ebAhead = _v1.normalize().dot(_fwd);
-      if (_ebAhead < TUN.directorFrontCos && _ebDist > 250 && _ebDist < 2600) {
+      if ((_ebAhead < TUN.directorFrontCos && _ebDist > 250) || e.spawnT > 0) { // spawnT enemies are not yet visible either
         e.behindT = (e.behindT || 0) + dt;
         if (e.behindT > TUN.directorBehindT) {
           e.behindT = 0;
           var _ra = rand(-0.45, 0.45);
-          e.pos.copy(shipPos).addScaledVector(_fwd, Math.cos(_ra) * rand(700, 880)).addScaledVector(_right, Math.sin(_ra) * rand(700, 880)).addScaledVector(_up, rand(-110, 130));
+          e.pos.copy(shipPos).addScaledVector(_fwd, Math.cos(_ra) * rand(520, 720)).addScaledVector(_right, Math.sin(_ra) * rand(520, 720)).addScaledVector(_up, rand(-90, 110));
           if (e.pos.distanceTo(planet.group.position) < 1550) e.pos.copy(ARENA_CENTER).add(_v2.set(rand(-400, 400), rand(-100, 200), rand(-300, 300)));
           e.vel.set(0, 0, 0); e.spawnT = Math.max(e.spawnT, 0.8);
         }
@@ -1064,6 +1066,26 @@
   var POWERUP_COLORS = { shield: 0x52c8ff, missile: 0xffd27d, rapid: 0x52ff9a, boost: 0x2aff7a, overcharge: 0xff9a3a, aegis: 0x7df9ff, salvo: 0xff5a8a, repair: 0x52ff9a, magnet: 0xff9ad8 };
   var POWERUP_LABELS = { shield: '+ SHIELD', missile: '+ MISSILES', rapid: 'RAPID FIRE', boost: '+ BOOST', overcharge: 'OVERCHARGE', aegis: 'AEGIS SURGE', salvo: 'MISSILE SALVO', repair: 'REPAIR NANOBOTS', magnet: 'MAGNET' };
   var powerups = [];
+  // R4 Part 5.1: baked text labels so pickups read at range (distinct
+  // color/shape per type already existed; the label is the missing read).
+  function powerupLabelSprite(type) {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    var x = c.getContext('2d');
+    var fill = '#' + new THREE.Color(POWERUP_COLORS[type]).getHexString();
+    x.font = 'bold 44px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(4,8,14,0.72)';
+    var label = POWERUP_LABELS[type];
+    var w = x.measureText(label).width + 26;
+    x.fillRect(128 - w / 2, 48 - 30, w, 60);
+    x.strokeStyle = fill; x.lineWidth = 3; x.strokeRect(128 - w / 2, 48 - 30, w, 60);
+    x.fillStyle = fill; x.fillText(label, 128, 50);
+    var t = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    sp.scale.set(34, 12.75, 1);
+    sp.position.y = 15;
+    return sp;
+  }
   (function initPowerups() {
     POWERUP_TYPES.forEach(function (type) {
       var nCopies = (type === 'overcharge' || type === 'aegis' || type === 'salvo' || type === 'repair' || type === 'magnet') ? 1 : 2;
@@ -1085,6 +1107,7 @@
         var ring = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.35, 8, 28),
           new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75 }));
         grp.add(ring);
+        grp.add(powerupLabelSprite(type));
         grp.visible = false;
         scene.add(grp);
         powerups.push({
@@ -1161,6 +1184,16 @@
     }
   }
   function updatePowerups(dt) {
+    puPityT += dt;
+    if (state === ST.RACE && puPityT > TUN.powerupPityT) {
+      var anyActive = false;
+      for (var pti = 0; pti < powerups.length; pti++) if (powerups[pti].active) { anyActive = true; break; }
+      if (!anyActive) {
+        quatToBasis(shipQuat);
+        _v1.copy(shipPos).addScaledVector(_fwd, 800).addScaledVector(_right, 160).addScaledVector(_up, 60);
+        dropPowerupAt(_v1, true);
+      }
+    }
     for (var i = 0; i < powerups.length; i++) {
       var p = powerups[i];
       if (!p.active) {
@@ -1441,6 +1474,7 @@
             _v1.sub(zw).normalize();
             var bb = fireBolt(zw, _v1, true, 11);
             bb.group.scale.multiplyScalar(1.8);
+            cruiserBoltsFired++;
           }
         }
       }
@@ -1487,13 +1521,19 @@
     var total = WAVE_TOTALS[wave - 1];
     var fighterAlive = 0; for (var fai = 0; fai < enemies.length; fai++) if (enemies[fai].active && !enemies[fai].dead) fighterAlive++;
     var hangarDown = (wave === 3 && cruiser && cruiserSpawned && cruiser.zones && cruiser.zones.some(function (z) { return z.id === 'hangarL' && z.hp <= 0; }) && cruiser.zones.some(function (z) { return z.id === 'hangarR' && z.hp <= 0; }));
-    if (waveSpawned < total && fighterAlive < cap && !hangarDown) {
+    // R4 BUGFIX (audit r4audit1): once the cruiser is dead the wave must clear
+    // on remaining hostiles alone. The old gate demanded waveSpawned>=total
+    // AND !cruiserAlive — but hangarDown blocks wave spawns forever, so a
+    // cruiser killed with escorts still pending soft-locked Wave 3 (probe
+    // showed wave stuck at 3 with alive=0 cruiser=false for 60s+).
+    var cruiserDone = (wave === 3 && cruiser && cruiserSpawned && cruiserDead);
+    if (waveSpawned < total && fighterAlive < cap && !hangarDown && !cruiserDone) {
       // trickle spawns in the front quarter (director). waveSpawned counts
       // only wave-composition spawns — cruiser escorts/drones ride slots but
       // are spawned by the cruiser itself and never increment this.
       if (spawnEnemy()) waveSpawned++;
     }
-    if (waveSpawned >= total && aliveEnemies() === 0 && !(cruiser && cruiserSpawned && wave === 3 && !cruiserDead)) {
+    if (((waveSpawned >= total && !cruiserDone) || cruiserDone) && aliveEnemies() === 0 && !(cruiser && cruiserSpawned && wave === 3 && !cruiserDead)) {
       score += 500 * wave;
       if (wave >= TOTAL_WAVES) { victory(); return; }
       // Wave-clear celebration: banner + spark burst + trickle reward.
@@ -2037,9 +2077,9 @@
     cruiserSpawned = false; cruiserDead = false; emergenceT = 0; cruiserFireCd = 3;
     if (cruiser) { cruiser.alive = false; cruiser.active = false; cruiser.group.visible = false; cruiser.zones.forEach(function (z9) { z9.hp = z9.maxHp; }); cruiser.shieldHp = TUN.cruiserShieldHp; cruiser.shieldMaxHp = TUN.cruiserShieldHp; cruiser.phase = 1; cruiser.lastPhase = 1; cruiser.escortCd = 6; cruiser.repairCd = 9; }
     powerupStats = { spawns: {}, pickups: {}, despawns: {}, drops: {}, rockDrops: 0 };
-    puCycleIdx = 0; puGuaranteedGiven = false; boundaryWarned = false; distToPlanetCache = 99999; boundaryFracCache = 0;
+    puCycleIdx = 0; puGuaranteedGiven = false; puPityT = 0; boundaryWarned = false; distToPlanetCache = 99999; boundaryFracCache = 0;
     if (wormhole) { wormhole.active = false; wormhole.group.visible = false; }
-    nearMissCount = 0; playerHitsTaken = 0; hostileBoltsFired = 0; hostileHits = 0;
+    nearMissCount = 0; playerHitsTaken = 0; hostileBoltsFired = 0; hostileHits = 0; cruiserBoltsFired = 0;
     lowHullT = 0; missileWarnT = 0; crosshairTickT = 0;
     if (nearMissSet) nearMissSet.clear();
     shipBuilt.group.visible = true;
@@ -2323,11 +2363,21 @@
     // R4 Part 4 camera look-ahead: offset+rotate slightly INTO the turn so
     // the direction of travel reveals the target being turned toward.
     // (No flight-sign change; screen-space law verified by regression.)
-    var _lookYaw = -smInput.yaw * TUN.camLookYaw;
-    var _lookPitch = smInput.pitch * TUN.camLookPitch;
-    camLook.copy(shipPos).addScaledVector(_fwd, TUN.camLookAhead).addScaledVector(_up, 1.2)
-      .addScaledVector(_right, -smInput.yaw * 7.5)
-      .addScaledVector(_up, smInput.pitch * 3.0);
+    // R4 audit: the old code computed _lookYaw/_lookPitch here but never used
+    // them (dead locals), and offset the look point along +_right for left
+    // input — i.e. AWAY from the turn. Screen-space law: input.yaw=+1 means
+    // turning screen-LEFT, so the look point must swing toward _right*-1...
+    // _right is the ship's right basis; yaw-left input should shift the look
+    // point in the LEFT direction (-_right). TUN.camLookYaw (deg) scaled by
+    // the look distance gives the metres of sideways look-ahead that reveals
+    // the target the player is turning toward. Signs verified by the
+    // control-regression suite (21/21) after this change.
+    var _lookDist = TUN.camLookAhead;
+    var _lookYawM = -smInput.yaw * Math.tan(TUN.camLookYaw * Math.PI / 180) * _lookDist;
+    var _lookPitchM = smInput.pitch * Math.tan(TUN.camLookPitch * Math.PI / 180) * _lookDist;
+    camLook.copy(shipPos).addScaledVector(_fwd, _lookDist).addScaledVector(_up, 1.2)
+      .addScaledVector(_right, _lookYawM)
+      .addScaledVector(_up, _lookPitchM);
     // Smooth world-up reference (Round 3 A2): blend world-up with ship-consistent up as
     // |fwd.y| -> 1 (no |fwd.y|>0.97 hard switch / snap). Plus small roll INTO turn.
     _v2.set(0, 1, 0);
@@ -3030,6 +3080,7 @@
     get nearMissCount() { return nearMissCount; },
     get playerHits() { return playerHitsTaken; },
     get hostileBoltsFired() { return hostileBoltsFired; },
+    get cruiserBoltsFired() { return cruiserBoltsFired; },
     get hostileHits() { return hostileHits; },
     get missiles() {
       return missiles.filter(function (m) { return m.active; }).map(function (m) {

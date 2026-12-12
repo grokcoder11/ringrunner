@@ -13,6 +13,8 @@
     return t;
   }
   function rnd(a, b) { return a + Math.random() * (b - a); }
+  /* Seeded RNG for reproducible sky generation (R4 audit fix). When a seed
+     is active, Math.random is swapped to it only inside nebulaTexture. */
 
   /* Soft radial glow — tinted per-sprite/material. The fake-bloom workhorse. */
   function glowTexture(size) {
@@ -107,7 +109,19 @@
   }
 
   /* Nebula sky dome — equirect canvas, BackSide sphere. Amber upper-left, teal right. */
-  function nebulaTexture() {
+  /* R4 audit fix: the canvas nebula is now generated from a FIXED seed so
+     the far sky and the near dust shell share the SAME cloud field (the
+     previous independent Math.random draws double-exposed two uncorrelated
+     fields -> blotchy camouflage). Callers may pass a seed to bake variants. */
+  var _seedState = 987654321;
+  function srand(seed) { _seedState = seed >>> 0 || 1; }
+  function srandom() {
+    _seedState = (_seedState * 1664525 + 1013904223) >>> 0;
+    return _seedState / 4294967296;
+  }
+  function nebulaTexture(seed) {
+    var _save = _seedState;
+    if (seed != null) srand(seed);
     var W = 2048, H = 1024, c = cnv(W, H), x = c.getContext('2d');
     var base = x.createLinearGradient(0, 0, 0, H);
     base.addColorStop(0, '#060a14'); base.addColorStop(0.5, '#081423'); base.addColorStop(1, '#04060e');
@@ -145,19 +159,19 @@
     // radius/alpha/offset so tones match across the wrap (independent rnd
     // left a visible brightness step at the seam).
     for (i = 0; i < 22; i++) {
-      var cy2 = rnd(60, H - 60), col = Math.random() > 0.5 ? 'rgba(40,180,190,A)' : 'rgba(255,160,80,A)';
+      var cy2 = rnd(60, H - 60), col = srandom() > 0.5 ? 'rgba(40,180,190,A)' : 'rgba(255,160,80,A)';
       var pairR = rnd(60, 200), pairA = rnd(0.05, 0.16), pairOff = rnd(0, 90);
       cloud(-20 + pairOff, cy2, pairR, col, pairA);
       cloud(W + 20 - pairOff, cy2, pairR, col, pairA);
     }
     // Dark dust lanes (subtractive feel via near-black translucent blobs)
     for (i = 0; i < 26; i++) {
-      cloud(Math.random() * W, Math.random() * H, rnd(90, 280), 'rgba(2,4,8,A)', rnd(0.12, 0.3));
+      cloud(srandom() * W, srandom() * H, rnd(90, 280), 'rgba(2,4,8,A)', rnd(0.12, 0.3));
     }
     // Bright star cores baked into the sky (plus 3D points layer on top).
     // Keep sky stars subtle — the 3D points layer carries the sparkle.
     for (i = 0; i < 900; i++) {
-      var sx = Math.random() * W, sy = Math.random() * H, sr = rnd(0.4, 1.4);
+      var sx = srandom() * W, sy = srandom() * H, sr = rnd(0.4, 1.4);
       x.fillStyle = 'rgba(220,238,255,' + rnd(0.2, 0.65).toFixed(2) + ')';
       x.beginPath(); x.arc(sx, sy, sr, 0, Math.PI * 2); x.fill();
       // (Cross arms deleted: at sky distance they read as plus-signs. The 3D
@@ -184,6 +198,7 @@
     x.putImageData(leftData, 0, 0);
     x.putImageData(rightData, W - blend, 0);
     var t = tex(c, true);
+    _seedState = _save + 7919;
     t.wrapS = THREE.RepeatWrapping;
     return t;
   }
@@ -427,8 +442,8 @@
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     var i;
     for (i = 0; i < 50; i++) { x.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(40,50,60,0.06)'; x.fillRect(Math.random() * W, Math.random() * H, rnd(40, 140), rnd(30, 100)); }
-    x.strokeStyle = 'rgba(18,24,32,0.8)'; x.lineWidth = 2.5;
-    for (i = 1; i < 8; i++) { x.beginPath(); x.moveTo(0, H / 8 * i); x.lineTo(W, H / 8 * i); x.stroke(); x.beginPath(); x.moveTo(W / 8 * i, 0); x.lineTo(W / 8 * i, H); x.stroke(); }
+    x.strokeStyle = 'rgba(18,24,32,0.55)'; x.lineWidth = 1.4;
+    for (i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, H / 4 * i); x.lineTo(W, H / 4 * i); x.stroke(); x.beginPath(); x.moveTo(W / 4 * i, 0); x.lineTo(W / 4 * i, H); x.stroke(); }
     x.fillStyle = 'rgba(24,30,38,0.8)';
     for (i = 0; i < 120; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
     for (i = 0; i < 110; i++) { var sx = Math.random() * W, sy = Math.random() * H, sa = Math.random() * Math.PI, sl = rnd(6, 38); x.strokeStyle = 'rgba(236,244,250,' + rnd(0.12, 0.3).toFixed(2) + ')'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); x.stroke(); }

@@ -1,0 +1,98 @@
+2026-12-12T11:57:25.554Z RACE ok=true
+2026-12-12T11:57:31.579Z SHOT 01-chase.png
+2026-12-12T11:57:43.744Z FAIL phdiag-on-target hull 75->75 (convergence min(cd,700) retained; was 75->75 pre-fix)
+2026-12-12T11:57:47.656Z PASS phdiag-off-target-miss off-axis hull 75->75 (8deg off must miss: no magnetism)
+2026-12-12T11:57:53.871Z SHOT cruiser-emerging.png
+2026-12-12T11:57:59.093Z SHOT cruiser-shielded.png
+2026-12-12T11:57:59.097Z CRUISER0 {"alive":true,"hp":1660,"maxHp":1660,"shieldHp":265.6999999999999,"shieldMaxHp":420,"phase":1,"exposed":"genL","drones":0,"zones":["genL:150/150*","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T11:57:59.097Z PASS cruiser-shield-up {"alive":true,"hp":1660,"maxHp":1660,"shieldHp":265.6999999999999,"shieldMaxHp":420,"phase":1,"exposed":"genL","drones":0,"zones":["genL:150/150*","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T11:57:59.607Z PASS shielded-no-hull-dmg hp 1660->1660 shield 265.6999999999999->176.39999999999986
+2026-12-12T11:58:04.773Z SHOT cruiser-broadside.png
+2026-12-12T11:58:05.439Z PASS locked-core-immune core zone unchanged while locked: core:400/400
+2026-12-12T11:58:05.639Z ZONE genL after {"alive":true,"hp":1510,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":1,"exposed":"genR","drones":0,"zones":["genL:0/150","genR:150/150*","bow:260/260","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T11:58:09.673Z SHOT cruiser-gens-down.png
+2026-12-12T11:58:10.144Z ZONE genR after {"alive":true,"hp":1360,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":1,"exposed":"bow","drones":0,"zones":["genL:0/150","genR:0/150","bow:260/260*","hangarL:240/240","hangarR:240/240","engines:220/220","core:400/400"]}
+2026-12-12T11:58:10.743Z ZONE bow after {"alive":true,"hp":1100,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":2,"exposed":"hangarL","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:240/240*","hangarR:240/240*","engines:220/220","core:400/400"]}
+2026-12-12T11:58:15.110Z SHOT cruiser-broadside-phase.png
+2026-12-12T11:58:21.119Z FAIL weapons-down-stops-fire hostile bolts before=0 after6s=3
+2026-12-12T11:58:21.650Z ZONE hangarL after {"alive":true,"hp":860,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":2,"exposed":"hangarR","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:240/240*","engines:220/220","core:400/400"]}
+2026-12-12T11:58:22.173Z ZONE hangarR after {"alive":true,"hp":620,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":3,"exposed":"engines","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:220/220*","core:400/400"]}
+2026-12-12T11:58:22.685Z ZONE engines after {"alive":true,"hp":400,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":"core","drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:400/400*"]}
+2026-12-12T11:58:22.943Z ZONE core after {"alive":true,"hp":0,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":null,"drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:0/400"]}
+2026-12-12T11:58:27.748Z SHOT cruiser-core-exposed.png
+2026-12-12T11:58:27.750Z CRUISER-END {"alive":true,"hp":0,"maxHp":1660,"shieldHp":0,"shieldMaxHp":420,"phase":4,"exposed":null,"drones":0,"zones":["genL:0/150","genR:0/150","bow:0/260","hangarL:0/240","hangarR:0/240","engines:0/220","core:0/400"]} ttk=[{"phase":"P0 deflector shield (420 total, 90 already spent)","damage":265.6999999999999,"phaserShots":30,"secondsAtCadence":3.3},{"phase":"zone genL","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone genR","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone bow","damage":260,"phaserShots":29,"secondsAtCadence":3.2},{"phase":"zone hangarL","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone hangarR","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone engines","damage":220,"phaserShots":25,"secondsAtCadence":2.8},{"phase":"zone core","damage":400,"phaserShots":45,"secondsAtCadence":5}]
+2026-12-12T11:58:27.750Z PASS cruiser-ttk-report totalDmg=1925.6999999999998 phaserShots~217 sec~24 ttk=[{"phase":"P0 deflector shield (420 total, 90 already spent)","damage":265.6999999999999,"phaserShots":30,"secondsAtCadence":3.3},{"phase":"zone genL","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone genR","damage":150,"phaserShots":17,"secondsAtCadence":1.9},{"phase":"zone bow","damage":260,"phaserShots":29,"secondsAtCadence":3.2},{"phase":"zone hangarL","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone hangarR","damage":240,"phaserShots":27,"secondsAtCadence":3},{"phase":"zone engines","damage":220,"phaserShots":25,"secondsAtCadence":2.8},{"phase":"zone core","damage":400,"phaserShots":45,"secondsAtCadence":5}]
+2026-12-12T11:58:33.511Z SHOT cruiser-death.png
+2026-12-12T11:58:33.527Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:34.634Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:35.744Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:36.852Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:37.959Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:39.064Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:40.172Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:41.285Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:42.392Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:43.496Z wave-loop {"wave":3,"alive":1,"cruiser":true,"spawned":0,"killed":5}
+2026-12-12T11:58:44.599Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:45.709Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:46.823Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:47.934Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:49.041Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:50.146Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:51.254Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:52.359Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:53.463Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:54.572Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:55.681Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:56.787Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:57.889Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:58:58.997Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:00.104Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:01.214Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:02.321Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:03.432Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:04.547Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:05.654Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:06.757Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:07.863Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:08.974Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:10.082Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:11.186Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:12.293Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:13.402Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:14.507Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:15.624Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:16.752Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:17.865Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:18.980Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:20.087Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:21.190Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:22.297Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:23.408Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:24.516Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:25.621Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:26.728Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:27.837Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:28.942Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:30.052Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:31.167Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:32.277Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:33.387Z wave-loop {"wave":3,"alive":0,"cruiser":false,"spawned":0,"killed":5}
+2026-12-12T11:59:34.492Z FAIL wave-advance-4 reached wave 4=false
+2026-12-12T11:59:38.513Z SHOT wave4.png
+2026-12-12T11:59:38.517Z spawned interceptor id=0
+2026-12-12T11:59:42.067Z SHOT arch-interceptor.png
+2026-12-12T11:59:42.070Z spawned gunship id=1
+2026-12-12T11:59:45.994Z SHOT arch-gunship.png
+2026-12-12T11:59:46.001Z spawned lancer id=2
+2026-12-12T11:59:49.655Z SHOT arch-lancer.png
+2026-12-12T11:59:49.661Z spawned elite gunship id=3
+2026-12-12T11:59:53.591Z SHOT arch-elite-gunship.png
+2026-12-12T11:59:58.146Z SHOT powerup-shield.png
+2026-12-12T12:00:02.846Z SHOT powerup-overcharge.png
+2026-12-12T12:00:07.731Z SHOT powerup-aegis.png
+2026-12-12T12:00:07.735Z POWERUP-STATS {"spawns":{},"pickups":{"shield":1},"despawns":{},"drops":{},"rockDrops":0}
+2026-12-12T12:00:07.735Z PASS powerup-pickups-counted {"shield":1}
+2026-12-12T12:00:11.577Z SHOT arch-drone.png
+2026-12-12T12:00:11.577Z PASS zero-exceptions exceptions=0 consoleErrs=0
+2026-12-12T12:00:11.577Z CRUISER-PROBE RESULT 7/10 PASS

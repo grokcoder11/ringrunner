@@ -119,8 +119,17 @@ window.RRcruiser = (function () {
       zoneMarkers[z.id] = sp;
     });
     // Deflector shield shell (transparent fresnel-ish sphere, scaled to hull).
+    // R4 audit: a flat-opacity sphere read as a solid disc from broadside.
+    // Fresnel shader: alpha only near the rim (dot(view, normal) -> 0),
+    // centre transparent, so the hull shows through and only the shield
+    // EDGE reads. r128-safe ShaderMaterial, no new allocations per frame.
     var shieldShell = new THREE.Mesh(new THREE.SphereGeometry(145, 32, 22),
-      new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.ShaderMaterial({
+        uniforms: { uOpacity: { value: 0.10 } },
+        vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform float uOpacity; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float rim = pow(1.0 - f, 2.4); gl_FragColor = vec4(vec3(0.56, 0.85, 1.0), rim * uOpacity * 2.6); }',
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      }));
     shieldShell.scale.set(0.85, 0.5, 1.55);
     shieldShell.position.set(0, 2, -10);
     shieldShell.renderOrder = 7;
@@ -131,20 +140,20 @@ window.RRcruiser = (function () {
     var g = new THREE.Group();
     var rings = [];
     var core = new THREE.Mesh(new THREE.CircleGeometry(120, 40),
-      new THREE.MeshBasicMaterial({ color: 0x1a4fd8, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ color: 0x1438a8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     g.add(core);
-    var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3a7bff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-    coreGlow.scale.set(330, 330, 1); g.add(coreGlow);
+    var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x2a5fd8, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, depthWrite: false }));
+    coreGlow.scale.set(240, 240, 1); coreGlow.material.opacity = 0.16; g.add(coreGlow);
     var lt = RRTex.lightning();
     var boltPlane = new THREE.Mesh(new THREE.PlaneGeometry(330, 330),
       new THREE.MeshBasicMaterial({ map: lt, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     boltPlane.position.z = 2; g.add(boltPlane); rings.push(boltPlane);
     var ringDefs = [
-      { r: 128, tube: 3.2, col: 0x8fd8ff, op: 0.9, dir: 1 },
-      { r: 142, tube: 1.6, col: 0x3a8bff, op: 0.75, dir: -1 },
-      { r: 158, tube: 2.0, col: 0xbfeaff, op: 0.6, dir: 1 },
-      { r: 178, tube: 1.4, col: 0x2a6fe8, op: 0.5, dir: -1 },
-      { r: 202, tube: 1.1, col: 0x5ab0ff, op: 0.4, dir: 1 }
+      { r: 128, tube: 1.8, col: 0x8fd8ff, op: 0.42, dir: 1 },
+      { r: 142, tube: 1.1, col: 0x3a8bff, op: 0.34, dir: -1 },
+      { r: 158, tube: 1.4, col: 0xbfeaff, op: 0.28, dir: 1 },
+      { r: 178, tube: 1.1, col: 0x2a6fe8, op: 0.24, dir: -1 },
+      { r: 202, tube: 0.8, col: 0x5ab0ff, op: 0.20, dir: 1 }
     ];
     ringDefs.forEach(function (d, idx) {
       var ring = new THREE.Mesh(new THREE.TorusGeometry(d.r, d.tube, 8, 72),
@@ -152,7 +161,7 @@ window.RRcruiser = (function () {
       ring.position.z = 1 + idx * 1.2; ring.userData.dir = d.dir; g.add(ring); rings.push(ring);
     });
     var rim = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x6fc4ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
-    rim.scale.set(430, 430, 1); g.add(rim);
+    rim.scale.set(300, 300, 1); rim.material.opacity = 0.12; g.add(rim);
     return { group: g, rings: rings, core: core, coreGlow: coreGlow, boltPlane: boltPlane };
   }
   return { build: build, buildWormhole: buildWormhole };
