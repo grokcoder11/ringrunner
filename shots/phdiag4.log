@@ -1,0 +1,25 @@
+2026-12-12T05:42:10.547Z state=2
+2026-12-12T05:42:17.057Z trial-still eid=3 hull0=75
+2026-12-12T05:42:17.262Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":0,"bolts":[],"ePos":[-34,18,-931],"shipPos":[0,0,-1148]}
+2026-12-12T05:42:17.465Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":0,"bolts":[],"ePos":[-34,18,-931],"shipPos":[0,0,-1148]}
+2026-12-12T05:42:17.674Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":0,"bolts":[],"ePos":[-34,18,-931],"shipPos":[0,0,-1148]}
+2026-12-12T05:42:17.880Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":0,"bolts":[],"ePos":[-34,18,-931],"shipPos":[0,0,-1148]}
+2026-12-12T05:42:18.083Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":0,"bolts":[],"ePos":[-34,18,-931],"shipPos":[0,0,-1148]}
+2026-12-12T05:42:20.256Z trial-still {"hull":75,"dist":220,"align":1,"perp":0.1,"evel":[2,1,3],"speed":5,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:20.460Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:20.669Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:20.872Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:21.075Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:21.280Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:21.483Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:21.695Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":2,"bolts":[[-15,8,-1043],[-18,8,-1044]],"ePos":[-34,18,-931],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:21.900Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-26,14,-977],[-27,14,-977]],"ePos":[-34,18,-930],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:22.104Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-26,14,-977],[-27,14,-977]],"ePos":[-34,18,-930],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:22.306Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-26,14,-977],[-27,14,-977]],"ePos":[-34,18,-930],"shipPos":[0,0,-1147]}
+2026-12-12T05:42:22.511Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-35,18,-928],[-35,18,-928]],"ePos":[-34,18,-930],"shipPos":[-1,0,-1147]}
+2026-12-12T05:42:22.715Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-35,18,-928],[-35,18,-928]],"ePos":[-34,18,-930],"shipPos":[-1,0,-1147]}
+2026-12-12T05:42:22.918Z trial-still {"hull":75,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-35,18,-928],[-35,18,-928]],"ePos":[-34,18,-930],"shipPos":[-1,0,-1147]}
+2026-12-12T05:42:23.121Z trial-still {"hull":57,"dist":220,"align":1,"perp":0,"evel":[0,0,0],"speed":0,"boltsFired":4,"bolts":[[-18,10,-1026],[-20,10,-1026]],"ePos":[-34,18,-930],"shipPos":[-1,0,-1146]}
+2026-12-12T05:42:23.626Z trial-still RESULT hull 75->57
+2026-12-12T05:42:28.295Z SHOT trial-still-end.png
+2026-12-12T05:42:28.296Z SUMMARY exceptions=0 consoleErrs=0

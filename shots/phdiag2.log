@@ -1,0 +1,28 @@
+2026-12-12T05:37:27.557Z state=2
+2026-12-12T05:37:34.608Z trial-levelON eid=3 levelOff=false hull0=75
+2026-12-12T05:37:35.612Z trial-levelON t+1s {"hull":75,"active":true,"dist":220,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[0,0,-1148],"speed":19,"boltsFired":0,"friendly":0,"upY":0.997}
+2026-12-12T05:37:37.608Z trial-levelON t+2s {"hull":75,"active":true,"dist":219,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-1,0,-1146],"speed":24,"boltsFired":2,"friendly":2,"upY":0.997}
+2026-12-12T05:37:38.649Z trial-levelON t+3s {"hull":75,"active":true,"dist":220,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-1,0,-1145],"speed":28,"boltsFired":2,"friendly":2,"upY":0.997}
+2026-12-12T05:37:39.651Z trial-levelON t+4s {"hull":75,"active":true,"dist":218,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-1,1,-1143],"speed":34,"boltsFired":4,"friendly":4,"upY":0.997}
+2026-12-12T05:37:40.655Z trial-levelON t+5s {"hull":75,"active":true,"dist":218,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-1,1,-1141],"speed":38,"boltsFired":4,"friendly":4,"upY":0.997}
+2026-12-12T05:37:41.659Z trial-levelON t+6s {"hull":75,"active":true,"dist":216,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-2,1,-1137],"speed":47,"boltsFired":6,"friendly":6,"upY":0.997}
+2026-12-12T05:37:42.667Z trial-levelON t+7s {"hull":75,"active":true,"dist":215,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-3,2,-1131],"speed":56,"boltsFired":6,"friendly":6,"upY":0.997}
+2026-12-12T05:37:43.670Z trial-levelON t+8s {"hull":75,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-3,2,-1128],"speed":61,"boltsFired":8,"friendly":8,"upY":0.997}
+2026-12-12T05:37:44.679Z trial-levelON t+9s {"hull":75,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-4,2,-1125],"speed":62,"boltsFired":8,"friendly":8,"upY":0.997}
+2026-12-12T05:37:45.683Z trial-levelON t+10s {"hull":75,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-5,2,-1119],"speed":62,"boltsFired":10,"friendly":10,"upY":0.997}
+2026-12-12T05:37:46.188Z trial-levelON RESULT hull 75->75
+2026-12-12T05:37:50.296Z SHOT trial-levelON-end.png
+2026-12-12T05:37:50.656Z trial-levelOFF eid=4 levelOff=true hull0=75
+2026-12-12T05:37:55.471Z trial-levelOFF t+1s {"hull":75,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-9,4,-1095],"speed":62,"boltsFired":12,"friendly":12,"upY":0.997}
+2026-12-12T05:37:56.500Z trial-levelOFF t+2s {"hull":75,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-10,5,-1086],"speed":62,"boltsFired":14,"friendly":14,"upY":0.997}
+2026-12-12T05:37:57.503Z trial-levelOFF t+3s {"hull":75,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-11,6,-1079],"speed":62,"boltsFired":16,"friendly":14,"upY":0.997}
+2026-12-12T05:37:58.506Z trial-levelOFF t+4s {"hull":75,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-11,6,-1076],"speed":62,"boltsFired":16,"friendly":14,"upY":0.997}
+2026-12-12T05:37:59.508Z trial-levelOFF t+5s {"hull":57,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-12,6,-1070],"speed":62,"boltsFired":18,"friendly":14,"upY":0.997}
+2026-12-12T05:38:00.510Z trial-levelOFF t+6s {"hull":57,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-13,7,-1067],"speed":62,"boltsFired":18,"friendly":14,"upY":0.997}
+2026-12-12T05:38:01.513Z trial-levelOFF t+7s {"hull":57,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-13,7,-1064],"speed":62,"boltsFired":18,"friendly":14,"upY":0.997}
+2026-12-12T05:38:02.518Z trial-levelOFF t+8s {"hull":57,"active":true,"dist":217,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-14,7,-1061],"speed":62,"boltsFired":20,"friendly":16,"upY":0.997}
+2026-12-12T05:38:03.521Z trial-levelOFF t+9s {"hull":57,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-15,8,-1055],"speed":62,"boltsFired":20,"friendly":16,"upY":0.997}
+2026-12-12T05:38:04.549Z trial-levelOFF t+10s {"hull":57,"active":true,"dist":214,"align":1,"fwd":[-0.15,0.08,0.99],"shipPos":[-16,8,-1049],"speed":62,"boltsFired":22,"friendly":18,"upY":0.997}
+2026-12-12T05:38:05.052Z trial-levelOFF RESULT hull 75->57
+2026-12-12T05:38:09.920Z SHOT trial-levelOFF-end.png
+2026-12-12T05:38:09.924Z SUMMARY exceptions=0 consoleErrs=0

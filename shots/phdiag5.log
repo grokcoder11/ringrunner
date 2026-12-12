@@ -1,0 +1,17 @@
+2026-12-12T05:47:32.742Z state=2
+2026-12-12T05:47:38.902Z trial-polish eidOff=3
+2026-12-12T05:47:44.115Z trial-polish eidOn=4
+2026-12-12T05:47:44.116Z trial-polish hullOn0=75
+2026-12-12T05:47:46.341Z trial-polish hb=75 {"hull":57,"perp":0.2,"dist":219,"speed":9,"boltsFired":4,"evel":[0,-2,1]}
+2026-12-12T05:47:47.356Z trial-polish hb=57 {"hull":57,"perp":0,"dist":220,"speed":0,"boltsFired":4,"evel":[0,0,0]}
+2026-12-12T05:47:48.367Z trial-polish hb=57 {"hull":57,"perp":0.1,"dist":220,"speed":5,"boltsFired":6,"evel":[2,0,3]}
+2026-12-12T05:47:49.387Z trial-polish hb=39 {"hull":39,"perp":0.2,"dist":220,"speed":9,"boltsFired":6,"evel":[1,1,5]}
+2026-12-12T05:47:50.391Z trial-polish hb=39 {"hull":39,"perp":0.1,"dist":220,"speed":5,"boltsFired":8,"evel":[2,0,3]}
+2026-12-12T05:47:51.397Z trial-polish hb=39 {"hull":39,"perp":0.3,"dist":220,"speed":9,"boltsFired":8,"evel":[4,0,5]}
+2026-12-12T05:47:52.403Z trial-polish hb=39 {"hull":39,"perp":0.1,"dist":220,"speed":5,"boltsFired":10,"evel":[2,0,3]}
+2026-12-12T05:47:53.406Z trial-polish hb=39 {"hull":39,"perp":0.3,"dist":220,"speed":9,"boltsFired":10,"evel":[4,-1,5]}
+2026-12-12T05:47:54.410Z trial-polish hb=39 {"hull":39,"perp":0.1,"dist":220,"speed":5,"boltsFired":12,"evel":[2,0,3]}
+2026-12-12T05:47:55.414Z trial-polish hb=39 {"hull":39,"perp":0.1,"dist":220,"speed":5,"boltsFired":12,"evel":[2,0,3]}
+2026-12-12T05:47:56.420Z trial-polish hb=39 {"hull":39,"perp":0.3,"dist":220,"speed":9,"boltsFired":14,"evel":[4,-1,5]}
+2026-12-12T05:47:56.775Z trial-polish RESULT hull 75->39
+2026-12-12T05:47:56.776Z SUMMARY exceptions=0 consoleErrs=0

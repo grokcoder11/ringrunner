@@ -1,23 +1,23 @@
 {
   "ctl-left": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-390 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-345 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-429 climb B=73 A=67 (Up must rise) modelTopVsScreenRight B=0 A=-332 (bank-in)"
   },
   "ctl-right": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=493 climb B=74 A=68 (Up must rise) modelTopVsScreenRight B=-237 A=319 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=484 climb B=67 A=19 (Up must rise) modelTopVsScreenRight B=-44 A=411 (bank-in)"
   },
   "ctl-up": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=28 climb B=85 A=711 (Up must rise) modelTopVsScreenRight B=86 A=-23 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-21 climb B=82 A=637 (Up must rise) modelTopVsScreenRight B=-10 A=-61 (bank-in)"
   },
   "ctl-down": {
     "pass": true,
-    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=39 A=-688 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
+    "detail": "veerVsScreenRight(plus=RIGHT,pixel-verified)=-1 climb B=53 A=-643 (Up must rise) modelTopVsScreenRight B=0 A=-1 (bank-in)"
   },
   "phaser-s-damage": {
     "pass": true,
-    "detail": "enemyHull 75->-6 boltsFired=20 activeBolts@after=20"
+    "detail": "enemyHull 75->-6 boltsFired=20 activeBolts@after=19"
   },
   "missile-d-lock-fire": {
     "pass": true,
@@ -25,11 +25,11 @@
   },
   "missile-d-ammo-cd": {
     "pass": true,
-    "detail": "ammo 6->4 cd@mid=1.05 activeMissiles@mid=1 shots=2"
+    "detail": "ammo 6->5 cd@mid=1.05 activeMissiles@mid=1 shots=1"
   },
   "missile-d-damage": {
     "pass": true,
-    "detail": "targetHull 75->15 escapesBeforeHit=1/2 kills=1 (polish (c): dodges are legitimate; damage must still land within 3 locked shots)"
+    "detail": "targetHull 75->15 escapesBeforeHit=0/1 kills=1 (polish (c): dodges are legitimate; damage must still land within 3 locked shots)"
   },
   "throttle-repeat-safe": {
     "pass": true,
@@ -49,11 +49,11 @@
   },
   "throttle-down-hold": {
     "pass": true,
-    "detail": "thr 138.5->96.0 dirWhileHeld=-1"
+    "detail": "thr 138.5->100.3 dirWhileHeld=-1"
   },
   "throttle-release-holds-2": {
     "pass": true,
-    "detail": "dirAfterRelease2=1 thr=66.3 (flipped back to UP)"
+    "detail": "dirAfterRelease2=1 thr=70.5 (flipped back to UP)"
   },
   "throttle-endpoint-loop": {
     "pass": true,
@@ -61,7 +61,7 @@
   },
   "boost-space-1p6": {
     "pass": true,
-    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.8"
+    "detail": "thr=100 target=160 boosting=true speed=160.0 fov=78.6"
   },
   "boost-release-returns": {
     "pass": true,

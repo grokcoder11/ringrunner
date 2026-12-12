@@ -1,19 +1,19 @@
 {
   "px-left": {
     "pass": true,
-    "detail": "veerVsFrozenRight=-527 climb B=73 A=62 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
+    "detail": "veerVsFrozenRight=-453 climb B=73 A=66 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-right": {
     "pass": true,
-    "detail": "veerVsFrozenRight=581 climb B=75 A=65 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
+    "detail": "veerVsFrozenRight=538 climb B=65 A=-3 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-up": {
     "pass": true,
-    "detail": "veerVsFrozenRight=39 climb B=85 A=711 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
+    "detail": "veerVsFrozenRight=-29 climb B=82 A=629 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "px-down": {
     "pass": true,
-    "detail": "veerVsFrozenRight=-2 climb B=36 A=-668 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
+    "detail": "veerVsFrozenRight=-3 climb B=31 A=-621 frozenCamFixedPt dNdcX=0 dNdcY=0 (fixed pt slides opposite the nose — corroboration only)"
   },
   "console-zero-exceptions": {
     "pass": true,

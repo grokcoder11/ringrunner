@@ -294,20 +294,49 @@ async function main() {
   await shot('polish-02-offtarget.png');
   verdict('phaser-offtarget-miss', hullOff1 >= hullOff0, 'enemyHull ' + hullOff0 + '->' + hullOff1 + ' (8deg off-target; want 0 damage)');
   await resetHeading(baseQ, false);
-  const eidOn = await evl('window.__RR.pinEnemyAhead(220,0,0)');
+  let eidOn = await evl('window.__RR.pinEnemyAhead(220,0,0)');
+  // Pool-exhaustion guard (Round 3): the pool is 5 and wave-1 naturals +
+  // the off-target pin fill it, so pinEnemyAhead can return -1 — then
+  // enemies[-1] is undefined (hull read = undefined, verdict compares
+  // undefined<undefined). Revive the off-target slot at full hull and
+  // repin it dead-ahead instead (same-slot honesty, no fake target).
+  if (eidOn < 0) {
+    eidOn = eidOff;
+    await evl('window.__RR.restoreEnemy(' + eidOn + ')');
+    await evl('window.__RR.repinEnemy(' + eidOn + ',220,0,0)');
+    log('PHASER_ON pool-full fallback: revived slot ' + eidOn);
+  }
   const hullOn0 = await evl('window.__RR.enemies[' + eidOn + '].hull');
   // Repin dead-ahead every ~1.2s while firing (same harness pattern as the
   // proven combat-gauntlet phaser check): the pinned enemy orbits away at
   // headless rate; this keeps the control honest without magnetism.
+  // Round 3 motion-honesty fix (phdiag evidence): ALSO park the player
+  // velocity each repin. At headless ~3fps the ship drifts up to ~90u/s
+  // between repins, so bolts fired mid-window converge on a stale nose
+  // line and miss a target that was dead-ahead at repin time — the old
+  // harness could report 75->75 even with perfect geometry (phdiag2/3:
+  // frozen-target still 75->75 moving, 75->57 still). Parking isolates
+  // the crosshair-true question: do bolts LOADED at a dead-ahead target
+  // damage it? (8deg off-target still misses by construction above.)
+  await evl('window.__RR.setThrottle(28,1); window.__RR.parkPlayer()');
   const keyOnT0 = Date.now();
   await key('KeyS', true);
   while (Date.now() - keyOnT0 < 12000) {
     await sleep(1000);
     const hb = await evl('window.__RR.enemies[' + eidOn + '].hull').catch(() => -1);
+    const dg = await evl(`(()=>{const R=window.__RR; const e=R.enemies[${eidOn}]; if(!e) return null; const f=R.forward; const sp=R.shipPos.toArray();
+      const toE=e.pos.map((v,i)=>v-sp[i]); const dl=Math.hypot(...toE); const dot=toE[0]*f.x+toE[1]*f.y+toE[2]*f.z;
+      const perp=toE.map((v,i)=>v-f.toArray()[i]*dot);
+      return {perp:Math.round(Math.hypot(...perp)*10)/10,dist:Math.round(dl),speed:Math.round(R.speed),input:R.input,settings:R.settings,state:R.state()};})()`).catch(() => null);
+    log('PHASER_ON hb=' + hb + ' ' + JSON.stringify(dg));
     if (hb <= 0) break;
-    await evl('window.__RR.repinEnemy(' + eidOn + ',220,0,0)').catch(() => {});
+    await evl('window.__RR.parkPlayer(); window.__RR.repinEnemy(' + eidOn + ',220,0,0)').catch(() => {});
   }
+  // Round 3 diagnostic (phdiag-proven context sensitivity): sample perp
+  // distance + input state each repin so a future 75->75 is diagnosable
+  // from the log alone instead of requiring 5 re-runs.
   await key('KeyS', false); await sleep(350);
+  log('PHASER_ON_DIAG eidOn=' + eidOn + ' input=' + JSON.stringify(await evl('window.__RR.input').catch(() => null)) + ' boltsFired=' + await evl('window.__RR.boltsFired').catch(() => -1));
   const hullOn1 = await evl('window.__RR.enemies[' + eidOn + '].hull');
   await evl('window.__RR.unpinEnemy(' + eidOn + ')');
   verdict('phaser-ontarget-hit', hullOn1 < hullOn0, 'enemyHull ' + hullOn0 + '->' + hullOn1 + ' (dead-ahead control)');

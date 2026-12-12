@@ -1,0 +1,16 @@
+2026-12-12T05:51:11.950Z state=2
+2026-12-12T05:51:38.929Z trial-full settingsAfterReload={"invertYaw":true,"invertPitch":false}
+2026-12-12T05:51:38.950Z trial-full settingsAfterSetInvert={"invertYaw":false,"invertPitch":false}
+2026-12-12T05:52:25.979Z trial-full eidOn=4 hull0=75 settings={"invertYaw":false,"invertPitch":false}
+2026-12-12T05:52:28.966Z trial-full {"hull":75,"perp":0.2,"dist":220,"speed":5,"boltsFired":4,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:29.997Z trial-full {"hull":57,"perp":0.1,"dist":220,"speed":3,"boltsFired":4,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:31.001Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":6,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:32.005Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":6,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:33.010Z trial-full {"hull":57,"perp":0.5,"dist":219,"speed":9,"boltsFired":8,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:34.015Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":8,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:35.019Z trial-full {"hull":57,"perp":0.5,"dist":219,"speed":9,"boltsFired":10,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:36.024Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":10,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:37.026Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":10,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:38.032Z trial-full {"hull":57,"perp":0.2,"dist":220,"speed":5,"boltsFired":12,"input":{"pitch":0,"yaw":0,"boost":false,"phaser":true,"missile":false},"settings":{"invertYaw":false,"invertPitch":false}}
+2026-12-12T05:52:38.390Z trial-full RESULT hull 75->57
+2026-12-12T05:52:38.391Z SUMMARY exceptions=0 consoleErrs=0

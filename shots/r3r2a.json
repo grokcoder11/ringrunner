@@ -1,0 +1,82 @@
+{
+  "results": {
+    "boot-title": {
+      "pass": true,
+      "detail": "{\"rr\":true,\"state\":0,\"title\":true}"
+    },
+    "launch-to-combat": {
+      "pass": true,
+      "detail": "state=2 reached=true"
+    },
+    "first-target-indicated": {
+      "pass": true,
+      "detail": "indicators present after spawn"
+    },
+    "indicator-onscreen": {
+      "pass": true,
+      "detail": "onScreen x=642 y=329 d=299"
+    },
+    "indicator-behind-left": {
+      "pass": true,
+      "detail": "ex=52 ey=528 deg=254 d=345"
+    },
+    "indicator-behind-right": {
+      "pass": true,
+      "detail": "ex=1228 ey=529 deg=106 d=345"
+    },
+    "indicator-above": {
+      "pass": true,
+      "detail": "ex=640 ey=52 deg=0 d=325"
+    },
+    "indicator-below": {
+      "pass": true,
+      "detail": "ex=640 ey=668 deg=180 d=324"
+    },
+    "auto-level-recovery": {
+      "pass": true,
+      "detail": "startUpY=0.881 upY=0.904 after 2.8s"
+    },
+    "powerup-overcharge": {
+      "pass": true,
+      "detail": "collect=1 expr=true"
+    },
+    "powerup-aegis": {
+      "pass": true,
+      "detail": "collect=1 expr=true"
+    },
+    "powerup-salvo": {
+      "pass": true,
+      "detail": "collect=1 expr=true"
+    },
+    "powerup-repair": {
+      "pass": true,
+      "detail": "collect=1 expr=true"
+    },
+    "powerup-magnet": {
+      "pass": true,
+      "detail": "collect=1 expr=true"
+    },
+    "powerup-expiry": {
+      "pass": true,
+      "detail": "salvo fired+disarmed=true all expired=true last={\"oc\":0,\"aeg\":0,\"salvo\":false,\"rep\":0,\"mag\":0}"
+    },
+    "cruiser-emerged": {
+      "pass": true,
+      "detail": "{\"hp\":940,\"max\":940,\"zones\":[{\"id\":\"bow\",\"hp\":220,\"maxHp\":220},{\"id\":\"hangarL\",\"hp\":260,\"maxHp\":260},{\"id\":\"hangarR\",\"hp\":260,\"maxHp\":260},{\"id\":\"engines\",\"hp\":200,\"maxHp\":200}],\"alive\":true,\"mesh\":140}"
+    },
+    "cruiser-zone-damage": {
+      "pass": true,
+      "detail": "hp 940 -> 820 bow=100"
+    },
+    "wave-advance-4": {
+      "pass": true,
+      "detail": "wave after cruiser kill reached 4=true"
+    },
+    "zero-exceptions": {
+      "pass": true,
+      "detail": "exceptions=0 consoleErrs=0"
+    }
+  },
+  "exceptions": [],
+  "consoleErrs": []
+}

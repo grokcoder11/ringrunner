@@ -390,6 +390,7 @@
   var hitstopT = 0, edgeFlashT = 0, streakCount = 0, streakT = 0, lastKillT = -99;
   var nearMissCount = 0, playerHitsTaken = 0, hostileBoltsFired = 0, hostileHits = 0;
   var evadeEnabled = true; // harness toggle for non-reacting missile trials (default on)
+  var autoLevelEnabled = true; // A2 auto-level diagnostic toggle (default on)
   var lowHullT = 0, missileWarnT = 0, crosshairTickT = 0, flipsStarted = 0;
   var overchargeT = 0, aegisT = 0, salvoArmed = false, repairT = 0, slowerT = 0, magnetT = 0;
   var camRoll = 0, lastCamUp = null; // smoothed camera up (Round 3 A2)
@@ -1199,7 +1200,27 @@
     // crosshair ~700u ahead. NO lock-target leading/magnetism — shots go
     // where the nose points, so firing "not barely pointing at the enemy"
     // misses. (The HUD lead pip remains as aim assist info only.)
-    _aimPt.copy(shipPos).addScaledVector(_fwd, TUN.boltConvergeDist);
+    // Round 3 fix (phdiag evidence): converge at min(700, dist-to-nearest-
+    // hostile-in-cone). At 700u convergence a target at 220u sits ~2.8u from
+    // each bolt line (muzzle offset ±2.16, fraction 220/700) — inside the
+    // 13u hit radius only while the target stays EXACTLY dead-ahead; any
+    // drift (enemy orbit, ship velocity lag) misses. Converging at the
+    // target range keeps crosshair-true hits honest at combat range while
+    // the 8deg off-target probe still misses by ~30u at 220u.
+    var _convD = TUN.boltConvergeDist;
+    for (var ci = 0; ci < enemies.length; ci++) {
+      var ce = enemies[ci];
+      if (!ce.active || ce.dead) continue;
+      _v3.copy(ce.pos).sub(shipPos);
+      var cd = _v3.length();
+      if (cd > 0.01 && _v3.multiplyScalar(1 / cd).dot(_fwd) > 0.985 && cd < _convD) _convD = cd;
+    }
+    if (cruiser && cruiser.alive) {
+      _v3.copy(cruiser.group.position).sub(shipPos);
+      var ccd = _v3.length();
+      if (ccd > 0.01 && _v3.multiplyScalar(1 / ccd).dot(_fwd) > 0.985 && ccd < _convD) _convD = ccd;
+    }
+    _aimPt.copy(shipPos).addScaledVector(_fwd, _convD);
     _muzzleL.set(-0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
     _muzzleR.set(0.98, -0.08, -2.6).applyQuaternion(shipQuat).multiplyScalar(RRShip.SHIP_SCALE).add(shipPos);
     var _pdmg = overchargeT > 0 ? TUN.overchargeDmg : TUN.phaserDmg;
@@ -1644,7 +1665,7 @@
     velVec.copy(_fwd.set(0, 0, -1).applyQuaternion(shipQuat)).multiplyScalar(0);
     flip.active = false; flip.t = 0; flip.cd = 0; flip.fovKick = 0; flipBank = 0; flipBrakeGlowT = 0;
     hitstopT = 0; edgeFlashT = 0; streakCount = 0; streakT = 0; lastKillT = -99;
-    overchargeT = 0; aegisT = 0; salvoArmed = false; repairT = 0; slowerT = 0; magnetT = 0; camRoll = 0; lastCamUp = null;
+    overchargeT = 0; aegisT = 0; salvoArmed = false; repairT = 0; slowerT = 0; magnetT = 0; camRoll = 0; lastCamUp = null; camKick = 0;
     cruiserSpawned = false; cruiserDead = false; emergenceT = 0; cruiserFireCd = 3;
     if (cruiser) { cruiser.alive = false; cruiser.active = false; cruiser.group.visible = false; cruiser.zones.forEach(function (z9) { z9.hp = z9.maxHp; }); }
     if (wormhole) { wormhole.active = false; wormhole.group.visible = false; }
@@ -1799,7 +1820,7 @@
     //      flight at the same heading (yaw preserved). While the player holds
     //      pitch, (b) is OFF so loops/climbs feel deliberate; the F-flip is
     //      exempt entirely. All temps are module-pooled (no per-frame alloc).
-    if (dt > 0 && !flip.active) {
+    if (dt > 0 && !flip.active && autoLevelEnabled) {
       quatToBasis(shipQuat);
       var _turnMag = Math.min(1, Math.abs(smInput.yaw) + Math.abs(smInput.pitch) * 0.6);
       var _lvlRate = TUN.levelRateIdle + (TUN.levelRateTurn - TUN.levelRateIdle) * _turnMag;
@@ -2627,6 +2648,9 @@
     restart: restartRace, toTitle: toTitle, togglePause: togglePause,
     startFlip: function () { return startFlip(); },
     setEvadeEnabled: function (on) { evadeEnabled = !!on; return evadeEnabled; },
+    // Diagnostic toggle (Round 3): disable auto-level for A/B probes.
+    setAutoLevelEnabled: function (on) { autoLevelEnabled = !!on; return autoLevelEnabled; },
+    get autoLevelEnabled() { return autoLevelEnabled; },
     get evadeEnabled() { return evadeEnabled; },
     fireHostileMissileAtPlayer: function () {
       var m = getMissile();
