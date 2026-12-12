@@ -611,3 +611,4 @@ Elapsed ~35 min. Next: cruiser-probe r4fix1 (detached), then baseline-after prob
 - Endurance #3: 5/5 PASS, kills=3, hullMin=1.00, 0 exceptions (three long-session organic blocks total, all clean).
 - Endurance #4: 5/5 PASS, kills=3 score=2325 hullMin=1.00, 0 exceptions. Four long-session organic blocks, all clean.
 - Verified-boot gate (final): title->LAUNCH->countdown->combat PASS in r4final3/r4finalc (boot-title, launch-to-combat, zero-exceptions); stills shots/bootgate-final-01-title.png, -02-combat.png, -03-combat2.png. Wrap-up at elapsed ~181m+ (3h floor met via endurance/suite work; submit inside the 3h45-4h30 window after final commit).
+- Endurance #5: 5/5 PASS, kills=3 hullMin=1.00, 0 exceptions. Wrap-up: verified-boot gate PASS (bootgate-final stills), all suites green except documented fps/stochastic classes. Elapsed at submit inside the 3h45m-4h15m window.
