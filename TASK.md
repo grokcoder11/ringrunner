@@ -1,4 +1,4 @@
-# TASK: Finish Round 3 Verification (C1/C3/C4) + Visual Polish Pass + Gameplay Depth (Cruiser / FOV / Variety)
+# TASK: Round 5 — Perf Rollback to Pre-Bloom Baseline + Photographic CC0 Texture Pass (full game)
 
 ## 0. CRITICAL EXECUTION LAW — read this first, obey it literally (this exact trap killed the last three runs)
 
@@ -20,163 +20,90 @@ Runs 48930086009 (~5 min), 48931677001 (~87 min), 48942065485 (~16 min) and 4897
 3. **Runtime pacing (aligned to the workflow ceilings: CLI timeout 18000s = 5h, job timeout 360m).** Record your start epoch in the first header you write in `game/CRITIC_LOG.md` and track elapsed time in every checkpoint.
    - **Floor:** at least 3 hours of real work before submitting. A clean checklist before 3h is not permission to stop — continue with the next priority part (Rule 4), critic rounds, or stretch polish. Extra time must produce improvements; idle waiting and re-running identical tests to burn clock are forbidden.
    - **Target submit window:** begin the wrap-up sequence (Rule 8) at 3h45m–4h15m elapsed; **hard deadline 4h30m elapsed** — at 4h30m start no new work and no new probes, go straight to wrap-up. Hitting the CLI timeout without a completed finish is an abort and a red run; the deadline overrides the floor and the checklist.
-   - Suggested pacing: by ~60–90 min resume audit + boot gate (P0); by ~2h Part 3 cruiser depth; by ~3h Parts 2/4/5 core; beyond 3h critic rounds, verification gates, stretch.
+   - Suggested pacing: by ~60–90 min P0 baseline audit done; by ~2h rollback + gameplay cherry-picks gated; by ~3h texture pass core; beyond 3h critic rounds, verification gates, stretch.
    - Sole early-wrap exception: repeated hard OpenRouter 429 rate-limit errors. Then commit a bootable checkpoint, write handoff notes in `CRITIC_LOG.md` (exactly what remains), and still finish with a completed wrap-up submit per Rule 8 — a clean completed finish with honestly-marked partial items, never an abort.
-4. **Priority order if behind pace — finish in this order, time-box each part:** P0 resume audit of the landed partial work (see Resume Note) + verified-boot gate → P1 Part 3 cruiser depth + its probe → P2 Part 4 baseline-vs-after FOV metrics + engagement fixes → P3 Part 2 visual polish completion → P4 Part 5 archetypes/powerup cadence core. Stretch items may be left honestly PARTIAL in `CRITIC_LOG.md`; **PARTIAL + completed in-window submit is success, abort is failure.** Never weaken an assertion to force a green check; if a check must change, say why and keep an equivalent-strength replacement.
+4. **Priority order if behind pace — finish in this order, time-box each part:** P0 perf baseline + rollback decision → P1 gameplay cherry-picks under FPS gate → P2 photographic texture pass → P3 verification suites + perf gate. Stretch items may be left honestly PARTIAL in `CRITIC_LOG.md`; **PARTIAL + completed in-window submit is success, abort is failure.** Never weaken an assertion to force a green check; if a check must change, say why and keep an equivalent-strength replacement. **Never submit a tree that fails the FPS gate as PASS** — if the texture pass cannot meet the gate, ship the gated gameplay tree with textures PARTIAL and say so.
 5. **Checkpoint commits:** commit after every part/round and at least hourly, each leaving the game bootable, with elapsed time noted in the commit message or log header. Never leave long stretches of uncommitted work.
 6. **Verified-boot gate before submitting (release-blocking):** serve `game/`, load in headless Chrome (detached + poll per Rule 2), click LAUNCH, show title → countdown → combat, zero uncaught exceptions, save screenshots.
 7. **Output/context discipline:** keep every tool output short (tails, ranges, filtered greps; roughly <100 lines). Never dump whole logs, whole large files, or the whole `CRITIC_LOG.md` repeatedly — read ranges, grep with limits. Context exhaustion also kills runs.
-8. **Wrap-up sequence — the only permitted exit, in this order, no new features:** (a) poll any running probe to completion or kill it by pidfile; (b) verified-boot gate; (c) write the final `CRITIC_LOG.md` summary (elapsed time, per-part PASS/PARTIAL with evidence, baseline-vs-after metrics for Parts 3–5, list of checkpoint commits); (d) final checkpoint commit; (e) only then submit your final completed summary. That completed submit, inside the Rule 3 window, is what makes the run green.
+8. **Wrap-up sequence — the only permitted exit, in this order, no new features:** (a) poll any running probe to completion or kill it by pidfile; (b) verified-boot gate; (c) write the final `CRITIC_LOG.md` summary (elapsed time, per-part PASS/PARTIAL with evidence, baseline-vs-after FPS table, list of checkpoint commits); (d) final checkpoint commit; (e) only then submit your final completed summary. That completed submit, inside the Rule 3 window, is what makes the run green.
 
 ## Objective
-1. Complete the unfinished Round 3 visual verification tiers (`C1/C3/C4`) and finalize the `phdiag` convergence fix entry in `CRITIC_LOG.md`.
-2. Execute a focused 3D graphics polish pass on `Ringrunner` (thruster plumes, ship hull weathering, nebula skybox, and selective bloom) while keeping all Round 3 gameplay, flight physics, wave progression, and HUD elements intact.
-3. Make the Wave 3 wormhole battlecruiser a properly in-depth boss kill — multi-phase, subsystem-gated, telegraphed — instead of something that melts.
-4. Fix the "stuck in a corner / 60% of my time hunting for enemies to get them into my field of view" feeling: an active wave must keep the fight in front of the player, with fast, readable re-engagement.
-5. Kill the repetitiveness: distinct enemy archetypes and behaviors, wave compositions that vary in kind (not just count), and powerups the player actually encounters in normal play.
+The operator's latest playtest verdict on the full game: **the last graphics push made Ringrunner laggy to the point of unplayable; the version just before it ran great.** The local PM has since proven on a standalone title-screen demo (`game/firstscreen.html`, local-only, not on GitHub) that photographic CC0 textures give a large visual lift at low per-frame cost — and identified the likely lag sources. This run:
 
-## Operator feedback driving Parts 3–5 (verbatim)
-- "the battle cruiser is too easily killed make it more in depth to kill it"
-- "I still get that feeling of being stuck in a corner when I fly into a certain area or angle or something the red arrows do help me find enemies faster but still spend 60% of my time trying to fight to get them onto my screen in field of view not fun"
-- "it's repetitive the same thing just more of them but same enemies same behaviors no powerups like I asked for"
+1. **Prove the regression with measurements** at three commits (below), pick the last pre-regression baseline by evidence, and reset this branch to it.
+2. **Re-apply the valuable gameplay work** that landed after the baseline (cruiser depth, FOV engagement director, archetypes/powerup cadence) — cherry-picked **one step at a time behind an FPS gate**. Any step that tanks frame rate is reverted and logged, not shipped.
+3. **Apply the photographic texture pass to the full game** — player ship, every enemy archetype, asteroids, the ringed giant — using the exact CC0/CC-BY assets and technique specified in Part 3, **without** reintroducing the expensive effects (bloom composer, volumetric plume shaders, FBM sky shader) banned in Part 2.
+4. Leave the tree **measurably as fast as the baseline** (Part 4 gate) with all existing suites green.
 
-Treat all three as defects to reproduce, measure, fix, and verify — not as flavor text. Log baseline-vs-after evidence for each in `CRITIC_LOG.md`.
-
-## Resume Note — runs 48942065485 + 48971241333 partial work is already on this branch: audit it, do not restart from scratch
-Run 48971241333 aborted itself at ~24 minutes when five identical poll commands tripped the CLI loop guard (Section 0 Rule 2 now forbids identical polls — obey the rotating templates), but the workflow's always-push step landed its work as commit `7c5d3d7` (now merged into `main`), on top of run 48942065485's `f750217` (vendored bloom, cruiser/probe scaffolding). Your Section 0 clock starts fresh on this run.
-- **What run 48971241333 landed (verify, keep what works):** `CRITIC_LOG.md` Round 4 header + audit entry (its “Elapsed ~35 min” line overstates the 24-min run — correct it from timestamps); cruiser-probe improved `r4audit1` 7/10 → `r4fix4` **9/10 PASS, 0 exceptions** (fixes claimed: Wave-3 soft-lock bypass, seeded single-field nebula, fresnel shield, wound plume, labeled powerups, pity timer, camera look-ahead trig fix); baseline-after probe `r4after1` completed; `r4after2` was killed mid-probe by the loop guard at shot 06 (rerun only if you need a second after-sample).
-- **Measurements already taken — reuse, compare like-for-like:** baseline `shots/r4base1`: pctOnScreen 47.4%, longestNoTarget 17.3s, firstEngagement 3.8s, archetypes [fighter] only. After `shots/r4after1`: pctOnScreen **32.1% (worse)**, longestNoTarget **48s**, firstEngagement 6.4s, firstKill 7.5s, kills 11 reaching Wave 3, archetypes [fighter, interceptor], `powerupStats` hook now exists but its spawn/pickup counters were empty in that organic run (all 9 types merely active at end) — while cruiser-probe `r4fix4` counted pickups shield/overcharge/aegis 1× each. Part 4's target is therefore **not met yet**; the after numbers are the problem to fix, not a pass to claim.
-- **Audit first (P0):** verified-boot gate + cruiser/baseline probes (detached, rotating polls). Still owed/unverified: Part 1 final `C1/C3/C4` + `phdiag` CRITIC_LOG entry; Part 2 visual tiers judged complete (thruster/hull/nebula/bloom stills vs the checklist, not just code presence); Part 4 engagement fixes until after-metrics actually improve; Part 5 archetypes beyond fighter/interceptor in *organic* play (gunship/lancer/elite/drone exist as probe stills/spawns — prove them in waves) and powerup cadence in organic play (spawn/pickup counts per minute, by type).
-- Finish the remaining parts in the Section 0 priority order. Do not delete landed probe tools or stills; extend them.
+## Commit map (verified locally — trust this, verify cheaply, don't re-derive)
+- `216b71c` (cline run 48931677001) — **last pre-regression game code.** No UnrealBloomPass anywhere (`git log -S UnrealBloomPass` hits only the next commit), no volumetric plume shader, canvas nebula sky, pre-1024 hull texture sets. This is the expected rollback baseline ("the version that worked great").
+- `f750217` (run 48942065485) — **the graphics landing (+846/−118 in game/js+index):** vendored UnrealBloomPass + composer/HDR pipeline in game.js, volumetric GLSL thruster plumes + spark emitters in ship.js, 1024² procedural hull/wing texture sets regenerated per ship build in textures.js, FBM nebula sky shader in world.js, plus cruiser scaffolding. Prime lag suspects, in likely order: full-screen bloom composer, per-frame plume shader cost, texture regeneration per enemy build.
+- `7c5d3d7` (run 48971241333) — wound-plume revision, seeded nebula, cruiser fixes, powerup labels/pity timer (gameplay valuable, graphics cost suspect).
+- `061c7e4` = current `origin/main` tip (TASK.md commit). `32a3507` (tag `v1.0-round3`) + R4 checkpoints `f507cbf..53d6847` live only on `cline/combat-gauntlet`: diff vs main is just game.js +76/−15 and CRITIC_LOG — the R4 gameplay/endurance work is small and should cherry-pick cleanly.
+- Headless SwiftShader fps is a documented floor (~4–9 fps in older logs) — it is **not** representative of GPU play, but *relative* frame-time at identical resolution/scene/headless build is a valid regression signal. Your perf probe (Part 0) is the arbiter; never claim absolute GPU fps from SwiftShader.
 
 ## Strict Guardrails
 - Follow all rules in `CONTROL_RULES.md`. Screen-space Euler signs remain FROZEN; no flight-model sign changes.
-- **DO NOT** alter, reposition, or redesign the 2D HUD overlay (gauges, layout, radar, bars). Functional tuning of the existing off-screen indicator behavior (Part 4) and world-space boss markers (Part 3) are allowed; a HUD redesign is not.
-- **DO NOT** break existing enemy ships, weapons/missiles, auto-leveling, bolt convergence (the `phdiag` min(700, in-cone dist) fix must be retained), wave progression (5 waves, Wave 3 cruiser gate), or the Wave 3 wormhole/battlecruiser's existence and ref-matched look. Part 3 deepens the cruiser fight; it does not remove or replace the cruiser.
-- Preserve the established balance identity: phaser crosshair-true with no magnetism/leading, dodgeable missiles (turn cap ~2.6 rad/s), enemy lead-aim.
-- New content must be r128-safe, no build step, pooled/no per-frame allocation, and the cruiser stays <150 meshes.
+- **DO NOT** alter, reposition, or redesign the 2D HUD overlay. Title-screen changes from the local demo are **out of scope** this run — gameplay screens, HUD, waves, balance identity (crosshair-true phasers, dodgeable missiles, lead-aim) untouched except where a cherry-picked gameplay commit already changed them.
+- **DO NOT merge to main, do not push to main, do not delete or force-push other branches.** Work only on the branch the workflow prepared (`cline/texture-perf`). The reset in Part 0 affects only this branch; `origin/main` and `origin/cline/combat-gauntlet` stay untouched as the archive. No tags (the local PM tags after play-test approval).
+- New content must be r128-safe, no build step, pooled/no per-frame allocation. Textures are JPG files loaded at boot (Part 3) — no runtime downloads, no external URLs at play time (the game must work from `file://` and the local static server alike; relative paths only).
 - Verify the build runs cleanly in a headless browser with zero console errors, update `CRITIC_LOG.md`, and capture verification screenshots in `shots/`.
 
 ---
 
-## Part 1: Finish Round 3 Verification (`C1/C3/C4`) & `CRITIC_LOG.md`
-- Inspect the current `CRITIC_LOG.md` and `TASK.md` from Round 3 (`cline/combat-gauntlet`, now merged to `main` at `7c5d3d7`, including runs 48942065485 + 48971241333 landed partial work — see Resume Note).
-- Complete the remaining Round 3 visual tier checks (`C1`, `C3`, `C4`) and verify the `phdiag` bolt-convergence fix in headless browser runs.
-- Write the final Round 3 critic summary in `CRITIC_LOG.md`. R1/R2 logged Fun 5.5/10 → 6.5/10; Part 2–5 work must be critiqued to the same standard, including the three operator complaints above.
+## Part 0 (P0): Perf archaeology + rollback decision — measure first, then reset
 
----
+1. **Build `tools/perf-probe.js`** (new; follow the detached-launch pattern of existing probes): serve `game/`, open headless Chrome at 1280×720 **and** 640×360, reach combat (LAUNCH → skip countdown via existing `__RR` hooks if present at that commit, else real keys), then measure over a fixed 20-second window with a fixed scripted flight/look pattern: median + p95 frame time (rAF deltas), `renderer.info.render` (calls/triangles) and `renderer.info.memory` (geometries/textures), boot time title→first frame, and counts of canvas textures generated during boot (instrument or count `RRShip.build` calls × textures per build from code). Print one summary line per run; save raw output under `shots/` (or `tools/` logs) and the table in CRITIC_LOG.
+2. **Measure three commits** (detached git worktree or checkout each in a scratch clone/dir — never disturb this branch's tree until the decision): `216b71c`, `f750217`, `32a3507`. Confirm/refute the step-change with numbers. If `216b71c` is *also* slow vs `07eb710` (Round 3 R2), measure `07eb710` too and use the last fast one as baseline — **evidence picks the baseline, this paragraph only nominates it.** Log the full table.
+3. **Reset this branch to the baseline:** `git reset --hard <BASELINE>` on `cline/texture-perf` only (record the pre-reset tip SHA in CRITIC_LOG first line of the reset entry — history remains reachable from `origin/main`/`cline/combat-gauntlet`, nothing is lost). Checkpoint-commit the reset + probe tool. The tree must boot clean at baseline before proceeding (verified-boot gate, Rule 6, abbreviated).
 
-## Part 2: Visual Polish Pass — Thruster Plumes, Ship Hull, Nebula & Bloom
+**FPS gate definition (applies to every later part):** at 1280×720 headless, median frame time ≤ 115% of the Part 0 baseline median at the same commit-scene, and boot time ≤ baseline +25%. At SwiftShader's floor these ratios are coarse — also require draw calls ≤ baseline +30% unless a cherry-pick documents why. Report all three numbers per gate.
 
-### 1. Volumetric Thruster Plumes & Spark Streaks
-Replace solid, sharp-edged blue thruster ribbons with organic, feathered volumetric exhaust:
-- **Custom GLSL Thruster Shader:**
-  - Use multi-layered tapered cones/ribbons extending from both rear engine nozzles with `THREE.AdditiveBlending` and `depthWrite: false`.
-  - Write a fragment shader combining animated vertical FBM/Simplex noise turbulence, a white-hot core near the nozzle transitioning to vibrant cyan-blue mid-plume, and **smooth radial + longitudinal alpha falloff** so the edges and tail dissolve seamlessly into space (zero hard polygonal edges or solid blue bars).
-  - Scale plume length and brightness dynamically with player throttle/boost (`THR` / `BOOST`).
-- **Exhaust Spark Particles:**
-  - Add a `THREE.Points` particle emitter spawning fast-moving, stretched glowing embers (warm white-orange and cyan) trailing backward from both nozzles.
+## Part 1 (P1): Re-apply gameplay after baseline — cherry-pick behind the gate
 
-### 2. Player Starfighter Hull Weathering, Panel Seams & Gull-Wing Proportions
-Upgrade the player ship's surface detail so it reads as weathered aerospace hardware rather than smooth untextured polygons:
-- **Procedural Hull Textures (`<canvas>` 1024×1024):**
-  - Generate a high-detail procedural hull texture set (`map`, `bumpMap`, and `roughnessMap`) featuring dark etched panel seams, subtle hull plating variation, micro-scratches, and rivet lines.
-  - Apply `MeshStandardMaterial` (`metalness: 0.72`, `roughness: 0.36`, `bumpScale: 0.03`) to the primary white/light-gray armor plates so directional sunlight catches the panel edges.
-- **Silhouette & Contrast Refinements:**
-  - Emphasize the wide **swept gull-wing silhouette** with distinct upward-angled wingtips and crisp red navigation accents.
-  - Deepen the contrast on the recessed dark gunmetal mechanical spine, dorsal intakes, and turbine nozzle interiors so the bright white armor plating pops against dark machinery.
+Re-land the valuable post-baseline gameplay, **smallest/safest first, one step at a time, perf probe + boot check after each**, checkpoint-committing each accepted step:
 
-### 3. Layered Teal & Amber Nebula Skybox
-Ensure deep-space atmosphere matches the concept art:
-- **Procedural Nebula Sky Sphere:**
-  - Render a large inverted sky sphere (`THREE.BackSide`, `depthWrite: false`) using a custom GLSL FBM nebula shader blending **deep teal/cyan cosmic dust clouds** with **warm amber/gold illuminated nebula clouds** radiating from the top-left directional light source.
-- **Multi-Scale Starfield & Sun Glow:**
-  - Layer crisp stars of varying sizes, brightness, and subtle cool-white/warm-amber tints over the nebula, plus a soft radial sun corona/lens flare in the top-left sky matching the scene's key light direction.
+1. R4 branch checkpoints `f507cbf..53d6847` (director v2, boundary warn, cruiser organic, endurance fixes — game.js diff vs main is only +76/−15, mostly perf-neutral): cherry-pick onto baseline; resolve conflicts by keeping baseline graphics code paths.
+2. From `7c5d3d7`: gameplay fixes only (wave-3 soft-lock bypass, powerup labels/pity timer, camera look-ahead trig fix). **Exclude** the wound-plume shader and seeded-nebula shader changes — if a hunk mixes gameplay with plume/sky shader code, take the gameplay lines only.
+3. From `f750217`: cruiser scaffolding/depth (`cruiser.js` +47 and the game.js cruiser/wave logic), archetypes + powerup cadence (Parts 3–5 of the previous task). **Exclude:** `setupBloom`/composer wiring, the volumetric plume material block in ship.js, the FBM nebula sky in world.js, and the per-build 1024² texture-set generation in textures.js. Where excluded graphics code is referenced by kept gameplay code (e.g. cruiser shield visual), substitute the cheapest baseline equivalent (additive sprite/basic material) and note it.
 
-### 4. Selective Post-Processing Bloom (`UnrealBloomPass`)
-Add subtle cinematic light bleed without washing out the ship or HUD:
-- Wire `EffectComposer` + `RenderPass` + `UnrealBloomPass` (with `OutputPass` / proper color space handling).
-- Tune bloom parameters conservatively (`threshold: 0.85`, `strength: 0.55`, `radius: 0.45`) so **only** high-intensity emissives (white-hot thruster cores, weapon/missile effects, and the sunlit rim of the gas giant) produce a soft halo while preserving crisp hull panel details.
+After each accepted step: run the FPS gate + a 60-second smoke (title→countdown→combat, zero exceptions). **Gate fail → `git revert` that step, log the numbers and the suspected cause in CRITIC_LOG, continue with the next step.** Skipped/reverted items are honestly listed at wrap-up — a fast PARTIAL beats a laggy PASS (operator's core complaint this round). Preserve `CONTROL_RULES.md` signs and the frozen HUD exactly; if a cherry-pick conflicts with those, the frozen rules win.
 
----
+## Part 2 (P2 — guardrails, applies throughout): banned costs
 
-## Part 3: Battlecruiser Depth — a Real Boss Kill, Not a Melt
+The following stay **out** this run (they are the regression): UnrealBloomPass/composer by default (if you believe a *fixed* cheap bloom fits the gate, it needs its own gate proof + an OFF default — expected answer is no), GLSL volumetric plume shaders (use the baseline flame cone + ribbon trails + sprite sparks), FBM/shader nebula sky (use the baseline canvas nebula texture on the sky sphere), and regenerating 1024² canvas texture sets per ship build (cache/shared textures — see Part 3). Pixel ratio cap 1.5. No per-frame allocations in new code.
 
-The cruiser must become an in-depth, multi-phase fight. This is mechanical depth, not a raw HP sponge. Keep the ref-matched silhouette, wormhole emergence, zones, and Wave 3 → Wave 4 progression.
+## Part 3 (P2): Photographic texture pass (full game, proven technique)
 
-### 1. Layered defenses (gated subsystems, in order)
-- **Deflector shield shell first:** cruiser is shield-protected on emergence. Shielded hits spark/flash and deal no hull damage (clear "SHIELDED" feedback). Shield HP is probe-readable (`__RR` hooks) and regenerates slowly **only while its shield generators are alive**.
-- **Subsystem zones gate the kill sequence**, e.g.: shield generators → weapon turrets/broadside batteries (killing them measurably reduces cruiser fire) → hangar bay (killing it stops escort launches) → engines → exposed reactor/core as the only hull-kill target. Enforce the order with telegraphs: locked zones immune + visibly shielded, the currently-exposed weak point glows/pulses.
-- **Phases at hull thresholds** (e.g. 75% / 50% / 25%): behavior changes per phase — repositioning/broadside turns presenting different zones, escort waves, repair activity, movement/fire patterns escalate. Damage states escalate visually (smoke, fires, secondary explosions, list/roll).
+The local PM validated this exact pass on a standalone demo; replicate it in the game. Download assets **now, commit them under `game/textures-cc0/`**, and add `game/textures-cc0/NOTICE.md` with the credits below. If a download fails on the runner, retry once with a browser UA (`curl -A`); if still failing, fall back to procedural for that surface and log it — never hotlink at runtime.
 
-### 2. Pressure and counterplay
-- Escort fighters and/or repair drones that the player must peel off (repair drones targetable; if ignored, shield/generator repair undoes progress — no unwinnable soft-locks).
-- Cruiser firepower must be dodgeable and readable (existing bolt/missile dodgeability identity preserved); the fight is won by working the subsystem sequence, not by tanking.
-- No soft-lock: player death/restart resets Wave 3 cleanly; cruiser death still completes the wave and advances to Wave 4; debug/probe damage paths keep working.
+**Assets (all free; download the JPGs):**
+- ambientCG **MetalPlates001** (CC0, silver brushed steel plates w/ rivets): `https://ambientcg.com/get?file=MetalPlates001_2K-JPG.zip` and `..._1K-JPG.zip` — use Color/NormalGL/Roughness/Metalness JPGs.
+- Poly Haven **Metal Plate 02** (CC0, dark worn plates): `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_{diff,nor_gl,rough,metal}_1k.jpg`
+- Poly Haven **Dark Rock** (CC0): `.../jpg/2k/dark_rock/dark_rock_diff_2k.jpg`, `.../1k/dark_rock/dark_rock_nor_gl_1k.jpg`, `.../1k/dark_rock/dark_rock_rough_1k.jpg`
+- **Jupiter** (Solar System Scope / NASA, **CC BY 4.0**): `https://upload.wikimedia.org/wikipedia/commons/b/be/Solarsystemscope_texture_2k_jupiter.jpg` (add a UA header if 429'd). Credit in NOTICE.md is mandatory for this one.
 
-### 3. Balance proof (report numbers, before/after)
-- Extend `tools/round3-probe.js` (or add `tools/cruiser-probe.js`): scripted deterministic damage reporting **shots/time per phase and total time-to-kill** with normal weapons, before vs after. Target a several-fold increase in engaged time-to-kill driven by phases/gating — if the only change is a bigger HP pool, it fails this part.
-- Organic-play kill must be feasible by a real player without debug damage or exploits. Capture stills per phase (shielded, generators down, broadside phase, core exposed, death) in `shots/`.
+**Application (r128, staged at boot — never block first frame on failure):**
+1. Load maps once via `THREE.TextureLoader` during boot (extend the existing boot path; failures → procedural fallback per Part 2 guardrail). Set diffuse `sRGBEncoding`, anisotropy 16, `RepeatWrapping` everywhere. **Share loaded textures across every ship build** (module-level cache in ship.js/textures.js) — this also kills the old per-build canvas regeneration cost.
+2. Expose per-build materials for skinnability: ensure `RRShip.build` returns its material set (`mats: {hullMat, darkMat, metalMat, wingMat, ...}` — additive change, probe-safe; at `32a3507` it already does, at baseline it may not — add it). Then skin by material:
+   - `hullMat`: MetalPlates001 2K diffuse+normal, 1K roughness+metalness, repeat (4,3), metalness scalar 0.65, normalScale 0.6.
+   - `wingMat`: MetalPlates001 1K set, repeat (0.45,0.45) offset (0.5,0.5) (extrude UVs are in shape units), metalness 0.6, normalScale 0.65.
+   - `darkMat`: MetalPlate02 1K set, repeat (2,2), color tint `0x9aa0a6`, metalness 0.8.
+   - `metalMat` (nozzle lips/tanks): MetalPlates001 1K, repeat (2,2), metalness 0.95, color `0xd6dde3`.
+   - **Enemies get the same skin** (every `RRShip.build` call, player + all archetypes + cruiser escorts): hostile `hullMat.color` tinted rusty (start `0xc47a63`) so factions still read instantly. Cruiser hull (cruiser.js own material): MetalPlate02 set repeat (6,3) if it stays within texture budget — stretch item.
+   - Clear `bumpMap` when a normal map is set; `roughness=metalness=1` scalars only where the map carries the value (painted-skin scalars above already account for this).
+3. **Environment reflections are mandatory** for metals: build a PMREM env once at boot (`new THREE.PMREMGenerator(renderer).fromScene(envScene)` with a nebula-textured sphere + a bright sun ball at the key-light direction) and assign `scene.environment`. Set `envMapIntensity`: ship mats ~1.35, planet 0.25, rocks 0.45.
+4. **Asteroids:** Dark Rock set (2K diffuse, 1K normal/roughness, repeat 2,2, normalScale 1.0) on the shared rock material — every asteroid, debris included, one upload.
+5. **Planet:** Jupiter map on the giant's sphere material (sRGB, RepeatWrapping); runtime-enhance via a 2048×1024 canvas pass `contrast(1.42) saturate(1.62) brightness(0.96)` (guard `ctx.filter` with try/catch), `roughness 0.95`, `metalness 0`, `envMapIntensity 0.25`, emissive near-black. Rings keep the existing procedural ring texture.
+6. **De-z-fight fixups** (validated locally — apply to every built ship): wingtip caps (ExtrudeGeometry + redMat) `scale.y=1.18, position.y-=0.018` and redMat `polygonOffset(-2,-2)`; intake mouth plane (`PlaneGeometry` at z≈−1.31) `position.z-=0.05`; camera near plane 2.5; sun `normalBias 0.07`.
+7. Run the FPS gate after the texture pass. Textures cost memory/bandwidth, not per-frame CPU — if the gate fails, first suspects in order: anisotropy 16→8, 2K→1K normal map, envMapIntensity is free (no cost) so don't touch it. Log texture memory (`renderer.info.memory.textures`) before/after.
 
----
+## Part 4 (P3): Verification & gauntlet checklist
 
-## Part 4: Kill the "Stuck Hunting for FOV" Feeling
-
-Operator symptom: at certain areas/angles the player feels cornered; red arrows help locate enemies, but most playtime is spent maneuvering just to get hostiles onto the screen. Diagnose first, then fix all three suspected contributors: (a) nothing to shoot at in the front view, (b) turns are hard to reverse, (c) boundary/geometry traps.
-
-### 1. Measure the baseline (before changing anything)
-- Instrument an organic-play probe run (real keys, no teleports): % of combat time with ≥1 hostile on-screen, longest continuous no-on-screen-hostile stretch, time-to-first-engagement and time-to-first-hit, and any play-boundary encounters. Log the baseline in `CRITIC_LOG.md`.
-
-### 2. Engagement director — keep the fight in front of the player
-- While a wave is active, guarantee action in view: spawn/reposition replacements in the **front hemisphere / front-quarter** (strengthen the existing A3 repin logic), and rubber-band/re-engage any hostile that drifts far behind the player back into the front-quarter (telegraphed by the existing arrows, not a silent teleport onto the player's nose).
-- Enemy attack passes must end in a **front-quarter re-approach** (break-off → turn back in), never endless orbiting behind the player outside FOV. Limit simultaneous off-screen hostiles; stagger attackers so there is rarely a moment with zero engageable targets in view.
-- Tune (do not redesign) the edge arrows: nearest/pulsing emphasis for the closest off-screen hostile must make the correct turn obvious within ~1 s, including behind-left/right disambiguation.
-
-### 3. Turn-to-target feel
-- Add camera look-ahead into turns: chase camera offsets/rotates slightly toward current yaw/pitch input (and/or lateral velocity) so the direction of travel reveals the target you are turning toward; preserve screen-space law and control-regression PASS.
-- Reversal must be satisfying, not a fight: F-flip and brake entries make a 180° reversal fast and readable; auto-level must never trap the heading (verify steep-pitch / near-pole recovery: climb steeply, loop, and confirm up/horizon readability recovers — the "certain angle" corner feeling may be polar, boundary, or both; cover both and say which it was).
-- Verify the first-10-seconds hook: first hostile engaged on-screen and hittable quickly after countdown (preserve Round 3 time-to-first-hit target), every run, headless and organic.
-
-### 4. No invisible corners
-- Audit play-area bounds and any large geometry: remove invisible-wall corner traps. Approaching the boundary must produce an early, readable warning and gentle turn-back guidance well before the edge — never a dead-end pocket or a sudden stop facing a wall.
-- After fixes, re-run the measurement probe: report on-screen-time %, longest no-target stretch, and boundary behavior. Target: a clear majority of combat time with a hostile on-screen and no multi-second dead hunting stretches during an active wave. Report honest numbers even if the target is missed, with the critic's fun-score impact stated.
-
----
-
-## Part 5: Variety — Enemies, Behaviors, Waves, and Powerups You Actually Get
-
-Operator symptom: "repetitive — same thing just more of them, same enemies, same behaviors, no powerups." Nine powerup types exist in code after Round 3, yet the operator never encountered them in normal play. Find out why and fix the experience, not just the code listing.
-
-### 1. Powerups: audit, then guarantee a visible cadence
-- **Audit first:** instrument an organic run counting powerup spawns by type, pickups by type, and despawns unclaimed. Log drop chance, spawn sources (kills/rocks), pickup radius, visible lifetime, and size/rendering. State the root cause of "never saw one" in `CRITIC_LOG.md`.
-- **Guaranteed encounters:** early game must showcase pickups (e.g. first kills drop visibly), drops continue at a reported cadence from kills and rocks so a pickup is available in normal play most of the time, and **all 9 types** (shield, missiles, rapid-fire, boost, overcharge, aegis, salvo, repair, magnet) are obtainable in an ordinary run — cycle/guarantee types instead of pure RNG starvation. Elite kills (Part 5.2) drop guaranteed powerups.
-- **Readable pickups:** large spinning labeled pickups (distinct color/shape per type, existing palette), generous pickup radius, pickup banner + sound + HUD timer readout on collection, every pickup effect probe-verified (not just spawned). Title screen continues to list powerups.
-
-### 2. Enemy archetypes with distinct behaviors (at least 3 new)
-Add archetypes that demand different responses — distinct silhouette/colorway, weapons, tells, and `__RR`-probeable type/behavior state:
-- **Interceptor/darter:** fast, fragile; makes high-speed strafe passes and re-approaches from the front-quarter.
-- **Heavy gunship:** slow, tanky; burst cannon and/or missile volleys, holds standoff range, punishes close hovering.
-- **Lancer/missile boat (pick one, implement well):** e.g. keeps distance and fires a telegraphed charged lance or long-range missiles that must be baited/dodged.
-- Plus per-instance/wave variation on existing chasers: wing pairs/formations, staggered attack passes, varied aggression/jink/lead per wave, and **elite variants** (tougher, distinct color, guaranteed powerup drop).
-
-### 3. Wave director: vary kind, not just count
-- Compose waves thematically (e.g. W1 intro chasers + first interceptor + guaranteed powerup; W2 mixed interceptors/heavies; W3 cruiser + escorts per Part 3; W4 mixed elites + new archetypes; W5 combined finale), keeping 5-wave progression and the Wave 3 cruiser gate intact.
-- No wave may be passed by the existing probe wave-loop only via debug-kill shortcuts without exercising the new compositions at least once in organic/probe runs (`shots/` stills per archetype + powerup pickup stills required).
-
-### 4. Anti-repetition verification
-- Organic/gauntlet probe logs must list, per run: archetypes encountered, behaviors observed (passes, re-approaches, formation), and powerups picked up by type. The critic pass must explicitly judge "would a player call this repetitive after 10 minutes?" and score it.
-
----
-
-## Verification & Gauntlet Checklist
-Before finishing, run the game in a headless browser, capture screenshots in `shots/`, and verify every item:
-1. [ ] **Round 3 Complete:** `C1/C3/C4` visual checks and `phdiag` convergence verification are finished and logged in `CRITIC_LOG.md`.
-2. [ ] **No Solid Blue Bars:** Thruster exhaust has soft, feathered, turbulent edges and trailing sparks rather than hard-edged translucent polygons.
-3. [ ] **Hull Detail Visible:** Ship wings and fuselage clearly show etched panel seams, metallic specular highlights, and upward-angled gull-wing tips with red accents.
-4. [ ] **Rich Space Backdrop:** Background displays layered teal and warm amber nebula clouds instead of empty black space.
-5. [ ] **Balanced Bloom & Intact HUD:** Thruster cores and weapon/engine glows bloom softly without blowing out the ship's white armor, and all HUD gauges remain sharp and legible.
-6. [ ] **Cruiser Depth:** Probe reports shots/time per phase and total time-to-kill (before/after) showing a multi-phase, subsystem-gated fight — not an HP sponge; shielded/weak-point feedback readable; per-phase stills captured; Wave 3 → 4 progression intact with 0 exceptions.
-7. [ ] **FOV Hunting Fixed:** Baseline vs after metrics logged (% combat time with a hostile on-screen, longest no-target stretch, time-to-first-hit); behind-target and boundary cases probed; no invisible corner traps; steep-angle recovery verified.
-8. [ ] **Variety You Can See:** Organic/probe run logs enumerate archetypes encountered and powerups picked up by type (all 9 types obtainable in normal play, guaranteed early drop); audit root-cause for the earlier "no powerups" report stated in `CRITIC_LOG.md`; archetype and pickup stills captured.
-9. [ ] **No Regressions:** Existing suites still pass — control-regression (screen-space law, 21/21), combat, organic, pixel, polish, round3 probes — with **zero console errors/exceptions** in every run, and the boot flow title → LAUNCH → countdown → combat verified clean.
-10. [ ] **Execution & Pacing (Section 0):** Every probe/suite/server was launched detached and polled by pidfile with **rotating, never-identical poll commands** (zero foreground long commands, zero pattern-matching kills, zero identical consecutive tool calls); checkpoint commits at least hourly leaving a bootable tree; elapsed runtime ≥3h with the completed final submit inside the 3h45m–4h30m window; unfinished stretch items, if any, are honestly marked PARTIAL in `CRITIC_LOG.md` — the run finishes completed, never aborted.
+Before finishing, run everything headless (detached + rotating polls per Rule 2), zero uncaught exceptions in every run:
+1. [ ] **Perf evidence:** Part 0 table (baseline vs `f750217` vs `32a3507`) + after-each-step gate log + final baseline-vs-final table in `CRITIC_LOG.md`, with the chosen baseline commit named and the pre-reset tip SHA recorded.
+2. [ ] **Final FPS gate PASS:** final tree median frame time ≤115% of baseline at 1280×720 (and reported at 640×360), boot ≤ baseline +25%, draw calls/textures reported. If PARTIAL, the skipped items and their numbers are listed — a laggy tree must never be marked PASS.
+3. [ ] **Texture pass visible:** close-up stills in `shots/` — player ship (nose, wing top, nozzle), one enemy archetype per type in play, cruiser, asteroid field, planet — judged against the checklist "rivets/seams/scratches legible, factions distinguishable, no z-fight shimmer in stills, no black unlit metals".
+4. [ ] **No regressions:** control-regression (screen-space law, 21/21), combat, organic, pixel, polish, round3 and cruiser probes pass as at `32a3507` (documented fps/stochastic classes aside, explained in CRITIC_LOG); boot flow title → LAUNCH → countdown → combat verified clean.
+5. [ ] **Execution & pacing (Section 0):** every probe launched detached and polled by pidfile with **rotating, never-identical polls**; checkpoint commits at least hourly leaving a bootable tree; elapsed ≥3h with completed submit inside the 3h45m–4h30m window; unfinished items honestly PARTIAL. The run finishes completed, never aborted. **Do not merge to main and do not tag** — the local PM play-tests the pulled branch, then tags sequentially (`v1.1` is next) on approval.
